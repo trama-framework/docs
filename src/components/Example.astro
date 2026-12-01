@@ -1,0 +1,22 @@
+---
+// An example of the documentation: a file of the framework repository, or a named part of one,
+// read when the site is built. When the file or the part does not exist the build stops.
+// See src/lib/example.mjs for the rules and README.md for how to use it.
+import { Code } from '@astrojs/starlight/components';
+
+import { languageOf, readExample } from '../lib/example.mjs';
+
+interface Props {
+  /** Path of the file, from the root of the framework repository. */
+  file: string;
+  /** Name of a part marked in the file with "docs:start name" and "docs:end name". */
+  part?: string;
+  /** The language, when the name of the file does not say it. */
+  lang?: string;
+}
+
+const { file, part, lang } = Astro.props;
+const code = readExample({ file, part, from: Astro.url.pathname });
+---
+
+<Code code={code} lang={lang ?? languageOf(file)} title={file} />

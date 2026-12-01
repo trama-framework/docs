@@ -1,0 +1,80 @@
+---
+// The theme button of the website: one button that names the theme it switches to.
+// It is drawn twice, in the header and in the menu of a narrow screen, so the script handles every copy.
+---
+
+<button
+  class="theme"
+  type="button"
+  data-theme-toggle
+  data-light="Light"
+  data-dark="Dark"
+  data-to-light="Switch to the light theme"
+  data-to-dark="Switch to the dark theme"
+  aria-label="Switch to the light theme"
+>
+  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+    <rect class="half" x="0" y="0" width="8" height="16"></rect>
+    <rect class="frame" x="0.5" y="0.5" width="15" height="15"></rect>
+  </svg>
+  <span data-theme-label>Light</span>
+</button>
+
+<script is:inline>
+  (function () {
+    if (window.__tramaTheme) {
+      window.__tramaTheme();
+      return;
+    }
+    function show() {
+      var other = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      document.querySelectorAll('[data-theme-toggle]').forEach(function (button) {
+        button.querySelector('[data-theme-label]').textContent =
+          other === 'light' ? button.dataset.light : button.dataset.dark;
+        button.setAttribute('aria-label', other === 'light' ? button.dataset.toLight : button.dataset.toDark);
+      });
+    }
+    window.__tramaTheme = show;
+    document.addEventListener('click', function (event) {
+      if (!event.target.closest || !event.target.closest('[data-theme-toggle]')) return;
+      var next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      document.documentElement.dataset.theme = next;
+      try {
+        localStorage.setItem('starlight-theme', next);
+      } catch (error) {}
+      show();
+    });
+    show();
+  })();
+</script>
+
+<style>
+  .theme {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 14px;
+    border: 1px solid var(--trama-line);
+    background: transparent;
+    color: var(--trama-text);
+    font-family: var(--trama-font-display);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .theme:hover {
+    border-color: var(--trama-text);
+  }
+
+  .half {
+    fill: currentColor;
+  }
+
+  .frame {
+    fill: none;
+    stroke: currentColor;
+  }
+</style>

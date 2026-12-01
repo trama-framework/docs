@@ -1,0 +1,14 @@
+{/* Inlined so the page is never drawn in the wrong theme first. */}
+<script is:inline>
+  // Dark is the default. A choice made with the button, or ?theme=light in the address, wins.
+  // The choice is kept under the same key the website uses, so it carries from one to the other.
+  (function () {
+    var asked = new URLSearchParams(location.search).get('theme');
+    var saved = null;
+    try {
+      saved = localStorage.getItem('starlight-theme');
+    } catch (error) {}
+    var theme = asked === 'light' || asked === 'dark' ? asked : saved === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+  })();
+</script>

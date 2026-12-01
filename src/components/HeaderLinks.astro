@@ -1,0 +1,32 @@
+---
+// The links of the header, written as words in the way the website writes its navigation.
+// They come from the `social` option of astro.config.mjs.
+import config from 'virtual:starlight/user-config';
+
+const links = config.social || [];
+---
+
+{
+  links.map(({ label, href }) => (
+    <a class="header-link" href={href}>
+      {label}
+    </a>
+  ))
+}
+
+<style>
+  .header-link {
+    color: var(--trama-text);
+    font-family: var(--trama-font-display);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    padding-block: 6px;
+    border-bottom: 3px solid transparent;
+  }
+
+  .header-link:hover {
+    border-bottom-color: var(--trama-text);
+  }
+</style>

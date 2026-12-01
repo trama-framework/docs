@@ -1,0 +1,574 @@
+/* The Trama documentation. Every colour and typeface comes from brand/tokens.css.
+   Rules of the brand that this file must keep:
+   one accent (lime), no gradients, no shadows, no rounded corners,
+   lime on light only as a fill behind black text, code dark in both themes. */
+
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('../../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2')
+    format('woff2-variations');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+    format('woff2-variations');
+}
+
+/* The variables of Starlight, set from the tokens of the brand. Dark theme. */
+:root,
+::backdrop {
+  --sl-color-white: var(--trama-bone);
+  --sl-color-gray-1: var(--trama-bone);
+  --sl-color-gray-2: var(--trama-bone);
+  --sl-color-gray-3: var(--trama-grey);
+  --sl-color-gray-4: var(--trama-grey-dark);
+  --sl-color-gray-5: var(--trama-line-dark);
+  --sl-color-gray-6: var(--trama-charcoal);
+  --sl-color-black: var(--trama-black);
+
+  --sl-color-accent-low: var(--trama-charcoal);
+  --sl-color-accent: var(--trama-lime);
+  --sl-color-accent-high: var(--trama-lime);
+
+  --sl-color-text: var(--trama-text);
+  --sl-color-text-accent: var(--trama-lime);
+  --sl-color-text-invert: var(--trama-black);
+  --sl-color-bg: var(--trama-bg);
+  --sl-color-bg-nav: var(--trama-bg);
+  --sl-color-bg-sidebar: var(--trama-bg);
+  --sl-color-bg-inline-code: var(--trama-surface);
+  --sl-color-bg-accent: var(--trama-lime);
+  --sl-color-hairline-light: var(--trama-line);
+  --sl-color-hairline: var(--trama-line);
+  --sl-color-hairline-shade: var(--trama-line);
+  --sl-color-backdrop-overlay: rgba(10, 10, 10, 0.8);
+
+  --sl-shadow-sm: none;
+  --sl-shadow-md: none;
+  --sl-shadow-lg: none;
+
+  --sl-font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --sl-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Reading: 17px text in a column of about 75 characters. */
+  --sl-text-body: 1.0625rem;
+  --sl-line-height: 1.7;
+  --sl-content-width: 46rem;
+  --sl-sidebar-width: 17.5rem;
+  --sl-nav-height: 4rem;
+  --sl-text-h1: 2rem;
+  --sl-text-h2: 1.5rem;
+  --sl-text-h3: 1.1875rem;
+  --sl-text-h4: 1.0625rem;
+  --sl-text-code: 0.875rem;
+
+  --focus: var(--trama-lime);
+  color-scheme: dark;
+}
+
+:root[data-theme='light'],
+[data-theme='light'] ::backdrop {
+  --sl-color-white: var(--trama-black);
+  --sl-color-gray-1: var(--trama-black);
+  --sl-color-gray-2: var(--trama-black);
+  --sl-color-gray-3: var(--trama-grey-dark);
+  --sl-color-gray-4: var(--trama-grey);
+  --sl-color-gray-5: var(--trama-line-light);
+  --sl-color-gray-6: var(--trama-white);
+  --sl-color-gray-7: var(--trama-bone);
+  --sl-color-black: var(--trama-bone);
+
+  --sl-color-accent-low: var(--trama-white);
+  --sl-color-accent: var(--trama-black);
+  --sl-color-accent-high: var(--trama-black);
+
+  /* Lime is never text on a light background. */
+  --sl-color-text-accent: var(--trama-black);
+  --sl-color-text-invert: var(--trama-bone);
+  --sl-color-bg-nav: var(--trama-bg);
+  --sl-color-bg-sidebar: var(--trama-bg);
+  --sl-color-bg-inline-code: var(--trama-surface);
+  --sl-color-bg-accent: var(--trama-lime);
+  --sl-color-backdrop-overlay: rgba(242, 242, 240, 0.85);
+
+  --focus: var(--trama-black);
+  color-scheme: light;
+}
+
+@media (min-width: 50em) {
+  :root {
+    --sl-text-h1: 2.5rem;
+    --sl-text-h2: 1.75rem;
+    --sl-text-h3: 1.25rem;
+    --sl-text-h4: 1.0625rem;
+  }
+}
+
+/* No rounded corners and no shadows, on anything. */
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  font-variant-ligatures: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--trama-lime);
+  color: var(--trama-black);
+}
+
+code,
+pre,
+kbd {
+  /* Code is shown as it is typed: no ligature turns -> into an arrow. */
+  font-variant-ligatures: none;
+}
+
+/* ---------- Header ---------- */
+
+header.header {
+  border-bottom: 1px solid var(--trama-line);
+}
+
+.site-title img {
+  height: 30px;
+}
+
+.social-icons::after {
+  border-color: var(--trama-line) !important;
+}
+
+/* The search field, drawn as the other controls of the header. */
+site-search > button[data-open-modal] {
+  font-family: var(--trama-font-display);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--trama-text-muted);
+}
+
+@media (min-width: 50rem) {
+  site-search > button[data-open-modal] {
+    min-height: 40px;
+    border: 1px solid var(--trama-line);
+    background: transparent;
+    color: var(--trama-text-muted);
+  }
+
+  site-search > button[data-open-modal]:hover {
+    border-color: var(--trama-text);
+    color: var(--trama-text);
+  }
+
+  site-search > button[data-open-modal] > kbd {
+    background: transparent;
+    border: 1px solid var(--trama-line);
+    font-family: var(--trama-font-display);
+  }
+}
+
+site-search dialog {
+  border: 1px solid var(--trama-line);
+  background: var(--trama-bg);
+}
+
+/* The button that opens the menu on a narrow screen: an outline, filled while the menu is open. */
+.sl-menu-button,
+[data-theme='light'] .sl-menu-button {
+  width: 40px;
+  height: 40px;
+  top: calc((var(--sl-nav-height) - 40px) / 2);
+  padding: 11px;
+  border: 1px solid var(--trama-line);
+  background: transparent;
+  color: var(--trama-text);
+}
+
+.sl-menu-button:has(~ :popover-open),
+[data-theme='light'] .sl-menu-button:has(~ :popover-open) {
+  border-color: var(--trama-text);
+  background: var(--trama-text);
+  color: var(--trama-bg);
+}
+
+/* ---------- Sidebar ---------- */
+
+.sidebar-pane {
+  border-inline-end: 1px solid var(--trama-line);
+}
+
+.sidebar-content {
+  font-family: var(--trama-font-display);
+}
+
+/* A section: a small uppercase label, as the brand sets them. */
+.sidebar-content .group-label .large,
+.sidebar-content .top-level > li > a.large {
+  font-family: var(--trama-font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--trama-text-muted);
+}
+
+.sidebar-content .top-level > li > a.large[aria-current='page'] {
+  color: var(--trama-black);
+}
+
+.sidebar-content summary .caret {
+  color: var(--trama-text-muted);
+}
+
+.sidebar-content ul ul li {
+  border-inline-start: 1px solid var(--trama-line);
+}
+
+.sidebar-content a {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--trama-text-muted);
+}
+
+.sidebar-content a:hover,
+.sidebar-content a:focus {
+  color: var(--trama-text);
+}
+
+/* The page you are on: a lime fill behind black text, in both themes. */
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover,
+.sidebar-content a[aria-current='page']:focus {
+  background: var(--trama-lime);
+  color: var(--trama-black);
+  font-weight: 700;
+}
+
+.mobile-preferences {
+  border-top: 1px solid var(--trama-line);
+}
+
+/* ---------- On this page ---------- */
+
+.right-sidebar {
+  border-inline-start: 1px solid var(--trama-line);
+}
+
+starlight-toc h2,
+mobile-starlight-toc .toggle {
+  font-family: var(--trama-font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--trama-text-muted);
+}
+
+starlight-toc a,
+mobile-starlight-toc a {
+  font-family: var(--trama-font-display);
+  font-size: 0.8125rem;
+  color: var(--trama-text-muted);
+}
+
+starlight-toc a:hover,
+mobile-starlight-toc a:hover {
+  color: var(--trama-text);
+}
+
+starlight-toc a[aria-current='true'],
+mobile-starlight-toc a[aria-current='true'] {
+  color: var(--trama-text);
+  font-weight: 700;
+}
+
+/* A lime bar marks the heading being read. A bar this thick is a fill, on light too. */
+starlight-toc a[aria-current='true'] {
+  box-shadow: none;
+  border-inline-start: 3px solid var(--trama-lime);
+  margin-inline-start: -3px;
+}
+
+mobile-starlight-toc nav,
+mobile-starlight-toc .dropdown {
+  background: var(--trama-bg);
+  border-color: var(--trama-line);
+}
+
+mobile-starlight-toc .toggle {
+  border: 1px solid var(--trama-line);
+  background: transparent;
+}
+
+/* ---------- The page ---------- */
+
+.content-panel + .content-panel {
+  border-top: 0;
+}
+
+h1#_top {
+  font-family: var(--trama-font-display);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.sl-markdown-content :is(h2, h3, h4, h5, h6):not(:where(.not-content *)) {
+  font-family: var(--trama-font-display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.sl-markdown-content :is(h3, h4):not(:where(.not-content *)) {
+  font-weight: 700;
+}
+
+/* A section starts under a line, so a long page reads as parts. */
+.sl-markdown-content .sl-heading-wrapper.level-h2 {
+  margin-top: 3.5rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--trama-line);
+}
+
+.sl-markdown-content .sl-heading-wrapper.level-h3 {
+  margin-top: 2.5rem;
+}
+
+.sl-markdown-content .sl-anchor-link {
+  color: var(--trama-text-muted);
+}
+
+/* A link on dark is lime. A link on light is black with a lime underline. */
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--trama-link);
+  text-decoration-line: underline;
+  text-decoration-color: var(--trama-lime);
+  text-decoration-thickness: 0.14em;
+  text-underline-offset: 0.2em;
+}
+
+.sl-markdown-content a:hover:not(:where(.not-content *)) {
+  color: var(--trama-lime-hover);
+}
+
+[data-theme='light'] .sl-markdown-content a:not(:where(.not-content *)) {
+  text-decoration-thickness: 0.22em;
+  text-decoration-skip-ink: none;
+}
+
+[data-theme='light'] .sl-markdown-content a:hover:not(:where(.not-content *)) {
+  color: var(--trama-black);
+  background: var(--trama-lime);
+}
+
+.sl-markdown-content strong:not(:where(.not-content *)) {
+  font-weight: 600;
+  color: var(--trama-text);
+}
+
+.sl-markdown-content code:not(:where(.not-content *)) {
+  padding: 0.1em 0.35em;
+  border: 1px solid var(--trama-line);
+  background: var(--trama-surface);
+  color: var(--trama-text);
+  font-size: 0.86em;
+  /* A piece of code that breaks across lines keeps its frame on each line. */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.sl-markdown-content :is(ul, ol):not(:where(.not-content *)) > li::marker {
+  color: var(--trama-text-muted);
+}
+
+/* The picture of a screen, framed so it reads as a picture on either background. */
+.sl-markdown-content img:not(:where(.not-content *)) {
+  border: 1px solid var(--trama-line);
+}
+
+/* Tables: lines only, with the head as small labels.
+   On a narrow screen a table keeps readable columns and scrolls inside itself. */
+.sl-markdown-content table:not(:where(.not-content *)) {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+
+.sl-markdown-content :is(th, td):not(:first-child:nth-last-child(2), :where(.not-content *)) {
+  min-width: 11rem;
+}
+
+@media (min-width: 50rem) {
+  .sl-markdown-content table:not(:where(.not-content *)) {
+    display: table;
+  }
+
+  .sl-markdown-content :is(th, td):not(:where(.not-content *)) {
+    min-width: 0;
+  }
+}
+
+.sl-markdown-content th:not(:where(.not-content *)) {
+  padding: 0.6rem 1rem 0.6rem 0;
+  border-bottom: 1px solid var(--trama-text-muted);
+  color: var(--trama-text-muted);
+  font-family: var(--trama-font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.sl-markdown-content td:not(:where(.not-content *)) {
+  padding: 0.8rem 1rem 0.8rem 0;
+  border-bottom: 1px solid var(--trama-line);
+  vertical-align: top;
+}
+
+.sl-markdown-content tr:nth-child(2n):not(:where(.not-content *)) {
+  background: transparent;
+}
+
+.sl-markdown-content :is(th, td):last-child:not(:where(.not-content *)) {
+  padding-right: 0;
+}
+
+.sl-markdown-content td code {
+  overflow-wrap: anywhere;
+}
+
+/* Notes. One accent only: a surface with a lime bar, whatever the kind of note. */
+.starlight-aside {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--trama-line);
+  border-inline-start: 4px solid var(--trama-lime);
+  background: var(--trama-surface);
+  color: var(--trama-text);
+}
+
+.starlight-aside__title {
+  color: var(--trama-text);
+  font-family: var(--trama-font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.starlight-aside__icon {
+  display: none;
+}
+
+.starlight-aside__content a {
+  color: var(--trama-link);
+}
+
+/* Code blocks */
+.expressive-code {
+  margin-block: 1.25rem;
+}
+
+.expressive-code .frame .header,
+.expressive-code .frame .title {
+  font-weight: 700;
+}
+
+/* ---------- Previous and next ---------- */
+
+.pagination-links a {
+  border: 1px solid var(--trama-line);
+  color: var(--trama-text-muted);
+  font-family: var(--trama-font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.pagination-links a:hover {
+  border-color: var(--trama-text);
+}
+
+.pagination-links .link-title {
+  color: var(--trama-text);
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  text-transform: none;
+}
+
+/* ---------- The first page ---------- */
+
+.lead {
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+.start {
+  display: grid;
+  gap: 6px;
+  margin-block: 1.5rem 2rem;
+  padding: 1.5rem;
+  border: 1px solid var(--trama-line);
+  background: var(--trama-surface);
+  color: var(--trama-text);
+  text-decoration: none;
+}
+
+.start:hover {
+  border-color: var(--trama-text);
+}
+
+.start .kicker {
+  color: var(--trama-text-muted);
+  font-family: var(--trama-font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.start .name {
+  font-family: var(--trama-font-display);
+  font-size: 1.375rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.start .name::after {
+  content: ' ->';
+  color: var(--trama-lime);
+}
+
+[data-theme='light'] .start .name::after {
+  color: var(--trama-black);
+}
+
+.start .what {
+  color: var(--trama-text-muted);
+  font-size: 1rem;
+}
