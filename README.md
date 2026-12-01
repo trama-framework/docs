@@ -21,7 +21,7 @@ The site answers at http://127.0.0.1:4322. Port 4322 is the one of the documenta
 | `npm run dev` | Serves the site locally, with changes applied as you save |
 | `npm run build` | Builds the site into `dist/` |
 | `npm run preview` | Serves what `npm run build` produced |
-| `npm test` | Runs the tests of the example mechanism and of the addresses |
+| `npm test` | Runs the tests of the example mechanism, of the addresses and of the two languages |
 
 Three variables of the environment change a build:
 
@@ -41,14 +41,18 @@ SITE_URL=https://trama-framework.github.io SITE_BASE=/docs npm run build
 
 | Path | Holds |
 |---|---|
-| `src/content/docs/` | The pages. `index.mdx` is the first page of the site |
+| `src/content/docs/` | The pages in English. `index.mdx` is the first page of the site |
 | `src/content/docs/tasks/` | The task pages |
+| `src/content/docs/pt-br/` | The same pages in Brazilian Portuguese, at the same paths |
+| `src/content/i18n/` | The texts of the interface in each language: the ones written here, and the ones of Starlight that are replaced |
+| `src/assets/` | The pictures, shared by both languages |
 | `src/components/Example.astro`, `src/lib/example.mjs` | The examples, read from the framework repository |
 | `src/components/PageLink.astro`, `src/lib/address.mjs` | Links from one page to another |
-| `src/components/` (the rest) | The parts of Starlight that are replaced: the theme, the links of the header, the foot of a page |
+| `src/components/LanguageSelect.astro` | The language cells of the header |
+| `src/components/` (the rest) | The parts of Starlight that are replaced: the theme, the link of the header, the foot of a page |
 | `src/styles/docs.css` | The look of Trama applied to Starlight |
 | `src/lib/code-theme.mjs` | The colours of the code blocks |
-| `astro.config.mjs` | The configuration of the site and the sections of the sidebar |
+| `astro.config.mjs` | The configuration of the site, the languages and the sections of the sidebar |
 
 ## The sections
 
@@ -102,6 +106,84 @@ import PageLink from '../../../components/PageLink.astro';
 
 Markdown links are for other sites and for the anchors of the same page.
 
+A page in Portuguese writes the same `href`, without `/pt-br`. The link gets the folder of the language of the page it is on.
+
+## The two languages
+
+The documentation is written in English and in Brazilian Portuguese. English is at the root of the site (`/`, `/tasks/installation/`) and Portuguese under `/pt-br/` (`/pt-br/`, `/pt-br/tasks/installation/`). It is the i18n of Starlight, with a root locale and `pt-br`, so the sidebar, the search, the outline of a page and the previous and next links follow the language of the page.
+
+**The addresses are not translated.** A page and its translation have the same path: `src/content/docs/tasks/theme.mdx` and `src/content/docs/pt-br/tasks/theme.mdx`. That is how Starlight knows one is the translation of the other, and how the language cells of the header lead to the same page in the other language.
+
+**A page is written in both languages or in none.** `npm test` fails when a page exists in only one, and when a page does not show the same examples and the same pictures, in the same order, in both. The publishing workflow runs the tests before it builds.
+
+What is translated and what is not:
+
+| Part | In a Portuguese page |
+|---|---|
+| The text, the titles, the notes, the alternative text of a picture | Translated |
+| The title of a fragment typed by hand | Translated: `composer.json (trecho)` |
+| Examples | The same `<Example>`, with the same file. Code is never translated |
+| Class names, method names, file paths, commands | As they are |
+| A message quoted from the code | In English, as the reader will see it, with the explanation around it in Portuguese |
+| "Business logic first framework." | In English |
+| Pictures | The same files of `src/assets/` |
+| The link to the website | `https://trama-framework.github.io/pt-br/` |
+
+The names of the sections of the sidebar are translated in `astro.config.mjs`. The texts of the header, of the foot of a page and of the first page are in `src/content/i18n/en.json` and `src/content/i18n/pt-BR.json`, and the second file also replaces some of the Portuguese texts of Starlight.
+
+The host answers every address that does not exist with one file, `404.html`, which is in English. When the address asked for is under `/pt-br/`, that page sends the reader to `/pt-br/404/`, the same page in Portuguese.
+
+### How the Portuguese is written
+
+It is Brazilian Portuguese, written as a Brazilian developer writes documentation: direct, addressed to "você", without "simplesmente" and without "basta". The grammar is the Brazilian one ("está rodando", never "está a rodar"), and so are the words: arquivo, tela, usuário, time, registro, seção, compartilhar, por padrão, atualizar, contato, fato.
+
+A term that Brazilian developers use in English stays in English. These are the terms fixed so far. A new page uses the same ones, and a new term is added here when it is first translated.
+
+| English | Portuguese |
+|---|---|
+| panel | painel |
+| theme | tema |
+| page | página |
+| task | tarefa |
+| screen | tela |
+| file | arquivo |
+| demo application | aplicação de demonstração |
+| look | aparência |
+| default | padrão |
+| address | endereço |
+| route, router | rota, roteador |
+| request | requisição |
+| browser | navegador |
+| step | passo |
+| colour, shade, scale | cor, tom, escala |
+| typeface, font file | fonte, arquivo de fonte |
+| weight | peso |
+| logo | logo (o logo) |
+| corner, shadow | canto, sombra |
+| dark mode | modo escuro |
+| top bar | barra superior |
+| field | campo |
+| stylesheet | folha de estilos |
+| override (a method) | sobrescrever |
+| return (a value) | devolver |
+| fragment (of a file typed by hand) | trecho |
+| search | busca |
+| website | site |
+| source | código-fonte |
+
+Kept in English: framework, build, middleware, front-end, service provider, panel provider, namespace, migration, model, debug, link, card, cache, favicon, API.
+
+The titles of the parts of a task page:
+
+| English | Portuguese |
+|---|---|
+| Before you start | Antes de começar |
+| The steps | Os passos |
+| What just happened | O que acabou de acontecer |
+| Coming from Filament | Vindo do Filament |
+| When it goes wrong | Quando dá errado |
+| Next | Próximos passos |
+
 ## The brand
 
 The look is the one of the website. The files below are copies of files of the framework repository, where the brand lives, and are copied again when the brand changes. The rules of the brand are in `brand/README.md` of that repository.
@@ -112,7 +194,9 @@ The look is the one of the website. The files below are copies of files of the f
 | `brand/logo/lockup.svg`, `brand/logo/lockup-on-light.svg` | `brand/logo/` |
 | `public/favicon.svg` | `brand/logo/favicon.svg` |
 
-Dark is the default theme, and the choice made with the button is kept under the same key the website uses, so it carries from one to the other. Adding `?theme=light` or `?theme=dark` to an address shows a page in that theme.
+Dark is the theme of the documentation, and there is no button to change it. The light theme is still there. Add `?theme=light` to an address, as in http://127.0.0.1:4322/tasks/theme/?theme=light: it shows the light theme and keeps it for the next pages.
+
+`?theme=dark` is the way back, and it is kept too. The choice lives in the browser under the key `starlight-theme`, the same one the website uses, so it carries over between the two.
 
 JetBrains Mono and Inter are served by the site itself, from the `@fontsource-variable` packages. No font, script or tracker is loaded from another server.
 

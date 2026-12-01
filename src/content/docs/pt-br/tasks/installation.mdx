@@ -1,0 +1,110 @@
+---
+title: Instale o Trama
+description: Adicione o Trama a uma aplicação Laravel e tenha um painel vazio em /admin, pronto para receber a primeira página.
+sidebar:
+  order: 1
+---
+
+import Example from '../../../../components/Example.astro';
+import PageLink from '../../../../components/PageLink.astro';
+
+Ao final você tem um painel vazio em `/admin`, com a aparência do Trama, pronto para receber a primeira página.
+
+![Um painel vazio com o logo do Trama, um título e um aviso de que o painel ainda não tem páginas](../../../../assets/installation-empty-panel.png)
+
+## Antes de começar
+
+| Você precisa de | Versão |
+|---|---|
+| PHP | 8.5 ou mais recente, com as extensões `intl` e `mbstring` |
+| Laravel | 13 |
+| Livewire | 4.4 ou mais recente. Ele vem com o Trama, você não instala |
+
+Você não precisa de banco de dados, de Node nem de uma etapa de build na sua aplicação. Um painel lê e escreve pela sua API, e os estilos e scripts do Trama já chegam prontos.
+
+:::note[O Trama ainda não tem versão publicada]
+Até a primeira, ele é instalado a partir de uma cópia do repositório, e essa cópia gera os estilos e scripts uma vez. O passo 1 mostra os dois caminhos.
+:::
+
+## Os passos
+
+### 1. Adicione o pacote
+
+**A partir de uma versão publicada.** É assim que vai ser quando o Trama for lançado:
+
+```sh
+composer require trama/trama
+```
+
+Mais nada. Uma versão publicada já traz os estilos, os scripts e as fontes prontos.
+
+**A partir de uma cópia do repositório.** É assim que funciona hoje. Coloque o repositório ao lado da sua aplicação e gere os arquivos de front-end uma vez. Isso exige o Docker:
+
+```sh
+git clone https://github.com/trama-framework/framework
+cd framework
+make assets
+```
+
+Depois diga ao Composer onde o pacote está, no `composer.json` da sua aplicação, e declare a dependência. A aplicação de demonstração faz o mesmo em `demo/composer.json`, com o caminho a partir de onde ela está:
+
+```json title="composer.json (trecho)"
+{
+    "require": {
+        "trama/trama": "@dev"
+    },
+    "repositories": [
+        {
+            "type": "path",
+            "url": "../framework/packages/trama",
+            "options": {
+                "symlink": true
+            }
+        }
+    ]
+}
+```
+
+```sh
+composer update trama/trama
+```
+
+Rode `make assets` de novo sempre que atualizar a cópia do repositório.
+
+### 2. Escreva o painel
+
+Um painel é uma classe. A única coisa que ele precisa dizer é o seu endereço. Este é o painel da aplicação de demonstração:
+
+<Example file="demo/app/Panels/AdminPanel.php" />
+
+`name()` e `theme()` são opcionais. Sem eles o painel se chama `Trama` e usa o `TramaTheme`, a aparência padrão. Deixe `theme()` de fora por enquanto se você ainda não tem um tema seu.
+
+### 3. Adicione as rotas do painel
+
+Em `routes/web.php`, entregue as rotas do painel ao roteador. Este é o arquivo da aplicação de demonstração:
+
+<Example file="demo/routes/web.php" />
+
+Abra `/admin`.
+
+## O que acabou de acontecer
+
+- **O painel é um cliente da sua API e nada mais.** Por isso não houve migration, model nem configuração de banco de dados nestes passos.
+- **É o roteador da sua aplicação que adiciona o painel.** `AdminPanel::routes()` devolve rotas e não registra nada por conta própria. O painel recebe os middlewares que estão em volta dessa linha: em `routes/web.php`, o grupo `web`. Para colocar um painel atrás de algo seu, envolva a linha: `Route::middleware('vpn')->group(AdminPanel::routes())`.
+- **Você não publica nada.** O Trama serve os próprios estilos, scripts e fontes a partir de `/trama/assets/...`. O endereço de cada arquivo muda quando o conteúdo dele muda, então um navegador nunca fica com um arquivo antigo depois que você atualiza o Trama.
+
+:::note[Vindo do Filament]
+Não existe `filament:install`, nem panel provider, nem `filament:upgrade` no `composer.json`. Também não existe `php artisan filament:assets`: nada é copiado para `public/`.
+:::
+
+## Quando dá errado
+
+| Mensagem | Causa | O que fazer |
+|---|---|---|
+| `The front-end file [panel.css] of Trama is not built. Run "make assets" in the repository.` | Você instalou a partir de uma cópia do repositório e os arquivos de front-end dela nunca foram gerados | Rode `make assets` na cópia do repositório |
+| `The panels [...] and [...] have the same address [/admin]. Every panel needs its own path().` | Dois painéis devolvem o mesmo `path()`, ou o mesmo painel foi adicionado duas vezes | Dê a cada painel um endereço próprio |
+| A página aparece sem estilos e o navegador mostra 404 para `/trama/assets/...` | Uma regra do seu servidor web responde `/trama/assets/` como arquivos estáticos antes de a requisição chegar ao PHP | Deixe esses endereços chegarem à aplicação |
+
+## Próximos passos
+
+- <PageLink href="/tasks/theme/">Defina a aparência do painel</PageLink>: as cores, as fontes e o logo do seu produto.

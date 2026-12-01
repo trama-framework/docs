@@ -261,6 +261,7 @@ site-search dialog {
 }
 
 .mobile-preferences {
+  align-items: center;
   border-top: 1px solid var(--trama-line);
 }
 

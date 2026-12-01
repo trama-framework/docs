@@ -1,18 +1,10 @@
 ---
-// The links of the header, written as words in the way the website writes its navigation.
-// They come from the `social` option of astro.config.mjs.
-import config from 'virtual:starlight/user-config';
-
-const links = config.social || [];
+// The link of the header, written as a word in the way the website writes its navigation.
+// It leads to the website in the language of the page.
+const t = Astro.locals.t;
 ---
 
-{
-  links.map(({ label, href }) => (
-    <a class="header-link" href={href}>
-      {label}
-    </a>
-  ))
-}
+<a class="header-link" href={t('trama.websiteAddress')}>{t('trama.website')}</a>
 
 <style>
   .header-link {

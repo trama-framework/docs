@@ -1,7 +1,9 @@
 {/* Inlined so the page is never drawn in the wrong theme first. */}
 <script is:inline>
-  // Dark is the default. A choice made with the button, or ?theme=light in the address, wins.
-  // The choice is kept under the same key the website uses, so it carries from one to the other.
+  // Dark is the default, and the documentation has no button to change it.
+  // The light theme is still there: ?theme=light in the address shows it and keeps it,
+  // and ?theme=dark goes back. The choice is kept in the browser under the key the website
+  // uses, so it carries over between the two.
   (function () {
     var asked = new URLSearchParams(location.search).get('theme');
     var saved = null;
@@ -9,6 +11,12 @@
       saved = localStorage.getItem('starlight-theme');
     } catch (error) {}
     var theme = asked === 'light' || asked === 'dark' ? asked : saved === 'light' ? 'light' : 'dark';
+    // What was asked in the address is kept, as the website does, so it holds on the next pages.
+    if (theme === asked) {
+      try {
+        localStorage.setItem('starlight-theme', theme);
+      } catch (error) {}
+    }
     document.documentElement.dataset.theme = theme;
   })();
 </script>

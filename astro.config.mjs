@@ -11,30 +11,38 @@ import { codeTheme } from './src/lib/code-theme.mjs';
 const site = process.env.SITE_URL;
 const base = process.env.SITE_BASE ?? '/';
 
-const website = 'https://trama-framework.github.io';
-
 // The sections of the documentation, in reading order. A section is either one page
 // (src/content/docs/<slug>.md or .mdx) or a folder of pages (src/content/docs/<slug>/).
 // A section with no page is left out of the sidebar, so nothing empty is ever shown.
+// `pt` is the name of the section in Brazilian Portuguese.
 const sections = [
-  { label: 'Introduction', slug: 'introduction' },
-  { label: 'Coming from Filament', slug: 'coming-from-filament' },
-  { label: 'Principles', slug: 'principles' },
-  { label: 'Tasks', slug: 'tasks' },
-  { label: 'Reference', slug: 'reference' },
-  { label: 'Components', slug: 'components' },
+  { label: 'Introduction', pt: 'Introdução', slug: 'introduction' },
+  { label: 'Coming from Filament', pt: 'Vindo do Filament', slug: 'coming-from-filament' },
+  { label: 'Principles', pt: 'Princípios', slug: 'principles' },
+  { label: 'Tasks', pt: 'Tarefas', slug: 'tasks' },
+  { label: 'Reference', pt: 'Referência', slug: 'reference' },
+  { label: 'Components', pt: 'Componentes', slug: 'components' },
 ];
+
+// The languages. English is at the root of the site and Brazilian Portuguese under /pt-br/.
+// A page and its translation have the same path, one under src/content/docs/ and the other
+// under src/content/docs/pt-br/. test/languages.test.mjs fails when one exists without the other.
+const locales = {
+  root: { label: 'English', lang: 'en' },
+  'pt-br': { label: 'Português (Brasil)', lang: 'pt-BR' },
+};
 
 const docs = fileURLToPath(new URL('./src/content/docs/', import.meta.url));
 const isPage = (name) => /\.mdx?$/.test(name);
 
-const sidebar = sections.flatMap(({ label, slug }) => {
+const sidebar = sections.flatMap(({ label, pt, slug }) => {
+  const translations = { 'pt-BR': pt };
   if (existsSync(`${docs}${slug}.md`) || existsSync(`${docs}${slug}.mdx`)) {
-    return [{ label, slug }];
+    return [{ label, translations, slug }];
   }
   const folder = `${docs}${slug}`;
   if (existsSync(folder) && readdirSync(folder, { recursive: true }).some((name) => isPage(String(name)))) {
-    return [{ label, items: [{ autogenerate: { directory: slug } }] }];
+    return [{ label, translations, items: [{ autogenerate: { directory: slug } }] }];
   }
   return [];
 });
@@ -58,14 +66,17 @@ export default defineConfig({
       },
       favicon: '/favicon.svg',
       customCss: ['./brand/tokens.css', './src/styles/docs.css'],
+      defaultLocale: 'root',
+      locales,
       sidebar,
-      // The link back to the website. It is drawn by src/components/HeaderLinks.astro.
-      social: [{ icon: 'external', label: 'Website', href: website }],
       credits: false,
       head: [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' } }],
       components: {
         ThemeProvider: './src/components/ThemeProvider.astro',
+        // There is no button to change the theme: this one draws nothing.
         ThemeSelect: './src/components/ThemeSelect.astro',
+        LanguageSelect: './src/components/LanguageSelect.astro',
+        // The link back to the website, in the place Starlight keeps for social links.
         SocialIcons: './src/components/HeaderLinks.astro',
         Footer: './src/components/Footer.astro',
       },

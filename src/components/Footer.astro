@@ -6,6 +6,9 @@ import Pagination from 'virtual:starlight/components/Pagination';
 
 import lockupDark from '../../brand/logo/lockup.svg?raw';
 import lockupLight from '../../brand/logo/lockup-on-light.svg?raw';
+
+const t = Astro.locals.t;
+const website = t('trama.websiteAddress');
 ---
 
 <footer class="page-footer">
@@ -16,14 +19,15 @@ import lockupLight from '../../brand/logo/lockup-on-light.svg?raw';
   <Pagination />
 
   <div class="signature">
-    <a class="logo" href="https://trama-framework.github.io" aria-label="Trama, the website">
+    <a class="logo" href={website} aria-label={t('trama.websiteLabel')}>
       <span class="on-dark" set:html={lockupDark} />
       <span class="on-light" set:html={lockupLight} />
     </a>
-    <p>Business logic first framework.</p>
+    <!-- The line of Trama. It is in English in every language. -->
+    <p lang="en">Business logic first framework.</p>
     <ul>
-      <li><a href="https://trama-framework.github.io">Website</a></li>
-      <li><a href="https://github.com/trama-framework/framework">Source</a></li>
+      <li><a href={website}>{t('trama.website')}</a></li>
+      <li><a href="https://github.com/trama-framework/framework">{t('trama.source')}</a></li>
     </ul>
   </div>
 </footer>

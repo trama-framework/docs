@@ -1,5 +1,6 @@
 ---
-// The entry of the first page: one page to start with. `href` is an address from the root of the documentation.
+// The entry of the first page: one page to start with. `href` is an address from the root of the documentation,
+// the same in every language.
 import { address } from '../lib/address.mjs';
 
 interface Props {
@@ -12,8 +13,8 @@ const { href, name, what } = Astro.props;
 ---
 
 <div class="not-content">
-  <a class="start" href={address(href, import.meta.env.BASE_URL)}>
-    <span class="kicker">Start here</span>
+  <a class="start" href={address(href, import.meta.env.BASE_URL, Astro.locals.starlightRoute.locale)}>
+    <span class="kicker">{Astro.locals.t('trama.startHere')}</span>
     <span class="name">{name}</span>
     <span class="what">{what}</span>
   </a>

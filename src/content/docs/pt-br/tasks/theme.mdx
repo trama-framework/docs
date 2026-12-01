@@ -1,0 +1,193 @@
+---
+title: Defina a aparência do painel
+description: Escreva um tema, a classe única que guarda as cores, as fontes, o logo, os cantos, as sombras e o modo escuro de um painel, e indique esse tema no painel.
+sidebar:
+  order: 2
+---
+
+import Example from '../../../../components/Example.astro';
+import PageLink from '../../../../components/PageLink.astro';
+
+Ao final o seu painel tem a aparência do seu produto: as cores, as fontes e o logo dele, declarados em uma classe.
+
+Esta é uma tela da aplicação de demonstração em `/acme`, um painel com um tema que muda tudo o que um tema pode mudar:
+
+![Um painel com o logo da Acme, títulos e rótulos em IBM Plex Sans, um anel índigo em volta do campo em uso, cantos pequenos e nenhuma sombra](../../../../assets/theme-acme-look.png)
+
+E esta é a mesma tela em `/admin`, um painel que mantém todos os padrões do Trama e só adiciona um logo:
+
+![A mesma tela com o logo do Trama, títulos em JetBrains Mono, um anel verde-limão em volta do campo em uso, cantos mais arredondados, sombras suaves e um botão para escolher o tema](../../../../assets/theme-default-look.png)
+
+## Antes de começar
+
+- Um painel que responde no endereço dele. <PageLink href="/tasks/installation/">Instale o Trama</PageLink> termina com um.
+- A cor primária do seu produto em onze tons, do mais claro ao mais escuro. O Trama não gera os tons para você, veja [Cores](#cores).
+- Os arquivos da sua marca, se você tiver: os arquivos de fonte e o logo como imagem. Os dois são opcionais.
+
+## Os passos
+
+### 1. Escreva o tema
+
+Um tema é uma classe que estende `TramaTheme`. Cada método guarda uma parte da aparência. Você escreve só os métodos cuja resposta é diferente do padrão, e todas as outras partes mantêm a aparência do Trama.
+
+Este é o tema do painel `/acme` da aplicação de demonstração. Ele sobrescreve tudo, menos `grayColor()` e `codeFont()`:
+
+<Example file="demo/app/Themes/AcmeTheme.php" />
+
+A classe pode ficar em qualquer lugar da sua aplicação. A aplicação de demonstração guarda os temas em `app/Themes`.
+
+### 2. Indique o tema no painel
+
+O painel diz qual tema usa, com `theme()`. O método devolve o nome da classe:
+
+<Example file="demo/app/Panels/AcmePanel.php" />
+
+Um painel sem `theme()` usa o próprio `TramaTheme`.
+
+### 3. Abra o painel
+
+Abra o endereço do painel. Não há build para rodar nem nada para publicar: a próxima requisição já vem com a nova aparência.
+
+Um painel vazio mostra pouco de um tema. Enquanto a sua aplicação roda com `APP_DEBUG=true`, todo painel também responde em `/_trama/gallery` abaixo do endereço dele, como em `/acme/_trama/gallery`. É uma tela de desenvolvimento que mostra os componentes do Trama em seus estados, com o tema daquele painel. As duas imagens no topo desta página são essa tela. Ela não existe com o debug desligado.
+
+## O que um tema pode mudar
+
+| Método | Padrão | O que muda |
+|---|---|---|
+| `primaryColor(): ColorScale` | O verde-limão do Trama | Botões, links, o campo em uso, o que está selecionado |
+| `grayColor(): ColorScale` | Os cinzas neutros do Trama | Texto, bordas, superfícies |
+| `bodyFont(): string` | `'Inter'` | Texto corrido |
+| `headingFont(): string` | `'JetBrains Mono'` | Títulos |
+| `codeFont(): string` | `'JetBrains Mono'` | Código |
+| `fontFiles(): array` | `[]` | Os arquivos de fonte que a sua aplicação traz |
+| `logo(): ?Logo` | `null` | A imagem mostrada como logo do painel |
+| `cornerRadius(): CornerRadius` | `CornerRadius::Medium` | O quanto os cantos são arredondados |
+| `hasShadows(): bool` | `true` | Se as superfícies projetam sombra |
+| `darkMode(): DarkMode` | `DarkMode::FollowsTheSystem` | Se o painel é claro, escuro, ou o que a pessoa escolher |
+
+Todas as classes estão no namespace `Trama\Screen\Theme`.
+
+### Cores
+
+Um tema tem duas cores, `primaryColor()` e `grayColor()`. Cada uma é uma `ColorScale`: onze tons de uma cor, de `shade50`, o mais claro, a `shade950`, o mais escuro. Os tons entre eles vão de `shade100` a `shade900`, de cem em cem.
+
+**Uma escala é sempre escrita inteira.** Não há como informar uma cor e receber as outras dez: um produto com paleta oficial precisa ter os próprios tons, não tons calculados. Deixar um tom de fora interrompe o painel, e um tom que não esteja escrito como `#` seguido de seis dígitos hexadecimais também. `#FFF`, `red` e `rgb(0, 0, 0)` são recusados. As mensagens estão em [Quando dá errado](#quando-dá-errado).
+
+Os componentes escolhem o tom de que precisam: um claro para um fundo colorido, um escuro para o texto sobre ele. Por isso os onze são necessários mesmo quando a sua marca tem uma única cor oficial.
+
+### Fontes
+
+Um tema indica três fontes: `bodyFont()` para o texto corrido, `headingFont()` para os títulos e `codeFont()` para o código. Cada método devolve o nome de uma família de fontes.
+
+Inter e JetBrains Mono vêm com o Trama e não precisam de mais nada. Elas trazem os caracteres latinos, inclusive os estendidos. Para qualquer outra fonte, o tema também diz onde estão os arquivos dela, em `fontFiles()`. Cada `FontFile` é um arquivo:
+
+| Argumento | Significado |
+|---|---|
+| `family` | O nome da família, o mesmo texto que `bodyFont()`, `headingFont()` ou `codeFont()` devolve |
+| `weight` | O peso daquele arquivo, como `400` ou `600` |
+| `path` | Onde o arquivo está, a partir da raiz da sua aplicação |
+
+O tema da Acme traz a IBM Plex Sans em dois pesos, um arquivo para cada, e a usa no texto corrido e nos títulos.
+
+Os arquivos ficam onde estão, na aplicação de demonstração em `resources/fonts`. Eles não vão para `public/`. O painel serve esses arquivos a partir de um endereço próprio, e nenhuma fonte é carregada de outro servidor. O endereço de cada arquivo muda quando o conteúdo dele muda, então um arquivo de fonte que você substitui é o que aparece na próxima carga da página.
+
+### Logo
+
+`logo()` devolve um `Logo`, a imagem mostrada no topo do painel:
+
+| Argumento | Padrão | Significado |
+|---|---|---|
+| `light` | Obrigatório | A imagem, a partir da raiz da sua aplicação |
+| `dark` | `null` | A imagem mostrada no modo escuro. Sem ela, `light` é mostrada nos dois modos |
+| `height` | `'1.5rem'` | A altura da imagem, como um número seguido de `rem`, `em` ou `px` |
+
+O tema do painel `/admin` da aplicação de demonstração não muda nada além do logo, com uma imagem para cada modo:
+
+<Example file="demo/app/Themes/DemoTheme.php" />
+
+**Sem logo, o painel mostra o nome dele como texto.** O nome vem de `name()` no painel, não do tema. Ele também é o título da aba do navegador e o texto alternativo da imagem do logo.
+
+Como os arquivos de fonte, as imagens ficam na sua aplicação (a demonstração guarda as dela em `resources/brand`) e é o painel que as serve. Os endereços delas também mudam com o conteúdo: um logo que você substitui aparece na próxima carga da página.
+
+### Cantos e sombras
+
+`cornerRadius()` devolve um de quatro casos:
+
+| Caso | Cantos |
+|---|---|
+| `CornerRadius::None` | Retos |
+| `CornerRadius::Small` | Metade do arredondamento de `Medium` |
+| `CornerRadius::Medium` | O padrão |
+| `CornerRadius::Large` | Uma vez e meia o arredondamento de `Medium` |
+
+`hasShadows()` devolve `false` para remover a sombra de todas as superfícies. Os contornos continuam, e o anel em volta do campo em uso também.
+
+O tema da Acme usa `CornerRadius::Small` e nenhuma sombra. Compare os campos e o card nas duas imagens do topo desta página.
+
+### Modo escuro
+
+`darkMode()` devolve um de três casos:
+
+| Caso | O painel fica | Botão para escolher o tema |
+|---|---|---|
+| `DarkMode::FollowsTheSystem` | Claro ou escuro, conforme o dispositivo da pessoa está configurado | Aparece |
+| `DarkMode::AlwaysLight` | Claro | Não aparece |
+| `DarkMode::AlwaysDark` | Escuro | Não aparece |
+
+**O botão para escolher o tema só existe quando o modo segue o sistema.** Ele fica no fim da barra superior e oferece claro, escuro e sistema. A escolha fica guardada no navegador da pessoa:
+
+![A barra superior do painel /admin no modo escuro, com a versão branca do logo e o menu do botão de tema aberto: claro, escuro e sistema](../../../../assets/theme-switcher.png)
+
+Com `AlwaysLight` ou `AlwaysDark` não há botão, e uma escolha feita antes naquele navegador é descartada. Com `AlwaysLight`, a imagem `dark` de um `Logo` nunca é mostrada.
+
+### Dois painéis, dois temas
+
+Um tema pertence a um painel, não à aplicação. A aplicação de demonstração tem dois painéis, cada um indicando o próprio tema, e as rotas dela adicionam os dois:
+
+<Example file="demo/routes/web.php" />
+
+Nada é compartilhado entre eles: `/admin` é verde-limão e segue o sistema, `/acme` é índigo e sempre claro.
+
+Dois painéis que diferem em uma coisa só não precisam de dois temas inteiros. O segundo tema estende o primeiro e sobrescreve aquele único método.
+
+## O que acabou de acontecer
+
+- **A aparência de um painel está em uma classe.** Não há arquivo de configuração, nem cor registrada em um service provider, nem uma segunda folha de estilos que repete os mesmos valores.
+- **Todo padrão está à vista.** `TramaTheme` é uma classe que você pode abrir: cada método devolve o valor que um painel tem quando o seu tema não diz nada.
+- **Um tema é feito de valores, não de um build.** O painel imprime os valores do tema em cada página que responde. Por isso uma mudança aparece na próxima requisição, e por isso dois painéis de uma mesma aplicação podem ter aparências diferentes sem uma etapa de build.
+
+:::note[Vindo do Filament]
+- Não existe `->colors()` em um panel provider nem `FilamentColor::register()`. As cores são os dois métodos do tema.
+- Uma cor não é transformada em paleta. Um valor hexadecimal ou `Color::Indigo` no lugar de uma escala não funciona: você escreve os onze tons.
+- `->font()` com um provider não tem equivalente. Fontes são arquivos da sua aplicação, nunca carregados de um serviço de fontes.
+- `->brandName()` é `name()` no painel. `->brandLogo()`, `->darkModeBrandLogo()` e `->brandLogoHeight()` são os três argumentos de `Logo`.
+- `->darkMode()`, `->defaultThemeMode()` e `->themeSwitcher()` são uma escolha só, `darkMode()`, com três casos.
+- Não existe `->viteTheme()` nem `make:filament-theme`. Um tema não é uma folha de estilos.
+:::
+
+## O que um tema ainda não faz
+
+- **As cores dos estados são fixas.** Perigo é vermelho, aviso é âmbar, sucesso é verde e informação é azul. Um tema não tem método para elas.
+- **Nenhuma ferramenta gera uma escala a partir de uma cor.** Você traz os onze tons, do seu time de design ou de uma ferramenta de paletas da sua escolha.
+- **Só duas cores.** Um tema não pode adicionar uma cor com um nome próprio.
+- **Arquivos de fonte são sempre do estilo normal.** Um `FontFile` tem peso e não tem estilo, então um arquivo em itálico não pode ser declarado.
+- **O modo escuro tem três casos.** Um painel que começa escuro e deixa a pessoa trocar, ou um que segue o sistema sem o botão, não pode ser declarado.
+- **Sem favicon e sem folha de estilos própria.** Um tema não tem método para nenhum dos dois.
+
+## Quando dá errado
+
+Os três primeiros interrompem a página com um erro. Os outros não interrompem nada: a aparência fica errada, e o motivo está na aba de rede do navegador.
+
+| O que você vê | Causa | O que fazer |
+|---|---|---|
+| `Trama\Screen\Theme\ColorScale::__construct(): Argument #6 ($shade500) not passed` | Falta um tom em uma `ColorScale`. A mensagem diz qual está faltando, aqui `shade500` | Escreva os onze tons |
+| `Shade 500 of a colour scale must be a colour like #C8F03C, [#63F] given.` | Um tom não é `#` seguido de seis dígitos hexadecimais. A mensagem diz qual é o tom e mostra o que recebeu | Escreva a cor com seis dígitos, como `#6633FF` |
+| `The height of a logo must be a size like 1.5rem or 24px, [32] given.` | O `height` de um `Logo` está sem unidade, ou com uma unidade que não é `rem`, `em` nem `px` | Escreva um número seguido de uma das três unidades |
+| A fonte não mudou, e a requisição para `/_trama/fonts/0` abaixo do endereço do painel responde 404 com `The font file [resources/fonts/acme-400.woff2] of the theme does not exist.` | O `path` de um `FontFile` não aponta para nenhum arquivo | Escreva o caminho a partir da raiz da sua aplicação, não a partir de `public/` nem a partir do tema |
+| A fonte não mudou e nenhuma requisição de fonte falha | O `family` do `FontFile` e o nome devolvido por `bodyFont()`, `headingFont()` ou `codeFont()` não são o mesmo texto | Deixe os dois idênticos. Use só letras sem acento, dígitos, espaços, hifens e sublinhados: qualquer outro caractere é removido do nome |
+| Uma imagem quebrada, com o nome do painel como texto alternativo, aparece onde o logo deveria estar, e a requisição para `/_trama/logo/light` responde 404 com `The logo file [resources/brand/acme.svg] of the theme does not exist.` | O caminho `light` ou o `dark` do `Logo` não aponta para nenhum arquivo | Escreva o caminho a partir da raiz da sua aplicação |
+| O painel fica claro, ou fica escuro, não importa o que o dispositivo diga | O tema devolve `DarkMode::AlwaysLight` ou `DarkMode::AlwaysDark`, ou a pessoa escolheu um modo com o botão | Devolva `DarkMode::FollowsTheSystem`, ou escolha sistema com o botão |
+
+## Próximos passos
+
+A documentação vai até aqui por enquanto. A página sobre como dar ao painel a primeira página será escrita quando essa parte do Trama estiver rodando.
