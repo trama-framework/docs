@@ -10,9 +10,9 @@ import PageLink from '../../../components/PageLink.astro';
 
 At the end your panel has the look of your product: its colours, its typefaces and its logo, declared in one class.
 
-This is a screen of the demo application at `/acme`, a panel with a theme that changes everything a theme can change:
+This is a screen of the demo application at `/acme`, a panel with a theme that changes everything a theme can change. The screen is the text field in the gallery of the panel:
 
-![A panel with the Acme logo, titles and labels in IBM Plex Sans, an indigo ring around the field in use, small corners and no shadows](../../../assets/theme-acme-look.png)
+![The text field in the gallery of a panel with the Acme logo, titles and labels in IBM Plex Sans, an indigo ring around the field in use, small corners and no shadows](../../../assets/theme-acme-look.png)
 
 And this is the same screen at `/admin`, a panel that keeps every default of Trama and only adds a logo:
 
@@ -48,7 +48,9 @@ A panel without `theme()` uses `TramaTheme` itself.
 
 Open the address of the panel. There is nothing to build and nothing to publish: the next request already has the new look.
 
-An empty panel shows little of a theme. While your application runs with `APP_DEBUG=true`, every panel also answers at `/_trama/gallery` under its address, such as `/acme/_trama/gallery`. It is a development screen that shows the components of Trama in their states, with the theme of that panel. The two pictures at the top of this page are that screen. It does not exist when debug is off.
+A panel with no pages shows little of a theme. While your application runs with `APP_DEBUG=true`, every panel also has a gallery at `/_trama/gallery` under its address, such as `/acme/_trama/gallery`. The welcome page of a panel with no pages links to it, as "Component gallery".
+
+The gallery is a set of development screens, one for each component of Trama, with the theme of that panel. A screen shows one component in its states, and under each state the code that draws it, behind "Show code". Each has its own address, such as `/acme/_trama/gallery/text-field`. The address of the gallery opens the first one, and a sidebar lists the others in sections. The two pictures at the top of this page are the screen of the text field. The gallery does not exist when debug is off.
 
 ## What a theme can change
 
@@ -122,7 +124,7 @@ Like the font files, the images stay in your application (the demo keeps them in
 
 `hasShadows()` returns `false` to remove the shadow of every surface. Outlines stay, and so does the ring around the field in use.
 
-The Acme theme uses `CornerRadius::Small` and no shadows. Compare the fields and the card in the two pictures at the top of this page.
+The Acme theme uses `CornerRadius::Small` and no shadows. Compare the fields and the cards in the two pictures at the top of this page.
 
 ### Dark mode
 

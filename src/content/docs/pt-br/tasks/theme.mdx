@@ -10,9 +10,9 @@ import PageLink from '../../../../components/PageLink.astro';
 
 Ao final o seu painel tem a aparência do seu produto: as cores, as fontes e o logo dele, declarados em uma classe.
 
-Esta é uma tela da aplicação de demonstração em `/acme`, um painel com um tema que muda tudo o que um tema pode mudar:
+Esta é uma tela da aplicação de demonstração em `/acme`, um painel com um tema que muda tudo o que um tema pode mudar. A tela é o campo de texto na galeria do painel:
 
-![Um painel com o logo da Acme, títulos e rótulos em IBM Plex Sans, um anel índigo em volta do campo em uso, cantos pequenos e nenhuma sombra](../../../../assets/theme-acme-look.png)
+![O campo de texto na galeria de um painel com o logo da Acme, títulos e rótulos em IBM Plex Sans, um anel índigo em volta do campo em uso, cantos pequenos e nenhuma sombra](../../../../assets/theme-acme-look.png)
 
 E esta é a mesma tela em `/admin`, um painel que mantém todos os padrões do Trama e só adiciona um logo:
 
@@ -48,7 +48,9 @@ Um painel sem `theme()` usa o próprio `TramaTheme`.
 
 Abra o endereço do painel. Não há build para rodar nem nada para publicar: a próxima requisição já vem com a nova aparência.
 
-Um painel vazio mostra pouco de um tema. Enquanto a sua aplicação roda com `APP_DEBUG=true`, todo painel também responde em `/_trama/gallery` abaixo do endereço dele, como em `/acme/_trama/gallery`. É uma tela de desenvolvimento que mostra os componentes do Trama em seus estados, com o tema daquele painel. As duas imagens no topo desta página são essa tela. Ela não existe com o debug desligado.
+Um painel sem páginas mostra pouco de um tema. Enquanto a sua aplicação roda com `APP_DEBUG=true`, todo painel também tem uma galeria em `/_trama/gallery` abaixo do endereço dele, como em `/acme/_trama/gallery`. A página de boas-vindas de um painel sem páginas tem um link para ela, "Component gallery".
+
+A galeria é um conjunto de telas de desenvolvimento, uma para cada componente do Trama, com o tema daquele painel. Uma tela mostra um componente em seus estados e, abaixo de cada estado, o código que o desenha, em "Show code". Cada uma tem o próprio endereço, como `/acme/_trama/gallery/text-field`. O endereço da galeria abre a primeira, e uma barra lateral lista as outras em seções. As duas imagens no topo desta página são a tela do campo de texto. A galeria não existe com o debug desligado.
 
 ## O que um tema pode mudar
 
@@ -122,7 +124,7 @@ Como os arquivos de fonte, as imagens ficam na sua aplicação (a demonstração
 
 `hasShadows()` devolve `false` para remover a sombra de todas as superfícies. Os contornos continuam, e o anel em volta do campo em uso também.
 
-O tema da Acme usa `CornerRadius::Small` e nenhuma sombra. Compare os campos e o card nas duas imagens do topo desta página.
+O tema da Acme usa `CornerRadius::Small` e nenhuma sombra. Compare os campos e os cards nas duas imagens do topo desta página.
 
 ### Modo escuro
 

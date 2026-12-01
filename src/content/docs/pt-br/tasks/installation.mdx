@@ -8,9 +8,9 @@ sidebar:
 import Example from '../../../../components/Example.astro';
 import PageLink from '../../../../components/PageLink.astro';
 
-Ao final você tem um painel vazio em `/admin`, com a aparência do Trama, pronto para receber a primeira página.
+Ao final você tem um painel em `/admin`, com a aparência do Trama. Ele ainda não tem páginas, então recebe você com uma página de boas-vindas que diz para onde ir.
 
-![Um painel vazio com o logo do Trama, um título e um aviso de que o painel ainda não tem páginas](../../../../assets/installation-empty-panel.png)
+![A página de boas-vindas de um painel sem páginas, no modo escuro: o logo do Trama, a frase "The loom is set. Weave your first page, and this screen steps aside.", links para a documentação, a galeria de componentes e o GitHub, e a classe do painel com o endereço dele, a classe do tema e a versão do Trama](../../../../assets/installation-empty-panel.png)
 
 ## Antes de começar
 
@@ -86,6 +86,10 @@ Em `routes/web.php`, entregue as rotas do painel ao roteador. Este é o arquivo 
 <Example file="demo/routes/web.php" />
 
 Abra `/admin`.
+
+O painel não tem páginas, então mostra uma página de boas-vindas: a frase "The loom is set. Weave your first page, and this screen steps aside.", três links (Documentation, Component gallery e GitHub) e três fatos (a classe do painel e o endereço dele, a classe do tema e a versão do Trama). Ela é escrita no idioma da sua aplicação, inglês ou português do Brasil. Em `pt_BR`, a frase é "O tear está pronto. Trame a primeira página, e esta tela sai de cena." e os links são Documentação, Galeria de componentes e GitHub.
+
+A página de boas-vindas não é um arquivo da sua aplicação, então não há nada para apagar: ela sai de cena quando o painel ganha a primeira página. Ela só aparece enquanto a sua aplicação roda com `APP_DEBUG=true`, como roda uma aplicação Laravel nova na sua máquina. Com o debug desligado, o mesmo endereço diz apenas "This panel has no pages yet" (em `pt_BR`, "Este painel ainda não tem páginas").
 
 ## O que acabou de acontecer
 

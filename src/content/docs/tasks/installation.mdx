@@ -8,9 +8,9 @@ sidebar:
 import Example from '../../../components/Example.astro';
 import PageLink from '../../../components/PageLink.astro';
 
-At the end you have an empty panel at `/admin`, with the look of Trama, ready to receive its first page.
+At the end you have a panel at `/admin`, with the look of Trama. It has no pages yet, so it welcomes you and says where to go next.
 
-![An empty panel with the Trama logo, a title and a notice that the panel has no pages yet](../../../assets/installation-empty-panel.png)
+![The welcome page of a panel with no pages, in dark mode: the Trama logo, the sentence "The loom is set. Weave your first page, and this screen steps aside.", links to the documentation, the component gallery and GitHub, and the class of the panel with its address, the class of the theme and the version of Trama](../../../assets/installation-empty-panel.png)
 
 ## Before you start
 
@@ -86,6 +86,10 @@ In `routes/web.php`, hand the routes of the panel to the router. This is the fil
 <Example file="demo/routes/web.php" />
 
 Open `/admin`.
+
+The panel has no pages, so it shows a welcome page: the sentence "The loom is set. Weave your first page, and this screen steps aside.", three links (Documentation, Component gallery and GitHub) and three facts (the class of the panel and its address, the class of the theme, and the version of Trama). It is written in the language of your application, English or Brazilian Portuguese.
+
+The welcome page is not a file of your application, so there is nothing to delete: it steps aside when the panel gets its first page. It is shown only while your application runs with `APP_DEBUG=true`, as a new Laravel application does on your machine. With debug off, the same address says only "This panel has no pages yet".
 
 ## What just happened
 
