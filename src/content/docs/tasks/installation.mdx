@@ -18,58 +18,23 @@ At the end you have a panel at `/admin`, with the look of Trama. It has no pages
 |---|---|
 | PHP | 8.5 or later, with the `intl` and `mbstring` extensions |
 | Laravel | 13 |
-| Livewire | 4.4 or later. It comes with Trama, you do not install it |
+| Livewire | 4.4.9 or later. It comes with Trama, you do not install it |
 
 You do not need a database, Node or a build step in your application. A panel reads and writes through your API, and the styles and scripts of Trama arrive already built.
 
-:::note[Trama has no published version yet]
-Until the first one, it is installed from a copy of its repository, and that copy builds the styles and scripts once. Step 1 has both paths.
+:::note[Versions are 0.x for now]
+While Trama is being built its versions are `0.x`, and any of them may change the classes and methods you use. Composer writes the constraint `^0.1.0` in your `composer.json`: it accepts `0.1.1` and never `0.2.0`. `composer.lock` keeps the exact version you installed, so commit it. To accept no other version at all, write the exact one in `composer.json`, as in `0.1.0`.
 :::
 
 ## The steps
 
 ### 1. Add the package
 
-**From a published version.** This is how it will be once Trama is released:
-
 ```sh
 composer require trama/trama
 ```
 
-Nothing else. A published version carries its styles, scripts and fonts already built.
-
-**From a copy of the repository.** This is how it is today. Get the repository next to your application and build its front-end files once. It needs Docker:
-
-```sh
-git clone https://github.com/trama-framework/framework
-cd framework
-make assets
-```
-
-Then tell Composer where the package is, in the `composer.json` of your application, and require it. The demo application does the same in `demo/composer.json`, with the path from where it sits:
-
-```json title="composer.json (fragment)"
-{
-    "require": {
-        "trama/trama": "@dev"
-    },
-    "repositories": [
-        {
-            "type": "path",
-            "url": "../framework/packages/trama",
-            "options": {
-                "symlink": true
-            }
-        }
-    ]
-}
-```
-
-```sh
-composer update trama/trama
-```
-
-Run `make assets` again whenever you update the copy of the repository.
+Nothing else. The package carries its styles, scripts and fonts already built, in `vendor/trama/trama/dist`.
 
 ### 2. Write the panel
 
@@ -105,10 +70,10 @@ There is no `filament:install`, no panel provider and no `filament:upgrade` in `
 
 | Message | Cause | What to do |
 |---|---|---|
-| `The front-end file [panel.css] of Trama is not built. Run "make assets" in the repository.` | You installed from a copy of the repository and its front-end files were never built | Run `make assets` in the copy of the repository |
 | `The panels [...] and [...] have the same address [/admin]. Every panel needs its own path().` | Two panels return the same `path()`, or the same panel was added twice | Give each panel its own address |
 | The page has no styles and the browser shows 404 for `/trama/assets/...` | A rule of your web server answers `/trama/assets/` as static files before the request reaches PHP | Let those addresses reach the application |
 
 ## Next
 
 - <PageLink href="/tasks/theme/">Give a panel its look</PageLink>: the colours, typefaces and logo of your product.
+- To work on Trama itself, and not on a panel, read the [README of the framework repository](https://github.com/trama-framework/framework#working-on-trama).
