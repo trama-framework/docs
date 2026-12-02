@@ -5,11 +5,12 @@ import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
 import { codeTheme } from './src/lib/code-theme.mjs';
+import { grouped, pageOf, readReference } from './src/lib/reference.mjs';
 
 // Where the site is published. Locally it has no address and lives at "/".
 // The publishing workflow sets both, for example https://example.org and /docs.
-const site = process.env.SITE_URL;
-const base = process.env.SITE_BASE ?? '/';
+const site = process.env.SITE_URL || undefined;
+const base = process.env.SITE_BASE || '/';
 
 // The sections of the documentation, in reading order. A section is either one page
 // (src/content/docs/<slug>.md or .mdx) or a folder of pages (src/content/docs/<slug>/).
@@ -40,6 +41,24 @@ const sidebar = sections.flatMap(({ label, pt, slug }) => {
   const translations = { 'pt-BR': pt };
   if (existsSync(`${docs}${slug}.md`) || existsSync(`${docs}${slug}.mdx`)) {
     return [{ label, translations, slug }];
+  }
+  if (slug === 'reference') {
+    // Generated from the code of the framework, in English only: one page for each public class.
+    return [
+      {
+        label,
+        translations,
+        collapsed: true,
+        items: [
+          { label: 'Every class', translations: { 'pt-BR': 'Todas as classes' }, link: '/reference/' },
+          ...grouped(readReference()).map(({ group, classes }) => ({
+            label: group,
+            collapsed: true,
+            items: classes.map((one) => ({ label: one.shortName, link: pageOf(one.name) })),
+          })),
+        ],
+      },
+    ];
   }
   const folder = `${docs}${slug}`;
   if (existsSync(folder) && readdirSync(folder, { recursive: true }).some((name) => isPage(String(name)))) {

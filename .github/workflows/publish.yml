@@ -20,27 +20,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # The examples of the documentation are files of the framework repository.
+      # The examples and the reference of the documentation come from the framework repository.
       # This checkout needs that repository to be readable by the workflow.
       - name: Get the framework repository
         uses: actions/checkout@v4
         with:
           repository: trama-framework/framework
           path: framework
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
       - id: pages
         uses: actions/configure-pages@v5
-      - run: npm ci
-      - run: npm test
-      - name: Build
-        run: npm run build
+      # One container generates the reference from the code of the framework,
+      # another runs the tests and builds the site. Nothing else is installed here.
+      - name: Test and build
+        run: docker compose run --rm build
         env:
           SITE_URL: ${{ steps.pages.outputs.origin }}
           SITE_BASE: ${{ steps.pages.outputs.base_path }}
-          FRAMEWORK_PATH: framework
+          FRAMEWORK_PATH: ./framework
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

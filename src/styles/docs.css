@@ -573,3 +573,79 @@ h1#_top {
   color: var(--trama-text-muted);
   font-size: 1rem;
 }
+
+/* The reference: pages generated from the code of the framework. */
+.reference-declaration code {
+  font-size: 0.9rem;
+}
+
+.reference-note {
+  border-left: 2px solid var(--sl-color-accent);
+  padding-left: 0.875rem;
+  color: var(--sl-color-gray-2);
+}
+
+.reference-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1.25rem;
+  font-size: 0.9rem;
+}
+
+.reference-facts dt {
+  color: var(--sl-color-gray-3);
+}
+
+.reference-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.reference-list {
+  display: table;
+  width: 100%;
+}
+
+.reference-list td {
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.reference-list td:first-child {
+  white-space: nowrap;
+}
+
+.reference-mark {
+  margin-left: 0.625rem;
+  font-family: var(--trama-font-code);
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--sl-color-accent);
+  white-space: nowrap;
+}
+
+/* On a narrow screen the cells of a row go one under the other, so nothing is cut. */
+@media (max-width: 40rem) {
+  .reference-list,
+  .reference-list tbody,
+  .reference-list tr,
+  .reference-list td {
+    display: block;
+    width: 100%;
+  }
+
+  .reference-list tr {
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--sl-color-hairline);
+  }
+
+  .reference-list td {
+    padding: 0.125rem 0;
+    border: 0;
+  }
+
+  .reference-list td:first-child {
+    white-space: normal;
+  }
+}

@@ -1,0 +1,208 @@
+---
+// The page of one public class, written from what the framework said about it.
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+import { Code } from '@astrojs/starlight/components';
+
+import { address } from '../lib/address.mjs';
+import { pageOf, paragraphs, readReference } from '../lib/reference.mjs';
+
+const { one } = Astro.props;
+
+const known = new Set(readReference().map((each) => each.name));
+const locale = Astro.currentLocale === 'pt-BR' ? 'pt-br' : undefined;
+const short = (name) => name.split('\\').pop();
+const linkTo = (name) => (known.has(name) ? address(pageOf(name), import.meta.env.BASE_URL, locale) : null);
+
+const constructor = one.methods.find((method) => method.name === '__construct');
+const publicMethods = one.methods.filter((method) => method.visibility === 'public' && method.name !== '__construct');
+const protectedMethods = one.methods.filter((method) => method.visibility === 'protected');
+const parents = [one.extends, ...one.implements].filter(Boolean);
+
+const declaration = [
+  one.kind.replace('class', one.readonly ? 'readonly class' : 'class'),
+  one.name,
+].join(' ');
+
+const sections = [
+  one.cases.length > 0 && { id: 'cases', text: 'Cases' },
+  constructor && { id: 'constructor', text: 'Constructor' },
+  one.properties.length > 0 && { id: 'properties', text: 'Properties' },
+  publicMethods.length > 0 && { id: 'public-methods', text: 'Public methods', methods: publicMethods },
+  protectedMethods.length > 0 && { id: 'protected-methods', text: 'Protected methods', methods: protectedMethods },
+].filter(Boolean);
+
+const headings = sections.flatMap((section) => [
+  { depth: 2, slug: section.id, text: section.text },
+  ...(section.methods ?? []).map((method) => ({ depth: 3, slug: `method-${method.name}`, text: `${method.name}()` })),
+]);
+---
+
+<StarlightPage frontmatter={{ title: one.shortName, description: `${one.name}, in the reference of Trama.` }} headings={headings}>
+  {
+    locale === 'pt-br' && (
+      <p class="reference-note">
+        A referência existe só em inglês: ela é gerada do código do framework, que é escrito em inglês.
+      </p>
+    )
+  }
+  <p class="reference-declaration"><code>{declaration}</code></p>
+  {paragraphs(one.description).map((paragraph) => <p>{paragraph}</p>)}
+  <dl class="reference-facts">
+    {
+      parents.length > 0 && (
+        <>
+          <dt>{one.extends ? 'Extends and implements' : 'Implements'}</dt>
+          <dd>
+            {parents.map((parent, index) => (
+              <>
+                {index > 0 && ', '}
+                {linkTo(parent) ? (
+                  <a href={linkTo(parent)}>
+                    <code>{short(parent)}</code>
+                  </a>
+                ) : (
+                  <code>{parent}</code>
+                )}
+              </>
+            ))}
+          </dd>
+        </>
+      )
+    }
+    {
+      one.templates.length > 0 && (
+        <>
+          <dt>Generic over</dt>
+          <dd>
+            {one.templates.map((template, index) => (
+              <>
+                {index > 0 && ', '}
+                <code>{template}</code>
+              </>
+            ))}
+          </dd>
+        </>
+      )
+    }
+    <dt>Source</dt>
+    <dd><a href={`https://github.com/trama-framework/framework/blob/main/${one.file}`}>{one.file}</a></dd>
+  </dl>
+
+  {
+    one.cases.length > 0 && (
+      <>
+        <h2 id="cases">Cases</h2>
+        <ul>
+          {one.cases.map((name) => (
+            <li>
+              <code>
+                {one.shortName}::{name}
+              </code>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+
+  {
+    constructor && (
+      <>
+        <h2 id="constructor">Constructor</h2>
+        <Code code={constructor.signature} lang="php" />
+      </>
+    )
+  }
+
+  {
+    one.properties.length > 0 && (
+      <>
+        <h2 id="properties">Properties</h2>
+        <table class="reference-list">
+          <tbody>
+            {one.properties.map((property) => (
+              <tr>
+                <td>
+                  <code>${property.name}</code>
+                  {property.visibility === 'protected' && <span class="reference-mark">protected</span>}
+                </td>
+                <td>
+                  <code>{property.docType ?? property.type ?? 'mixed'}</code>
+                </td>
+                <td>{property.description}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </>
+    )
+  }
+
+  {
+    sections
+      .filter((section) => section.methods)
+      .map((section) => (
+        <>
+          <h2 id={section.id}>{section.text}</h2>
+          {section.id === 'protected-methods' && (
+            <p>What a class of a project that extends this one overrides, or calls from inside.</p>
+          )}
+          {section.methods.map((method) => (
+            <>
+              <h3 id={`method-${method.name}`}>
+                {method.name}()
+                {method.abstract && <span class="reference-mark">abstract: a project writes it</span>}
+                {method.final && <span class="reference-mark">final</span>}
+                {method.static && <span class="reference-mark">static</span>}
+              </h3>
+              <Code code={method.signature} lang="php" />
+              {paragraphs(method.description).map((paragraph) => (
+                <p>{paragraph}</p>
+              ))}
+              {!method.description && method.fulfils && (
+                <p>
+                  As{' '}
+                  {linkTo(method.fulfils) ? (
+                    <a href={`${linkTo(method.fulfils)}#method-${method.name}`}>
+                      <code>{short(method.fulfils)}</code>
+                    </a>
+                  ) : (
+                    <code>{short(method.fulfils)}</code>
+                  )}{' '}
+                  describes it.
+                </p>
+              )}
+              {(method.parameters.some((parameter) => parameter.description || parameter.docType) ||
+                method.returnDocType) && (
+                <table class="reference-list">
+                  <tbody>
+                    {method.parameters
+                      .filter((parameter) => parameter.description || parameter.docType)
+                      .map((parameter) => (
+                        <tr>
+                          <td>
+                            <code>${parameter.name}</code>
+                          </td>
+                          <td>
+                            <code>{parameter.docType ?? parameter.type}</code>
+                          </td>
+                          <td>{parameter.description}</td>
+                        </tr>
+                      ))}
+                    {method.returnDocType && (
+                      <tr>
+                        <td>Returns</td>
+                        <td colspan="2">
+                          <code>{method.returnDocType}</code>
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              )}
+            </>
+          ))}
+        </>
+      ))
+  }
+</StarlightPage>

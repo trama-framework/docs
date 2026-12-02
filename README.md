@@ -7,21 +7,20 @@ It is built with [Astro](https://astro.build) and [Starlight](https://starlight.
 
 ## Running it
 
-It needs Node (the publishing workflow uses version 24), and a copy of the [framework repository](https://github.com/trama-framework/framework) next to this one, because the examples are read from it (see "Examples" below).
+It needs Docker, and a copy of the [framework repository](https://github.com/trama-framework/framework) next to this one, because the examples and the reference are read from it (see "Examples" and "The reference" below).
 
 ```
-npm ci
-npm run dev
+docker compose up docs
 ```
 
 The site answers at http://127.0.0.1:4322. Port 4322 is the one of the documentation, and the server stops with an error when the port is taken instead of moving to another.
 
 | Command | What it does |
 |---|---|
-| `npm run dev` | Serves the site locally, with changes applied as you save |
-| `npm run build` | Builds the site into `dist/` |
-| `npm run preview` | Serves what `npm run build` produced |
-| `npm test` | Runs the tests of the example mechanism, of the addresses and of the two languages |
+| `docker compose up docs` | Generates the reference, then serves the site locally, with changes applied as you save |
+| `docker compose run --rm build` | Generates the reference, runs the tests and builds the site into `dist/` |
+
+There is nothing to run before either of them. The reference is generated from the code of the framework every time, by a container of its own, so it cannot be forgotten and cannot be out of date.
 
 Three variables of the environment change a build:
 
@@ -34,7 +33,7 @@ Three variables of the environment change a build:
 To build the site as it is published:
 
 ```
-SITE_URL=https://trama-framework.github.io SITE_BASE=/docs npm run build
+SITE_URL=https://trama-framework.github.io SITE_BASE=/docs docker compose run --rm build
 ```
 
 ## Where things are
@@ -47,6 +46,8 @@ SITE_URL=https://trama-framework.github.io SITE_BASE=/docs npm run build
 | `src/content/i18n/` | The texts of the interface in each language: the ones written here, and the ones of Starlight that are replaced |
 | `src/assets/` | The pictures, shared by both languages |
 | `src/components/Example.astro`, `src/lib/example.mjs` | The examples, read from the framework repository |
+| `src/pages/reference/`, `src/components/Reference*.astro`, `src/lib/reference.mjs` | The reference, generated from the code of the framework |
+| `compose.yaml` | The containers that generate the reference, serve the site and build it |
 | `src/components/PageLink.astro`, `src/lib/address.mjs` | Links from one page to another |
 | `src/components/LanguageSelect.astro` | The language cells of the header |
 | `src/components/` (the rest) | The parts of Starlight that are replaced: the theme, the link of the header, the foot of a page |
@@ -93,6 +94,14 @@ Route::group([], AdminPanel::routes());
 The marker lines are never shown, in a part or in a whole file. A part that does not exist, or that is never closed, also stops the build. Prefer the whole file: a reader, or a tool, must be able to copy a file and have it work.
 
 A fragment that is typed by hand, because no file of the demo application holds it, says so in its title, as in `composer.json (fragment)`.
+
+## The reference
+
+The Reference section has one page for each public class of Trama: its properties and its methods, public and protected, with their signatures and the sentence that describes each one. Nobody writes these pages. The `reference` container runs `packages/trama/bin/reference.php` of the framework repository, on the PHP image of the framework, and writes `src/generated/reference.json`, which is not kept in Git. `src/pages/reference/` turns it into pages.
+
+What is in it is decided in the code of the framework: a class marked `@internal` stays out, and a public method without a sentence in its docblock stops the generation, and with it the build.
+
+The reference is in English only, because it is the code speaking. Under `/pt-br/` the same pages are shown with the interface in Portuguese and a note that says so.
 
 ## Links between pages
 

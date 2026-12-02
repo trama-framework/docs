@@ -1,0 +1,10 @@
+---
+import ReferenceClass from '../../components/ReferenceClass.astro';
+import { readReference, slugOf } from '../../lib/reference.mjs';
+
+export function getStaticPaths() {
+  return readReference().map((one) => ({ params: { slug: slugOf(one.name) }, props: { one } }));
+}
+---
+
+<ReferenceClass one={Astro.props.one} />

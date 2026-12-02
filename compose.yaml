@@ -1,0 +1,62 @@
+# The documentation, built and served in containers. Nothing has to be run by
+# hand before: the reference is generated from the code of the framework every
+# time the site is served or built.
+#
+#   docker compose up docs          serves the site on http://127.0.0.1:4322
+#   docker compose run --rm build   tests and builds the site into dist/
+#
+# The framework repository is read from FRAMEWORK_PATH (../framework when not set).
+name: trama-docs
+
+services:
+  # Reads the classes of the framework and writes src/generated/reference.json.
+  # It is the PHP image of the framework itself, so the code is read by the PHP it runs on.
+  reference:
+    build:
+      context: ${FRAMEWORK_PATH:-../framework}/docker/php
+      target: php
+    working_dir: /framework/packages/trama
+    volumes:
+      - ${FRAMEWORK_PATH:-../framework}:/framework
+      - .:/docs
+      - composer-cache:/tmp/composer
+    command: >
+      sh -c "composer install --no-interaction --no-progress --quiet
+      && mkdir -p /docs/src/generated
+      && php bin/reference.php > /docs/src/generated/reference.json.new
+      && mv /docs/src/generated/reference.json.new /docs/src/generated/reference.json
+      && echo 'The reference was generated from the code of the framework.'"
+
+  docs:
+    image: node:24-alpine
+    working_dir: /docs
+    volumes: &files
+      - .:/docs
+      - ${FRAMEWORK_PATH:-../framework}:/framework:ro
+      - node-modules:/docs/node_modules
+      - npm-cache:/root/.npm
+    environment:
+      FRAMEWORK_PATH: /framework
+    command: sh -c "npm ci --no-audit --no-fund && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "127.0.0.1:4322:4322"
+    depends_on: &generated
+      reference:
+        condition: service_completed_successfully
+
+  build:
+    image: node:24-alpine
+    working_dir: /docs
+    volumes: *files
+    environment:
+      FRAMEWORK_PATH: /framework
+      SITE_URL: ${SITE_URL:-}
+      SITE_BASE: ${SITE_BASE:-/}
+    command: sh -c "npm ci --no-audit --no-fund && npm test && npm run build"
+    depends_on: *generated
+    profiles: [build]
+
+volumes:
+  composer-cache:
+  node-modules:
+  npm-cache:
