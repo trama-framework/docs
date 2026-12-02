@@ -1,17 +1,48 @@
 ---
-title: Trama documentation
-description: How to build an admin panel with Trama, a business logic first framework for PHP.
-tableOfContents: false
+title: Introduction
+description: What Trama is, the idea behind it, who it is for, and where to start.
 ---
 
 import StartHere from '../../components/StartHere.astro';
 
-<p class="lead">**Business logic first framework.** Trama builds admin panels in PHP on top of your API: your rules live there, every read and every write goes through it, and a panel never touches a database.</p>
+Trama is a framework for building admin panels in PHP. A panel built with it is a client of your API. It reads through the API, it writes through the API, and it has no connection to a database.
 
-This is the documentation of how to use it. Each page is one task, taken from start to a working screen, and every example on a page is a file of the demo application that ships with the framework.
+## The idea
+
+Most admin panels are given direct access to the data. That makes them quick to build, and it makes them a second door into the system. Whatever the application enforces when a record is saved (validation, permissions, side effects, audit), the panel can skip by saving the record itself.
+
+Nobody decides to skip it. It happens one screen at a time, over years, as teams change.
+
+Trama removes the door. The rules stay in one place, the API, and the API is the one that says no. The panel shows what the API returns, sends what the person typed, and displays the answer, including a refusal.
+
+That is what "business logic first" means here: the business logic is written once, where it belongs, and the panel is built on top of it.
+
+## What the code looks like
+
+A screen is a class. What a method receives is in its signature. There are no properties with special names, nothing registered in a central place, and one way to do each thing. A person who opens a file reads what the screen does without knowing what happens somewhere else.
+
+## Who it is for
+
+- Projects that have an API, or will have one, and want the panel to respect it.
+- Systems that live for years and pass through several teams.
+- Teams that prefer more explicit code to less code.
+
+## Who it is not for
+
+- An application where the panel **is** the application and there is no API behind it. Filament does that better, and Trama will not try to.
+- A prototype that has to exist by Friday, on top of a database.
+- Public-facing sites. Trama builds the inside of a system.
+
+## Where it comes from
+
+Trama starts from Filament. It keeps Filament's components and front-end code, and replaces the layer a project writes against. If you know Filament, the screens will look familiar and the code will not.
+
+## Where it stands
+
+Trama is being built, and its versions are `0.x`: any of them may change the public surface. This documentation only describes what runs. A page appears when the feature behind it works, and not before.
 
 ## Where to start
 
-<StartHere href="/tasks/installation/" name="Install Trama" what="From nothing to an empty panel at /admin, ready to receive its first page." />
+This documentation is about how to use it. Each page is one task, taken from start to a working screen, and every example on a page is a file of the demo application that ships with the framework.
 
-More pages arrive as each part of the framework becomes usable. A page exists only for what runs.
+<StartHere href="/tasks/installation/" name="Install Trama" what="From nothing to an empty panel at /admin, ready to receive its first page." />

@@ -13,10 +13,11 @@ const base = process.env.SITE_BASE ?? '/';
 
 // The sections of the documentation, in reading order. A section is either one page
 // (src/content/docs/<slug>.md or .mdx) or a folder of pages (src/content/docs/<slug>/).
+// The introduction is the first page of the documentation, its root.
 // A section with no page is left out of the sidebar, so nothing empty is ever shown.
 // `pt` is the name of the section in Brazilian Portuguese.
 const sections = [
-  { label: 'Introduction', pt: 'Introdução', slug: 'introduction' },
+  { label: 'Introduction', pt: 'Introdução', slug: 'index' },
   { label: 'Coming from Filament', pt: 'Vindo do Filament', slug: 'coming-from-filament' },
   { label: 'Principles', pt: 'Princípios', slug: 'principles' },
   { label: 'Tasks', pt: 'Tarefas', slug: 'tasks' },

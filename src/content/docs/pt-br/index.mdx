@@ -1,17 +1,48 @@
 ---
-title: Documentação do Trama
-description: Como construir um painel administrativo com o Trama, um framework para PHP que põe a regra de negócio em primeiro lugar.
-tableOfContents: false
+title: Introdução
+description: O que é o Trama, a ideia por trás dele, para quem ele é, e por onde começar.
 ---
 
 import StartHere from '../../../components/StartHere.astro';
 
-<p class="lead">**<span lang="en">Business logic first framework.</span>** O Trama constrói painéis administrativos em PHP em cima da sua API: é nela que ficam as suas regras, toda leitura e toda escrita passam por ela, e um painel nunca encosta em um banco de dados.</p>
+Trama é um framework para construir painéis administrativos em PHP. Um painel feito com ele é um cliente da sua API. Ele lê pela API, grava pela API e não tem conexão com banco de dados.
 
-Esta é a documentação de como usar o Trama. Cada página é uma tarefa, levada do início até uma tela funcionando, e todo exemplo de uma página é um arquivo da aplicação de demonstração que acompanha o framework.
+## A ideia
+
+A maioria dos painéis administrativos recebe acesso direto aos dados. Isso os torna rápidos de construir, e os torna uma segunda porta de entrada no sistema. Tudo o que a aplicação garante quando um registro é salvo (validação, permissões, efeitos colaterais, auditoria), o painel pode pular, salvando o registro por conta própria.
+
+Ninguém decide pular. Acontece uma tela por vez, ao longo de anos, conforme os times mudam.
+
+O Trama remove a porta. As regras ficam em um lugar só, a API, e é a API que diz não. O painel mostra o que a API devolve, envia o que a pessoa digitou e exibe a resposta, inclusive a recusa.
+
+É isso que "<span lang="en">business logic first</span>" quer dizer aqui: a regra de negócio é escrita uma vez, onde deve estar, e o painel é construído em cima dela.
+
+## Como é o código
+
+Uma tela é uma classe. O que um método recebe está na assinatura dele. Não há propriedades com nomes especiais, nada é registrado em um lugar central, e existe um jeito só de fazer cada coisa. Quem abre um arquivo lê o que a tela faz sem precisar saber o que acontece em outro lugar.
+
+## Para quem é
+
+- Projetos que têm uma API, ou vão ter, e querem que o painel a respeite.
+- Sistemas que vivem por anos e passam por vários times.
+- Times que preferem código mais explícito a menos código.
+
+## Para quem não é
+
+- Uma aplicação em que o painel **é** a aplicação e não há API por trás. O Filament faz isso melhor, e o Trama não vai tentar.
+- Um protótipo que precisa existir até sexta, em cima de um banco de dados.
+- Sites voltados ao público. O Trama constrói o lado de dentro de um sistema.
+
+## De onde vem
+
+O Trama parte do Filament. Mantém os componentes e o código de frente do Filament, e substitui a camada contra a qual um projeto escreve. Se você conhece o Filament, as telas vão parecer familiares e o código não.
+
+## Em que pé está
+
+O Trama está em construção, e suas versões são `0.x`: qualquer uma delas pode mudar a superfície pública. Esta documentação só descreve o que roda. Uma página aparece quando a funcionalidade por trás dela funciona, e não antes.
 
 ## Por onde começar
 
-<StartHere href="/tasks/installation/" name="Instale o Trama" what="Do zero a um painel vazio em /admin, pronto para receber a primeira página." />
+Esta documentação é sobre como usar o Trama. Cada página é uma tarefa, levada do início até uma tela funcionando, e todo exemplo de uma página é um arquivo da aplicação de demonstração que acompanha o framework.
 
-Novas páginas chegam à medida que cada parte do framework fica pronta para uso. Uma página só existe para o que já roda.
+<StartHere href="/tasks/installation/" name="Instale o Trama" what="Do zero a um painel vazio em /admin, pronto para receber a primeira página." />
