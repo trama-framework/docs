@@ -22,6 +22,8 @@ At the end you have a panel at `/admin`, with the look of Trama. It has no pages
 
 You do not need a database, Node or a build step in your application. A panel reads and writes through your API, and the styles and scripts of Trama arrive already built.
 
+A new Laravel application keeps its sessions in a database by default. A project without one sets `SESSION_DRIVER=file`, or `redis`, in its `.env` file.
+
 :::note[Versions are 0.x for now]
 While Trama is being built its versions are `0.x`, and any of them may change the classes and methods you use. Composer writes the constraint `^0.1.0` in your `composer.json`: it accepts `0.1.1` and never `0.2.0`. `composer.lock` keeps the exact version you installed, so commit it. To accept no other version at all, write the exact one in `composer.json`, as in `0.1.0`.
 :::
@@ -43,6 +45,8 @@ A panel is a class. The only thing it must say is its address. This is the panel
 <Example file="demo/app/Panels/AdminPanel.php" />
 
 `name()` and `theme()` are optional. Without them the panel is called `Trama` and uses `TramaTheme`, the default look. Leave `theme()` out for now if you have no theme of your own.
+
+`authenticator()` is optional too, and it closes the panel behind a login. Leave it out for now: <PageLink href="/tasks/login/">Add a login to a panel</PageLink> covers it, and without it the panel is open.
 
 ### 3. Add the routes of the panel
 

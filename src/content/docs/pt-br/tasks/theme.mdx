@@ -103,7 +103,7 @@ Os arquivos ficam onde estão, na aplicação de demonstração em `resources/fo
 | `dark` | `null` | A imagem mostrada no modo escuro. Sem ela, `light` é mostrada nos dois modos |
 | `height` | `'1.5rem'` | A altura da imagem, como um número seguido de `rem`, `em` ou `px` |
 
-O tema do painel `/admin` da aplicação de demonstração não muda nada além do logo, com uma imagem para cada modo:
+O tema do painel `/admin` da aplicação de demonstração muda o logo, e é sempre escuro (veja [Modo escuro](#modo-escuro)):
 
 <Example file="demo/app/Themes/DemoTheme.php" />
 
@@ -138,7 +138,7 @@ O tema da Acme usa `CornerRadius::Small` e nenhuma sombra. Compare os campos e o
 
 **O botão para escolher o tema só existe quando o modo segue o sistema.** Ele fica no fim da barra superior e oferece claro, escuro e sistema. A escolha fica guardada no navegador da pessoa:
 
-![A barra superior do painel /admin no modo escuro, com a versão branca do logo e o menu do botão de tema aberto: claro, escuro e sistema](../../../../assets/theme-switcher.png)
+![A barra superior de um painel que segue o sistema, no modo escuro, com a versão branca do logo e o menu do botão de tema aberto: claro, escuro e sistema](../../../../assets/theme-switcher.png)
 
 Com `AlwaysLight` ou `AlwaysDark` não há botão, e uma escolha feita antes naquele navegador é descartada. Com `AlwaysLight`, a imagem `dark` de um `Logo` nunca é mostrada.
 
@@ -192,4 +192,4 @@ Os três primeiros interrompem a página com um erro. Os outros não interrompem
 
 ## Próximos passos
 
-A documentação vai até aqui por enquanto. A página sobre como dar ao painel a primeira página será escrita quando essa parte do Trama estiver rodando.
+<PageLink href="/tasks/login/">Adicione um login a um painel</PageLink>: a tela de login é desenhada com o tema que você deu ao painel aqui.

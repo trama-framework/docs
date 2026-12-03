@@ -179,8 +179,15 @@ A term that Brazilian developers use in English stays in English. These are the 
 | search | busca |
 | website | site |
 | source | código-fonte |
+| session | sessão |
+| sign in, sign out | entrar, sair |
+| authenticator | autenticador |
+| password | senha |
+| header (of a request) | cabeçalho |
+| attempt | tentativa |
+| environment variable | variável de ambiente |
 
-Kept in English: framework, build, middleware, front-end, service provider, panel provider, namespace, migration, model, debug, link, card, cache, favicon, API.
+Kept in English: framework, build, middleware, front-end, service provider, panel provider, namespace, migration, model, debug, link, card, cache, favicon, API, login, token, cookie, driver, guard, view, hook, container, single sign-on.
 
 The titles of the parts of a task page:
 

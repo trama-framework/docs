@@ -103,7 +103,7 @@ The files stay where they are, in the demo application under `resources/fonts`. 
 | `dark` | `null` | The image shown in dark mode. Without it, `light` is shown in both modes |
 | `height` | `'1.5rem'` | The height of the image, as a number followed by `rem`, `em` or `px` |
 
-The theme of the `/admin` panel of the demo application changes nothing but the logo, with one image for each mode:
+The theme of the `/admin` panel of the demo application changes the logo, and is always dark (see [Dark mode](#dark-mode)):
 
 <Example file="demo/app/Themes/DemoTheme.php" />
 
@@ -138,7 +138,7 @@ The Acme theme uses `CornerRadius::Small` and no shadows. Compare the fields and
 
 **The button to choose the theme only exists when the mode follows the system.** It sits at the end of the top bar and offers light, dark and system. The choice is kept in the browser of the person:
 
-![The top bar of the /admin panel in dark mode, with the white version of the logo and the open menu of the theme button: light, dark and system](../../../assets/theme-switcher.png)
+![The top bar of a panel that follows the system, in dark mode, with the white version of the logo and the open menu of the theme button: light, dark and system](../../../assets/theme-switcher.png)
 
 With `AlwaysLight` or `AlwaysDark` there is no button, and a choice made earlier in that browser is dropped. With `AlwaysLight`, the `dark` image of a `Logo` is never shown.
 
@@ -192,4 +192,4 @@ The first three stop the page with an error. The others stop nothing: the look i
 
 ## Next
 
-This is as far as the documentation goes for now. The page about giving a panel its first page is written when that part of Trama runs.
+<PageLink href="/tasks/login/">Add a login to a panel</PageLink>: the login page is drawn with the theme you gave the panel here.

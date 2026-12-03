@@ -1,0 +1,240 @@
+---
+title: Adicione um login ao painel
+description: Escreva um autenticador, a classe única que conversa com as chamadas de autenticação da sua API, indique esse autenticador no painel, e todas as páginas do painel passam a pedir que a pessoa entre.
+sidebar:
+  order: 3
+---
+
+import Example from '../../../../components/Example.astro';
+import PageLink from '../../../../components/PageLink.astro';
+
+Ao final o seu painel está fechado: quem abre o painel sem uma sessão é levado para uma página de login, entra com o email e a senha que a sua API conhece, e volta para o endereço que tinha pedido.
+
+Esta é a página de login da aplicação de demonstração, em `/admin/login`:
+
+![A página de login de um painel no modo escuro: à esquerda o logo do Trama, o título "Sign in", a linha "to Trama Demo", os campos Email e Password e um botão verde-limão "Sign in". À direita o desenho de um tear, fios verticais cinza cruzados por fios verde-limão na metade de baixo](../../../../assets/login-page.png)
+
+## Antes de começar
+
+- Um painel que responde no endereço dele. <PageLink href="/tasks/installation/">Instale o Trama</PageLink> termina com um.
+- Uma API que responde às quatro chamadas de autenticação abaixo.
+
+As quatro chamadas têm o mesmo endereço base, aquele que o seu autenticador devolve em `path()`. Com `/auth`:
+
+| Chamada | O que é enviado | Resposta |
+|---|---|---|
+| `POST /auth/login` | Um corpo JSON com `email` e `password` | A sessão |
+| `GET /auth/me` | O cabeçalho `token` | A sessão |
+| `POST /auth/refresh` | O cabeçalho `token` | A sessão, com um token novo |
+| `POST /auth/logout` | O cabeçalho `token` | Nada é lido dela |
+
+Depois do login, o token viaja em um cabeçalho chamado `token`. Ele não é enviado como `Authorization: Bearer`.
+
+A sessão é um objeto JSON:
+
+| Chave | Conteúdo |
+|---|---|
+| `token` | O token, como texto |
+| `expires_at` | Quando o token deixa de funcionar, escrito como no ISO 8601, por exemplo `2026-11-23T18:00:00Z` |
+| `user` | Um objeto com `id`, `name` e `email`. Um `id` numérico é aceito e lido como texto |
+| `scopes` | Uma lista de textos, como `customers.read`. Pode ficar de fora |
+
+Quando uma chamada falha, a API responde com um status que não é de sucesso e um objeto JSON com `error`, uma mensagem pronta para ser mostrada. A página de login mostra essa mensagem para a pessoa como ela veio.
+
+Se você ainda não tem uma API assim, a [API de demonstração](https://github.com/trama-framework/demo-api) responde a essas quatro chamadas e roda em um único container. É nela que a aplicação de demonstração entra.
+
+## Os passos
+
+### 1. Diga onde a API está
+
+O autenticador lê o endereço da API na variável de ambiente `TRAMA_API_URL`. Adicione essa variável ao arquivo `.env` da sua aplicação:
+
+```ini title=".env (trecho)"
+TRAMA_API_URL=http://127.0.0.1:4324
+```
+
+`http://127.0.0.1:4324` é onde a API de demonstração responde quando roda na sua máquina. Escreva o endereço da sua API no lugar.
+
+### 2. Escreva o autenticador
+
+Um autenticador é uma classe que estende `Authenticator`. A única coisa que ele precisa dizer é o endereço das chamadas de autenticação, em `path()`. Este é o autenticador da aplicação de demonstração:
+
+<Example file="demo/app/Auth/AdminAuthenticator.php" />
+
+Com `/auth`, o login é enviado para `TRAMA_API_URL` seguido de `/auth/login`. A classe pode ficar em qualquer lugar da sua aplicação. A aplicação de demonstração guarda a dela em `app/Auth`.
+
+### 3. Indique o autenticador no painel
+
+O painel diz qual autenticador usa, com `authenticator()`. O método devolve o nome da classe:
+
+<Example file="demo/app/Panels/AdminPanel.php" />
+
+**Um painel que indica um autenticador está fechado.** Todas as páginas dele pedem uma sessão, e o painel ganha uma página de login em `login` abaixo do endereço dele, aqui `/admin/login`.
+
+### 4. Guarde a sessão no servidor
+
+Três coisas da sua aplicação Laravel precisam estar no lugar. Um painel com login para com um erro quando uma delas não está.
+
+| Configuração | O que precisa ser |
+|---|---|
+| `SESSION_DRIVER` | Um driver que guarda a sessão no servidor. O `cookie` é recusado, porque guarda a sessão no navegador |
+| `CACHE_STORE` | Um cache compartilhado entre as requisições. O `array` e o `null` são recusados |
+| As rotas do painel | Dentro do grupo de middleware `web`. O `routes/web.php` já está |
+
+Uma aplicação Laravel nova define as duas variáveis como `database`. Isso funciona quando a sua aplicação tem um banco de dados. Um projeto sem banco usa `file` ou `redis` nas duas:
+
+```ini title=".env (trecho)"
+SESSION_DRIVER=file
+CACHE_STORE=file
+```
+
+Esses são os valores da aplicação de demonstração, que não tem banco de dados.
+
+### 5. Entre
+
+Abra o endereço do painel. Você é levado para a página de login. Digite um email e uma senha que a sua API conhece, e você está dentro do painel.
+
+Para a API de demonstração, as pessoas que podem entrar estão listadas no [README dela](https://github.com/trama-framework/demo-api#who-can-sign-in).
+
+A barra superior agora tem um botão com as iniciais da pessoa. Ele abre um menu com o nome, o email e "Sign out" (em `pt_BR`, "Sair"). Sair avisa a API para encerrar a sessão, apaga a sessão no painel e mostra a página de login de novo.
+
+## O que acabou de acontecer
+
+- **Quem conhece as pessoas é a API.** O painel não guarda lista de usuários nem senhas. Ele envia para a sua API o que a pessoa digitou e guarda a sessão que a API respondeu.
+- **A sessão fica no servidor.** Ela vive dentro da sessão que o Laravel mantém para o visitante, com o token criptografado com a chave da sua aplicação. O navegador só guarda o cookie de sessão do Laravel, nunca o token.
+- **Cada painel tem a própria sessão.** Em dois painéis da mesma aplicação, a pessoa entra e sai de um de cada vez.
+- **O token é trocado antes de acabar.** Em uma requisição ao painel, quando faltam menos de 300 segundos para o token acabar, o painel chama `refresh` e guarda o token novo. A pessoa não percebe nada. Um token que já acabou, ou que a API não aceita mais, leva a pessoa para a página de login.
+- **A pessoa volta para onde estava indo.** Quem pede um endereço do painel sem uma sessão entra e cai nesse endereço, com a query string dele. Isso vale para endereços que foram lidos com `GET`.
+- **Tentativas repetidas são pausadas.** A página de login aceita cinco tentativas para um email a partir de um endereço IP dentro de um minuto, e vinte tentativas a partir de um endereço IP, seja qual for o email. Depois disso, as próximas tentativas são recusadas sem chamar a API até esse minuto acabar. Toda tentativa conta, inclusive a da senha certa, e entrar zera a contagem daquele email.
+- **Sem `authenticator()` o painel continua aberto.** O padrão é não ter login nenhum: o painel não tem página de login, e o endereço `login` dele responde 404.
+
+Para mudar os 300 segundos em todos os autenticadores, defina `TRAMA_REFRESH_WHEN_SECONDS_LEFT` no ambiente. Para mudar em um só, sobrescreva `refreshWhenSecondsLeft()`.
+
+:::note[Vindo do Filament]
+- Não há model `User`, nem guard, nem `config/auth.php` envolvidos. O `auth()->user()` não sabe nada sobre quem entrou em um painel.
+- Não existe `->login()` em um panel provider. O painel indica uma classe com `authenticator()`.
+- Não existe `FilamentUser` nem `canAccessPanel()`. Quem a sua API deixa entrar entra no painel, e é a API que permite ou nega cada chamada.
+- Uma página de login sua é uma view Blade indicada no autenticador, não uma classe de página Livewire.
+:::
+
+## Uma página de login sua
+
+A página de login é uma view Blade, e o autenticador diz qual em `loginView()`. O padrão é `trama::auth.login`, a página da imagem no topo. Para desenhar a sua, devolva o nome de uma view da sua aplicação.
+
+A view recebe uma variável, `$data`, um `LoginViewData`:
+
+| Propriedade | Conteúdo |
+|---|---|
+| `action` | O endereço para onde o formulário é enviado |
+| `email` | O que a pessoa digitou, depois de uma tentativa que falhou. Vazio nos outros casos |
+| `error` | Por que a última tentativa falhou, nas palavras da API, ou `null` |
+| `shell` | O nome, o logo e o tema do painel |
+
+A view tem uma obrigação: um formulário que envia `email` e `password` por `POST` para `$data->action`, com `@csrf`.
+
+Ela pode ser desenhada dentro de `<x-trama::auth.page>`, que dá a ela o documento, os estilos e o tema do painel, o logo e o tear ao lado. Esta view adiciona um terceiro campo, `company`:
+
+```blade title="resources/views/auth/login.blade.php (trecho)"
+<x-trama::auth.page :data="$data">
+    <h1>Sign in</h1>
+
+    @if ($data->error !== null)
+        <p role="alert">{{ $data->error }}</p>
+    @endif
+
+    <form method="POST" action="{{ $data->action }}">
+        @csrf
+
+        <label for="company">Company</label>
+        <input type="text" id="company" name="company" required />
+
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" value="{{ $data->email }}" required />
+
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required />
+
+        <button type="submit">Sign in</button>
+    </form>
+</x-trama::auth.page>
+```
+
+Uma view que não usa `<x-trama::auth.page>` é um documento HTML inteiro, por conta própria.
+
+Todo campo que o formulário envia chega a `login()` em um `Credentials`: `email` e `password` como propriedades, e qualquer outro campo por `string()`, que devolve o texto sem os espaços em volta, ou um texto vazio quando o campo não foi enviado. O `login()` da classe pai envia só o email e a senha, então um autenticador que precisa do terceiro campo sobrescreve esse método:
+
+```php title="app/Auth/AdminAuthenticator.php (trecho)"
+<?php
+
+declare(strict_types=1);
+
+namespace App\Auth;
+
+use Trama\Data\Session;
+use Trama\Screen\Auth\Authenticator;
+use Trama\Screen\Auth\Credentials;
+
+final class AdminAuthenticator extends Authenticator
+{
+    protected function path(): string
+    {
+        return '/auth';
+    }
+
+    public function loginView(): string
+    {
+        return 'auth.login';
+    }
+
+    public function login(Credentials $credentials): Session
+    {
+        return $this->sessionFrom($this->call('POST', '/login', body: [
+            'company' => $credentials->string('company'),
+            'email' => $credentials->email,
+            'password' => $credentials->password,
+        ]));
+    }
+}
+```
+
+Esse é o jeito de encaixar uma API com outro formato: não há hooks, você sobrescreve o método cuja resposta é diferente.
+
+| Método | Padrão | O que diz |
+|---|---|---|
+| `path(): string` | Obrigatório | O endereço das chamadas de autenticação |
+| `baseUrl(): string` | `TRAMA_API_URL` | O endereço da API |
+| `timeoutInSeconds(): int` | `10` | Quanto tempo uma chamada espera por uma resposta |
+| `loginView(): string` | `'trama::auth.login'` | A view da página de login |
+| `refreshWhenSecondsLeft(): int` | `300`, ou `TRAMA_REFRESH_WHEN_SECONDS_LEFT` | Quão perto do fim um token é trocado |
+| `login(Credentials $credentials): Session` | `POST` em `path()` mais `/login` | Faz uma pessoa entrar |
+| `current(string $token): Session` | `GET` em `path()` mais `/me` | Confirma um token e diz quem é a pessoa |
+| `refresh(Session $session): Session` | `POST` em `path()` mais `/refresh` | Troca o token por um novo |
+| `logout(Session $session): void` | `POST` em `path()` mais `/logout` | Encerra a sessão |
+| `sessionFrom(array $body): Session` | Lê `token`, `expires_at`, `user` e `scopes` | Transforma uma resposta da API em um `Session` |
+
+## O que um login ainda não faz
+
+- **Nenhum login que redireciona para outro serviço.** Single sign-on ainda não é suportado: a página de login envia um email e uma senha para a sua API, e mais nada.
+- **Nenhuma outra página.** Um painel tem uma página de login e uma saída. Ele não tem páginas para se cadastrar, para pedir uma senha nova nem para editar um perfil.
+
+## Quando dá errado
+
+Os quatro primeiros param a página com um erro. Os outros são mensagens na página de login, escritas no idioma da sua aplicação, inglês ou português do Brasil. Abaixo de cada uma está o texto em `pt_BR`.
+
+| O que você vê | Causa | O que fazer |
+|---|---|---|
+| `The environment variable [TRAMA_API_URL] is not set. Add it to the environment of the application, for example to its .env file.` | O formulário foi enviado e o autenticador não tem o endereço da API | Defina `TRAMA_API_URL`, como no passo 1 |
+| `A panel with a login cannot use the "cookie" session driver, which keeps the session in the browser. Set SESSION_DRIVER to "file", "redis" or another driver that keeps it on the server.` | `SESSION_DRIVER` é `cookie`. A mensagem aparece quando uma pessoa entra | Defina `SESSION_DRIVER` com um driver que guarda a sessão no servidor |
+| `A panel with a login cannot use the "array" cache store, which is not shared between requests. Set CACHE_STORE to "file", "redis" or another store that is.` | `CACHE_STORE` é `array` ou `null`. A mensagem diz qual é o cache e aparece quando uma pessoa entra | Defina `CACHE_STORE` com um cache compartilhado entre as requisições |
+| `A panel with a login needs the session of Laravel. Hand its routes to the router in routes/web.php, or inside a group with the "web" middleware.` | As rotas do painel foram adicionadas fora do grupo de middleware `web`, por exemplo em `routes/api.php` | Mova a linha para `routes/web.php`, ou envolva a linha: `Route::middleware('web')->group(AdminPanel::routes())` |
+| `/admin/login` responde 404 | O painel não tem `authenticator()`, então não tem página de login | Indique o autenticador no painel, como no passo 3 |
+| "The service did not answer. Try again in a moment."<br />"O serviço não respondeu. Tente de novo em instantes." | O painel não conseguiu chegar à API, ou a API demorou mais do que `timeoutInSeconds()` | Confira se `TRAMA_API_URL` é o endereço da sua API e se ela responde de onde a aplicação roda |
+| "Something went wrong on the service. Try again in a moment."<br />"Algo deu errado no serviço. Tente de novo em instantes." | A API respondeu uma falha sem a mensagem `error`, ou respondeu um sucesso que não é uma sessão: falta `token`, `expires_at` ou `user`. Uma resposta que redireciona para outro endereço não é seguida e também termina aqui | Compare a resposta da sua API com a sessão em [Antes de começar](#antes-de-começar), e confira o `path()` |
+| "Enter your email and your password."<br />"Informe seu email e sua senha." | Um dos dois campos chegou vazio. A API não foi chamada | Em uma página de login sua, confira se os campos se chamam `email` e `password` |
+| "Too many attempts. Try again in 42 seconds."<br />"Muitas tentativas. Tente de novo em 42 segundos." | Cinco tentativas para aquele email, ou vinte a partir daquele endereço IP, dentro de um minuto | Espere os segundos que a mensagem diz |
+| Qualquer outra mensagem no mesmo lugar | É o `error` que a sua API respondeu, mostrado como veio | Leia como uma resposta da sua API |
+
+## Próximos passos
+
+- <PageLink href="/tasks/theme/">Defina a aparência do painel</PageLink>: a página de login é desenhada com as cores, as fontes e o logo do tema do painel.
+- <PageLink href="/reference/screen/auth/authenticator/">Authenticator</PageLink> na Referência: todos os métodos, com as assinaturas.
