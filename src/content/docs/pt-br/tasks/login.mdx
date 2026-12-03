@@ -10,6 +10,8 @@ import PageLink from '../../../../components/PageLink.astro';
 
 Ao final o seu painel está fechado: quem abre o painel sem uma sessão é levado para uma página de login, entra com o email e a senha que a sua API conhece, e volta para o endereço que tinha pedido.
 
+Esta página monta um login com email e senha, em um formulário do painel. Dois outros logins são tratados mais abaixo: [um formulário com outros campos](#um-formulário-com-outros-campos), como um token, e [um login feito em outro lugar](#um-login-feito-em-outro-lugar), como OAuth ou single sign-on.
+
 Esta é a página de login da aplicação de demonstração, em `/admin/login`:
 
 ![A página de login de um painel no modo escuro: à esquerda o logo do Trama, o título "Sign in", a linha "to Trama Demo", os campos Email e Password e um botão verde-limão "Sign in". À direita o desenho de um tear, fios verticais cinza cruzados por fios verde-limão na metade de baixo](../../../../assets/login-page.png)
@@ -57,7 +59,7 @@ TRAMA_API_URL=http://127.0.0.1:4324
 
 ### 2. Escreva o autenticador
 
-Um autenticador é uma classe que estende `Authenticator`. A única coisa que ele precisa dizer é o endereço das chamadas de autenticação, em `path()`. Este é o autenticador da aplicação de demonstração:
+Um autenticador é o que faz as pessoas entrarem em um painel. Para um login em um formulário do painel, ele é uma classe que estende `FormAuthenticator`. A única coisa que ele precisa dizer é o endereço das chamadas de autenticação, em `path()`. Este é o autenticador da aplicação de demonstração:
 
 <Example file="demo/app/Auth/AdminAuthenticator.php" />
 
@@ -103,7 +105,7 @@ A barra superior agora tem um botão com as iniciais da pessoa. Ele abre um menu
 - **Quem conhece as pessoas é a API.** O painel não guarda lista de usuários nem senhas. Ele envia para a sua API o que a pessoa digitou e guarda a sessão que a API respondeu.
 - **A sessão fica no servidor.** Ela vive dentro da sessão que o Laravel mantém para o visitante, com o token criptografado com a chave da sua aplicação. O navegador só guarda o cookie de sessão do Laravel, nunca o token.
 - **Cada painel tem a própria sessão.** Em dois painéis da mesma aplicação, a pessoa entra e sai de um de cada vez.
-- **O token é trocado antes de acabar.** Em uma requisição ao painel, quando faltam menos de 300 segundos para o token acabar, o painel chama `refresh` e guarda o token novo. A pessoa não percebe nada. Um token que já acabou, ou que a API não aceita mais, leva a pessoa para a página de login.
+- **O token é trocado antes de acabar.** Em uma requisição ao painel, quando faltam menos de 300 segundos para o token acabar, o painel chama `refresh()` e guarda o token novo. A pessoa não percebe nada. Um token que já acabou, ou que a API não aceita mais, leva a pessoa para a página de login.
 - **A pessoa volta para onde estava indo.** Quem pede um endereço do painel sem uma sessão entra e cai nesse endereço, com a query string dele. Isso vale para endereços que foram lidos com `GET`.
 - **Tentativas repetidas são pausadas.** A página de login aceita cinco tentativas para um email a partir de um endereço IP dentro de um minuto, e vinte tentativas a partir de um endereço IP, seja qual for o email. Depois disso, as próximas tentativas são recusadas sem chamar a API até esse minuto acabar. Toda tentativa conta, inclusive a da senha certa, e entrar zera a contagem daquele email.
 - **Sem `authenticator()` o painel continua aberto.** O padrão é não ter login nenhum: o painel não tem página de login, e o endereço `login` dele responde 404.
@@ -119,18 +121,18 @@ Para mudar os 300 segundos em todos os autenticadores, defina `TRAMA_REFRESH_WHE
 
 ## Uma página de login sua
 
-A página de login é uma view Blade, e o autenticador diz qual em `loginView()`. O padrão é `trama::auth.login`, a página da imagem no topo. Para desenhar a sua, devolva o nome de uma view da sua aplicação.
+A página de login é uma view Blade, e o autenticador diz qual em `loginView()`. O padrão de um `FormAuthenticator` é `trama::auth.login`, a página da imagem no topo. Para desenhar a sua, devolva o nome de uma view da sua aplicação.
 
 A view recebe uma variável, `$data`, um `LoginViewData`:
 
 | Propriedade | Conteúdo |
 |---|---|
-| `action` | O endereço para onde o formulário é enviado |
+| `action` | O endereço para onde o formulário é enviado, por `POST`. Em [um login feito em outro lugar](#um-login-feito-em-outro-lugar), o endereço que leva a pessoa até lá, lido com `GET` |
 | `email` | O que a pessoa digitou, depois de uma tentativa que falhou. Vazio nos outros casos |
 | `error` | Por que a última tentativa falhou, nas palavras da API, ou `null` |
 | `shell` | O nome, o logo e o tema do painel |
 
-A view tem uma obrigação: um formulário que envia `email` e `password` por `POST` para `$data->action`, com `@csrf`.
+A view tem uma obrigação: um formulário que envia `email` e `password` por `POST` para `$data->action`, com `@csrf`. Os dois campos precisam chegar preenchidos. [Um formulário com outros campos](#um-formulário-com-outros-campos) mostra como pedir outra coisa no lugar deles.
 
 Ela pode ser desenhada dentro de `<x-trama::auth.page>`, que dá a ela o documento, os estilos e o tema do painel, o logo e o tear ao lado. Esta view adiciona um terceiro campo, `company`:
 
@@ -171,10 +173,10 @@ declare(strict_types=1);
 namespace App\Auth;
 
 use Trama\Data\Session;
-use Trama\Screen\Auth\Authenticator;
 use Trama\Screen\Auth\Credentials;
+use Trama\Screen\Auth\FormAuthenticator;
 
-final class AdminAuthenticator extends Authenticator
+final class AdminAuthenticator extends FormAuthenticator
 {
     protected function path(): string
     {
@@ -197,7 +199,7 @@ final class AdminAuthenticator extends Authenticator
 }
 ```
 
-Esse é o jeito de encaixar uma API com outro formato: não há hooks, você sobrescreve o método cuja resposta é diferente.
+Esse é o jeito de encaixar uma API com outro formato: não há hooks, você sobrescreve o método cuja resposta é diferente. Estes são os métodos de `FormAuthenticator`:
 
 | Método | Padrão | O que diz |
 |---|---|---|
@@ -205,6 +207,7 @@ Esse é o jeito de encaixar uma API com outro formato: não há hooks, você sob
 | `baseUrl(): string` | `TRAMA_API_URL` | O endereço da API |
 | `timeoutInSeconds(): int` | `10` | Quanto tempo uma chamada espera por uma resposta |
 | `loginView(): string` | `'trama::auth.login'` | A view da página de login |
+| `requiredFields(): array` | `['email', 'password']` | Os campos da página de login que precisam estar preenchidos antes de a API ser chamada |
 | `refreshWhenSecondsLeft(): int` | `300`, ou `TRAMA_REFRESH_WHEN_SECONDS_LEFT` | Quão perto do fim um token é trocado |
 | `login(Credentials $credentials): Session` | `POST` em `path()` mais `/login` | Faz uma pessoa entrar |
 | `current(string $token): Session` | `GET` em `path()` mais `/me` | Confirma um token e diz quem é a pessoa |
@@ -224,9 +227,9 @@ declare(strict_types=1);
 namespace App\Auth;
 
 use SensitiveParameter;
-use Trama\Screen\Auth\Authenticator;
+use Trama\Screen\Auth\FormAuthenticator;
 
-final class AcmeAuthenticator extends Authenticator
+final class AcmeAuthenticator extends FormAuthenticator
 {
     protected function path(): string
     {
@@ -247,9 +250,148 @@ final class AcmeAuthenticator extends Authenticator
 
 Quando `readError()` devolve `null`, a página de login mostra a mensagem do Trama, "Something went wrong on the service. Try again in a moment." ("Algo deu errado no serviço. Tente de novo em instantes.").
 
+## Um formulário com outros campos
+
+Uma página de login sua pode pedir algo que não é um email e uma senha, como um token que a pessoa já tem. O autenticador diz quais campos precisam estar preenchidos em `requiredFields()`, e sobrescreve `login()` para usar esses campos.
+
+Este autenticador é para um formulário com um campo, `token`. Ele pergunta para a API de quem é o token, com `current()`:
+
+```php title="app/Auth/TokenAuthenticator.php (trecho)"
+<?php
+
+declare(strict_types=1);
+
+namespace App\Auth;
+
+use Trama\Data\Session;
+use Trama\Screen\Auth\Credentials;
+use Trama\Screen\Auth\FormAuthenticator;
+
+final class TokenAuthenticator extends FormAuthenticator
+{
+    protected function path(): string
+    {
+        return '/auth';
+    }
+
+    public function loginView(): string
+    {
+        return 'auth.token';
+    }
+
+    public function requiredFields(): array
+    {
+        return ['token'];
+    }
+
+    public function login(Credentials $credentials): Session
+    {
+        return $this->current($credentials->string('token'));
+    }
+}
+```
+
+A view `auth.token` é desenhada como em [Uma página de login sua](#uma-página-de-login-sua), com um campo chamado `token` no lugar dos dois.
+
+- **Os campos são conferidos antes de a API ser chamada.** Quando um deles chega vazio, a página de login mostra "Fill in every field." (em `pt_BR`, "Preencha todos os campos.") e a API não é chamada.
+- **A pausa conta pelo campo `email`.** Um formulário que não envia esse campo tem cinco tentativas a partir de um endereço IP dentro de um minuto.
+
+## Um login feito em outro lugar
+
+Quando as pessoas entram em outro lugar e voltam, como no OAuth ou no single sign-on de uma empresa, o autenticador estende `RedirectAuthenticator` em vez de `FormAuthenticator`. Ele escreve dois métodos:
+
+| Método | O que diz |
+|---|---|
+| `redirectTo(string $state, string $callbackUrl): string` | O endereço para onde a pessoa é enviada, para entrar |
+| `loginFromCallback(CallbackData $callback): Session` | Faz entrar a pessoa que voltou, e devolve o `Session` dela |
+
+Este autenticador é para o Acme ID, um serviço que segue o OAuth: ele manda a pessoa de volta com um `code`, troca o código por um token em `/token`, e diz quem é a pessoa em `/userinfo`.
+
+```php title="app/Auth/AcmeIdAuthenticator.php (trecho)"
+<?php
+
+declare(strict_types=1);
+
+namespace App\Auth;
+
+use Illuminate\Http\Client\ConnectionException;
+use Trama\Data\Api\ApiError;
+use Trama\Data\Api\ApiException;
+use Trama\Data\Session;
+use Trama\Data\User;
+use Trama\Screen\Auth\CallbackData;
+use Trama\Screen\Auth\RedirectAuthenticator;
+
+final class AcmeIdAuthenticator extends RedirectAuthenticator
+{
+    private const string ACME_ID = 'https://id.acme.example';
+
+    public function redirectTo(string $state, string $callbackUrl): string
+    {
+        return self::ACME_ID.'/authorize?'.http_build_query([
+            'response_type' => 'code',
+            'client_id' => $this->environment->string('ACME_ID_CLIENT'),
+            'redirect_uri' => $callbackUrl,
+            'state' => $state,
+        ]);
+    }
+
+    public function loginFromCallback(CallbackData $callback): Session
+    {
+        try {
+            $token = $this->http->asForm()->acceptJson()->post(self::ACME_ID.'/token', [
+                'grant_type' => 'authorization_code',
+                'code' => $callback->string('code'),
+                'redirect_uri' => $callback->callbackUrl,
+                'client_id' => $this->environment->string('ACME_ID_CLIENT'),
+                'client_secret' => $this->environment->string('ACME_ID_SECRET'),
+            ])->json('access_token');
+
+            $person = is_string($token)
+                ? $this->http->withToken($token)->acceptJson()->get(self::ACME_ID.'/userinfo')->json()
+                : null;
+        } catch (ConnectionException) {
+            throw new ApiException(0, new ApiError($this->message('unreachable')));
+        }
+
+        if (! is_string($token) || ! is_array($person) || ! is_string($person['sub'] ?? null)) {
+            throw ApiException::ofStatus(401, new ApiError('Acme ID did not confirm this sign in.'));
+        }
+
+        return new Session(
+            token: $token,
+            expiresAt: null,
+            user: new User(
+                $person['sub'],
+                is_string($person['name'] ?? null) ? $person['name'] : '',
+                is_string($person['email'] ?? null) ? $person['email'] : '',
+            ),
+            scopes: [],
+        );
+    }
+}
+```
+
+O painel indica esse autenticador em `authenticator()`, como no passo 3. `ACME_ID_CLIENT` e `ACME_ID_SECRET` são variáveis de ambiente da sua aplicação, lidas com `$this->environment`.
+
+O que o painel faz em volta dos dois métodos:
+
+- **A página de login tem um botão e nenhum formulário.** A view padrão de um `RedirectAuthenticator` é `trama::auth.login-redirect`: o título, a mensagem de uma volta que falhou, e o botão "Continue to sign in" (em `pt_BR`, "Continuar para entrar").
+- **O painel tem mais dois endereços.** O botão vai para `login/redirect` abaixo do endereço do painel, que envia a pessoa para o que `redirectTo()` devolveu. O outro serviço manda a pessoa de volta para `login/callback`. `$callbackUrl` é esse endereço escrito por inteiro, como `https://panel.example.com/admin/login/callback`, e é ele que você cadastra no outro serviço. Um painel com esse login não tem endereço para onde enviar um formulário.
+- **O painel cria e confere o state.** O state é um texto aleatório que sai com a pessoa e precisa voltar igual, no parâmetro `state` do endereço. O painel cria esse texto, guarda na sessão do visitante e confere antes de `loginFromCallback()` ser chamado. Ele vale para uma volta só. O autenticador apenas passa o state adiante.
+- **`CallbackData` é o que voltou.** `string()` devolve um parâmetro do endereço como texto, como o `code` do OAuth, ou um texto vazio quando ele não veio. `callbackUrl` é o endereço entregue a `redirectTo()`, porque a maioria dos serviços pede esse endereço uma segunda vez.
+- **Uma falha é uma `ApiException`.** A mensagem dela é mostrada na página de login.
+- **As voltas também são pausadas.** Vinte voltas a partir de um endereço IP dentro de um minuto, e as próximas são recusadas sem chamar `loginFromCallback()`.
+- **Sair apaga a sessão no painel.** O `logout()` não faz nada por padrão, então a pessoa continua dentro do outro serviço. Sobrescreva esse método quando o outro serviço tiver uma chamada para isso.
+
+### Uma sessão sem fim conhecido
+
+O `expiresAt` de um `Session` é quando o token deixa de funcionar. O autenticador acima entrega `null`: o serviço não diz. Uma sessão assim nunca é trocada, e o painel nunca encerra essa sessão pelo relógio. Ela acaba quando a pessoa sai, ou quando a API recusa o token.
+
+Quando existe um fim, o painel chama `refresh()` quando o fim está perto. O `refresh()` de um `RedirectAuthenticator` devolve `null`, que diz que não há troca: o token é usado até o fim, e então a pessoa entra de novo. Sobrescreva `refresh()` para devolver um `Session` com um token novo quando o outro serviço souber trocar um.
+
 ## O que um login ainda não faz
 
-- **Nenhum login que redireciona para outro serviço.** Single sign-on ainda não é suportado: a página de login envia um email e uma senha para a sua API, e mais nada.
 - **Nenhuma outra página.** Um painel tem uma página de login e uma saída. Ele não tem páginas para se cadastrar, para pedir uma senha nova nem para editar um perfil.
 
 ## Quando dá errado
@@ -265,11 +407,13 @@ Os quatro primeiros param a página com um erro. Os outros são mensagens na pá
 | `/admin/login` responde 404 | O painel não tem `authenticator()`, então não tem página de login | Indique o autenticador no painel, como no passo 3 |
 | "The service did not answer. Try again in a moment."<br />"O serviço não respondeu. Tente de novo em instantes." | O painel não conseguiu chegar à API, ou a API demorou mais do que `timeoutInSeconds()` | Confira se `TRAMA_API_URL` é o endereço da sua API e se ela responde de onde a aplicação roda |
 | "Something went wrong on the service. Try again in a moment."<br />"Algo deu errado no serviço. Tente de novo em instantes." | A API respondeu uma falha sem `detail` e sem `title`, ou respondeu um sucesso que não é uma sessão: falta `token`, `expires_at` ou `user`. Uma resposta que redireciona para outro endereço não é seguida e também termina aqui | Compare a resposta da sua API com a sessão em [Antes de começar](#antes-de-começar), e confira o `path()` |
-| "Enter your email and your password."<br />"Informe seu email e sua senha." | Um dos dois campos chegou vazio. A API não foi chamada | Em uma página de login sua, confira se os campos se chamam `email` e `password` |
-| "Too many attempts. Try again in 42 seconds."<br />"Muitas tentativas. Tente de novo em 42 segundos." | Cinco tentativas para aquele email, ou vinte a partir daquele endereço IP, dentro de um minuto | Espere os segundos que a mensagem diz |
-| Qualquer outra mensagem no mesmo lugar | É o `detail` que a sua API respondeu, ou o `title` quando não há `detail`, mostrado como veio | Leia como uma resposta da sua API |
+| "Enter your email and your password."<br />"Informe seu email e sua senha." | Um dos dois campos chegou vazio. A API não foi chamada | Em uma página de login sua, confira se os campos se chamam `email` e `password`. Quando a página pede outros campos, indique esses campos em `requiredFields()` |
+| "Fill in every field."<br />"Preencha todos os campos." | Um campo indicado em `requiredFields()` chegou vazio. A API não foi chamada | Confira se os campos da sua página de login têm os nomes que `requiredFields()` devolve |
+| "This sign in could not be confirmed. Try again."<br />"Não foi possível confirmar esta entrada. Tente de novo." | Em um login feito em outro lugar, a pessoa voltou sem o state que saiu com ela: a volta foi aberta uma segunda vez, ou em outro navegador, ou a sessão do visitante acabou enquanto ela estava fora | Comece de novo pela página de login. Quando acontece toda vez, confira se `redirectTo()` passa o state adiante e se o outro serviço devolve esse texto em `state` |
+| "Too many attempts. Try again in 42 seconds."<br />"Muitas tentativas. Tente de novo em 42 segundos." | Cinco tentativas para aquele email, ou vinte a partir daquele endereço IP, dentro de um minuto. Em um login feito em outro lugar, vinte voltas a partir daquele endereço IP | Espere os segundos que a mensagem diz |
+| Qualquer outra mensagem no mesmo lugar | É o `detail` que a sua API respondeu, ou o `title` quando não há `detail`, mostrado como veio. Em um login feito em outro lugar, é a mensagem da `ApiException` que `loginFromCallback()` lançou | Leia como uma resposta da sua API |
 
 ## Próximos passos
 
 - <PageLink href="/tasks/theme/">Defina a aparência do painel</PageLink>: a página de login é desenhada com as cores, as fontes e o logo do tema do painel.
-- <PageLink href="/reference/screen/auth/authenticator/">Authenticator</PageLink> na Referência: todos os métodos, com as assinaturas.
+- <PageLink href="/reference/screen/auth/form-authenticator/">FormAuthenticator</PageLink> na Referência: todos os métodos, com as assinaturas.

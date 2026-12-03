@@ -10,6 +10,8 @@ import PageLink from '../../../components/PageLink.astro';
 
 At the end your panel is closed: whoever opens it without a session is sent to a login page, signs in with the email and the password your API knows, and is brought back to the address they asked for.
 
+This page builds a login with an email and a password, on a form of the panel. Two other logins are covered further down: [a form with other fields](#a-form-with-other-fields), such as one token, and [a login made somewhere else](#a-login-made-somewhere-else), such as OAuth or single sign-on.
+
 This is the login page of the demo application, at `/admin/login`:
 
 ![The login page of a panel in dark mode: on the left the Trama logo, the title "Sign in", the line "to Trama Demo", the fields Email and Password and a lime button "Sign in". On the right a drawing of a loom, grey vertical threads crossed by lime ones in the lower half](../../../assets/login-page.png)
@@ -57,7 +59,7 @@ TRAMA_API_URL=http://127.0.0.1:4324
 
 ### 2. Write the authenticator
 
-An authenticator is a class that extends `Authenticator`. The only thing it must say is the address of the authentication calls, in `path()`. This is the authenticator of the demo application:
+An authenticator is what signs people into a panel. For a login on a form of the panel, it is a class that extends `FormAuthenticator`. The only thing it must say is the address of the authentication calls, in `path()`. This is the authenticator of the demo application:
 
 <Example file="demo/app/Auth/AdminAuthenticator.php" />
 
@@ -103,7 +105,7 @@ The top bar now has a button with the initials of the person. It opens a menu wi
 - **The API is the one that knows the people.** The panel keeps no list of users and no passwords. It sends what the person typed to your API and keeps the session the API answered.
 - **The session is kept on the server.** It lives inside the session Laravel keeps for the visitor, with the token encrypted with the key of your application. The browser only holds the session cookie of Laravel, never the token.
 - **Each panel has its own session.** Two panels of one application are signed in to and signed out of one at a time.
-- **The token is exchanged before it ends.** On a request to the panel, when the token has fewer than 300 seconds left, the panel calls `refresh` and keeps the new token. The person notices nothing. A token past its end, or one the API no longer accepts, sends the person to the login page.
+- **The token is exchanged before it ends.** On a request to the panel, when the token has fewer than 300 seconds left, the panel calls `refresh()` and keeps the new token. The person notices nothing. A token past its end, or one the API no longer accepts, sends the person to the login page.
 - **The person is brought back.** Whoever asks for an address of the panel without a session signs in and lands on that address, with its query string. This holds for addresses that were read with `GET`.
 - **Repeated attempts are paused.** The login page accepts five attempts for one email from one IP address within a minute, and twenty attempts from one IP address whatever the email. After that, the next attempts are refused without calling the API until that minute is over. Every attempt counts, the right password included, and signing in clears the count of that email.
 - **Without `authenticator()` a panel stays open.** The default is no login at all: the panel has no login page, and its `login` address answers 404.
@@ -119,18 +121,18 @@ To change the 300 seconds for every authenticator, set `TRAMA_REFRESH_WHEN_SECON
 
 ## A login page of your own
 
-The login page is a Blade view, and the authenticator says which one in `loginView()`. The default is `trama::auth.login`, the page in the picture at the top. To draw your own, return the name of a view of your application.
+The login page is a Blade view, and the authenticator says which one in `loginView()`. The default of a `FormAuthenticator` is `trama::auth.login`, the page in the picture at the top. To draw your own, return the name of a view of your application.
 
 The view receives one variable, `$data`, a `LoginViewData`:
 
 | Property | Content |
 |---|---|
-| `action` | The address the form is sent to |
+| `action` | The address the form is sent to, by `POST`. For [a login made somewhere else](#a-login-made-somewhere-else), the address that takes the person there, read with `GET` |
 | `email` | What the person typed, after an attempt that failed. Empty otherwise |
 | `error` | Why the last attempt failed, in the words of the API, or `null` |
 | `shell` | The name, the logo and the theme of the panel |
 
-The view has one duty: a form that sends `email` and `password` by `POST` to `$data->action`, with `@csrf`.
+The view has one duty: a form that sends `email` and `password` by `POST` to `$data->action`, with `@csrf`. The two fields have to arrive filled. [A form with other fields](#a-form-with-other-fields) shows how to ask for something else in their place.
 
 It can be drawn inside `<x-trama::auth.page>`, which gives it the document, the styles and the theme of the panel, the logo and the loom at the side. This view adds a third field, `company`:
 
@@ -171,10 +173,10 @@ declare(strict_types=1);
 namespace App\Auth;
 
 use Trama\Data\Session;
-use Trama\Screen\Auth\Authenticator;
 use Trama\Screen\Auth\Credentials;
+use Trama\Screen\Auth\FormAuthenticator;
 
-final class AdminAuthenticator extends Authenticator
+final class AdminAuthenticator extends FormAuthenticator
 {
     protected function path(): string
     {
@@ -197,7 +199,7 @@ final class AdminAuthenticator extends Authenticator
 }
 ```
 
-That is the way to fit an API with another shape: there are no hooks, you override the method whose answer differs.
+That is the way to fit an API with another shape: there are no hooks, you override the method whose answer differs. These are the methods of `FormAuthenticator`:
 
 | Method | Default | What it says |
 |---|---|---|
@@ -205,6 +207,7 @@ That is the way to fit an API with another shape: there are no hooks, you overri
 | `baseUrl(): string` | `TRAMA_API_URL` | The address of the API |
 | `timeoutInSeconds(): int` | `10` | How long a call waits for an answer |
 | `loginView(): string` | `'trama::auth.login'` | The view of the login page |
+| `requiredFields(): array` | `['email', 'password']` | The fields of the login page that have to be filled before the API is asked |
 | `refreshWhenSecondsLeft(): int` | `300`, or `TRAMA_REFRESH_WHEN_SECONDS_LEFT` | How close to its end a token is exchanged |
 | `login(Credentials $credentials): Session` | `POST` on `path()` plus `/login` | Signs a person in |
 | `current(string $token): Session` | `GET` on `path()` plus `/me` | Confirms a token and says who the person is |
@@ -224,9 +227,9 @@ declare(strict_types=1);
 namespace App\Auth;
 
 use SensitiveParameter;
-use Trama\Screen\Auth\Authenticator;
+use Trama\Screen\Auth\FormAuthenticator;
 
-final class AcmeAuthenticator extends Authenticator
+final class AcmeAuthenticator extends FormAuthenticator
 {
     protected function path(): string
     {
@@ -247,9 +250,148 @@ final class AcmeAuthenticator extends Authenticator
 
 When `readError()` returns `null`, the login page shows the message of Trama, "Something went wrong on the service. Try again in a moment."
 
+## A form with other fields
+
+A login page of your own can ask for something that is not an email and a password, such as one token the person already has. The authenticator says which fields have to be filled in `requiredFields()`, and overrides `login()` to use them.
+
+This authenticator is for a form with one field, `token`. It asks the API who the token belongs to, with `current()`:
+
+```php title="app/Auth/TokenAuthenticator.php (fragment)"
+<?php
+
+declare(strict_types=1);
+
+namespace App\Auth;
+
+use Trama\Data\Session;
+use Trama\Screen\Auth\Credentials;
+use Trama\Screen\Auth\FormAuthenticator;
+
+final class TokenAuthenticator extends FormAuthenticator
+{
+    protected function path(): string
+    {
+        return '/auth';
+    }
+
+    public function loginView(): string
+    {
+        return 'auth.token';
+    }
+
+    public function requiredFields(): array
+    {
+        return ['token'];
+    }
+
+    public function login(Credentials $credentials): Session
+    {
+        return $this->current($credentials->string('token'));
+    }
+}
+```
+
+The view `auth.token` is drawn as in [A login page of your own](#a-login-page-of-your-own), with one field named `token` in place of the two.
+
+- **The fields are checked before the API is asked.** When one of them arrives empty, the login page shows "Fill in every field." and the API is not called.
+- **The pause counts by the field `email`.** A form that does not send it gets five attempts from one IP address within a minute.
+
+## A login made somewhere else
+
+When people sign in somewhere else and come back, as with OAuth or the single sign-on of a company, the authenticator extends `RedirectAuthenticator` instead of `FormAuthenticator`. It writes two methods:
+
+| Method | What it says |
+|---|---|
+| `redirectTo(string $state, string $callbackUrl): string` | The address the person is sent to, to sign in |
+| `loginFromCallback(CallbackData $callback): Session` | Signs in the person who came back, and returns their `Session` |
+
+This authenticator is for Acme ID, a service that follows OAuth: it sends the person back with a `code`, exchanges the code for a token at `/token`, and says who the person is at `/userinfo`.
+
+```php title="app/Auth/AcmeIdAuthenticator.php (fragment)"
+<?php
+
+declare(strict_types=1);
+
+namespace App\Auth;
+
+use Illuminate\Http\Client\ConnectionException;
+use Trama\Data\Api\ApiError;
+use Trama\Data\Api\ApiException;
+use Trama\Data\Session;
+use Trama\Data\User;
+use Trama\Screen\Auth\CallbackData;
+use Trama\Screen\Auth\RedirectAuthenticator;
+
+final class AcmeIdAuthenticator extends RedirectAuthenticator
+{
+    private const string ACME_ID = 'https://id.acme.example';
+
+    public function redirectTo(string $state, string $callbackUrl): string
+    {
+        return self::ACME_ID.'/authorize?'.http_build_query([
+            'response_type' => 'code',
+            'client_id' => $this->environment->string('ACME_ID_CLIENT'),
+            'redirect_uri' => $callbackUrl,
+            'state' => $state,
+        ]);
+    }
+
+    public function loginFromCallback(CallbackData $callback): Session
+    {
+        try {
+            $token = $this->http->asForm()->acceptJson()->post(self::ACME_ID.'/token', [
+                'grant_type' => 'authorization_code',
+                'code' => $callback->string('code'),
+                'redirect_uri' => $callback->callbackUrl,
+                'client_id' => $this->environment->string('ACME_ID_CLIENT'),
+                'client_secret' => $this->environment->string('ACME_ID_SECRET'),
+            ])->json('access_token');
+
+            $person = is_string($token)
+                ? $this->http->withToken($token)->acceptJson()->get(self::ACME_ID.'/userinfo')->json()
+                : null;
+        } catch (ConnectionException) {
+            throw new ApiException(0, new ApiError($this->message('unreachable')));
+        }
+
+        if (! is_string($token) || ! is_array($person) || ! is_string($person['sub'] ?? null)) {
+            throw ApiException::ofStatus(401, new ApiError('Acme ID did not confirm this sign in.'));
+        }
+
+        return new Session(
+            token: $token,
+            expiresAt: null,
+            user: new User(
+                $person['sub'],
+                is_string($person['name'] ?? null) ? $person['name'] : '',
+                is_string($person['email'] ?? null) ? $person['email'] : '',
+            ),
+            scopes: [],
+        );
+    }
+}
+```
+
+The panel names it in `authenticator()`, as in step 3. `ACME_ID_CLIENT` and `ACME_ID_SECRET` are environment variables of your application, read with `$this->environment`.
+
+What the panel does around the two methods:
+
+- **The login page has one button and no form.** The default view of a `RedirectAuthenticator` is `trama::auth.login-redirect`: the title, the message of a return that failed, and the button "Continue to sign in".
+- **The panel has two more addresses.** The button goes to `login/redirect` under the address of the panel, which sends the person to what `redirectTo()` returned. The other service sends them back to `login/callback`. `$callbackUrl` is that address written in full, such as `https://panel.example.com/admin/login/callback`, and it is the one to register on the other service. A panel with this login has no address to send a form to.
+- **The panel makes and checks the state.** The state is a random text that goes out with the person and has to come back the same, in the parameter `state` of the address. The panel makes it, keeps it in the session of the visitor and checks it before `loginFromCallback()` is called. It is good for one return. The authenticator only sends it on.
+- **`CallbackData` is what came back.** `string()` returns one parameter of the address as text, such as the `code` of OAuth, or an empty text when it did not come. `callbackUrl` is the address given to `redirectTo()`, because most services ask for it a second time.
+- **A failure is an `ApiException`.** Its message is shown on the login page.
+- **Returns are paused too.** Twenty returns from one IP address within a minute, and the next ones are refused without calling `loginFromCallback()`.
+- **Signing out forgets the session in the panel.** `logout()` does nothing by default, so the person is not signed out of the other service. Override it when the other service has a call for that.
+
+### A session with no end known
+
+The `expiresAt` of a `Session` is when the token stops working. The authenticator above gives `null`: the service does not say. Such a session is never exchanged, and the panel never ends it by the clock. It is over when the person signs out, or when the API refuses the token.
+
+When there is an end, the panel calls `refresh()` as the end gets close. The `refresh()` of a `RedirectAuthenticator` returns `null`, which says there is no exchange: the token is used until its end, and then the person signs in again. Override `refresh()` to return a `Session` with a new token when the other service can exchange one.
+
 ## What a login cannot do yet
 
-- **No login that redirects to another service.** Single sign-on is not supported yet: the login page sends an email and a password to your API, and nothing else.
 - **No other pages.** A panel has a login page and a way out. It has no pages to register, to ask for a new password or to edit a profile.
 
 ## When it goes wrong
@@ -265,11 +407,13 @@ The first four stop the page with an error. The others are messages on the login
 | `/admin/login` answers 404 | The panel has no `authenticator()`, so it has no login page | Name the authenticator in the panel, as in step 3 |
 | "The service did not answer. Try again in a moment." | The panel could not reach the API, or the API took longer than `timeoutInSeconds()` | Check that `TRAMA_API_URL` is the address of your API and that it answers from where the application runs |
 | "Something went wrong on the service. Try again in a moment." | The API answered a failure with no `detail` and no `title`, or answered a success that is not a session: `token`, `expires_at` or `user` is missing. An answer that redirects to another address is not followed and ends here too | Compare the answer of your API with the session in [Before you start](#before-you-start), and check `path()` |
-| "Enter your email and your password." | One of the two fields arrived empty. The API was not called | In a login page of your own, check that the fields are named `email` and `password` |
-| "Too many attempts. Try again in 42 seconds." | Five attempts for that email, or twenty from that IP address, within a minute | Wait the seconds the message says |
-| Any other message in the same place | It is the `detail` your API answered, or its `title` when there is no `detail`, shown as it is | Read it as an answer of your API |
+| "Enter your email and your password." | One of the two fields arrived empty. The API was not called | In a login page of your own, check that the fields are named `email` and `password`. When the page asks for other fields, name them in `requiredFields()` |
+| "Fill in every field." | A field named in `requiredFields()` arrived empty. The API was not called | Check that the fields of your login page have the names `requiredFields()` returns |
+| "This sign in could not be confirmed. Try again." | In a login made somewhere else, the person came back without the state that went out with them: the return was opened a second time, or in another browser, or the session of the visitor ended while they were away | Start again from the login page. When it happens every time, check that `redirectTo()` sends the state on and that the other service gives it back in `state` |
+| "Too many attempts. Try again in 42 seconds." | Five attempts for that email, or twenty from that IP address, within a minute. In a login made somewhere else, twenty returns from that IP address | Wait the seconds the message says |
+| Any other message in the same place | It is the `detail` your API answered, or its `title` when there is no `detail`, shown as it is. In a login made somewhere else, it is the message of the `ApiException` that `loginFromCallback()` threw | Read it as an answer of your API |
 
 ## Next
 
 - <PageLink href="/tasks/theme/">Give a panel its look</PageLink>: the login page is drawn with the colours, the typefaces and the logo of the theme of the panel.
-- <PageLink href="/reference/screen/auth/authenticator/">Authenticator</PageLink> in the Reference: every method, with its signature.
+- <PageLink href="/reference/screen/auth/form-authenticator/">FormAuthenticator</PageLink> in the Reference: every method, with its signature.

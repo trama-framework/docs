@@ -186,8 +186,9 @@ A term that Brazilian developers use in English stays in English. These are the 
 | header (of a request) | cabeçalho |
 | attempt | tentativa |
 | environment variable | variável de ambiente |
+| return (of a person who signed in somewhere else) | volta |
 
-Kept in English: framework, build, middleware, front-end, service provider, panel provider, namespace, migration, model, debug, link, card, cache, favicon, API, login, token, cookie, driver, guard, view, hook, container, single sign-on.
+Kept in English: framework, build, middleware, front-end, service provider, panel provider, namespace, migration, model, debug, link, card, cache, favicon, API, login, token, cookie, driver, guard, view, hook, container, single sign-on, state (the text that goes out with a login made somewhere else and comes back).
 
 The titles of the parts of a task page:
 
