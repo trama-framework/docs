@@ -24,11 +24,11 @@ As quatro chamadas têm o mesmo endereço base, aquele que o seu autenticador de
 | Chamada | O que é enviado | Resposta |
 |---|---|---|
 | `POST /auth/login` | Um corpo JSON com `email` e `password` | A sessão |
-| `GET /auth/me` | O cabeçalho `token` | A sessão |
-| `POST /auth/refresh` | O cabeçalho `token` | A sessão, com um token novo |
-| `POST /auth/logout` | O cabeçalho `token` | Nada é lido dela |
+| `GET /auth/me` | O token, no cabeçalho `Authorization` | A sessão |
+| `POST /auth/refresh` | O token, no cabeçalho `Authorization` | A sessão, com um token novo |
+| `POST /auth/logout` | O token, no cabeçalho `Authorization` | Nada é lido dela |
 
-Depois do login, o token viaja em um cabeçalho chamado `token`. Ele não é enviado como `Authorization: Bearer`.
+Depois do login, o token viaja no cabeçalho `Authorization`, escrito como `Authorization: Bearer <token>`.
 
 A sessão é um objeto JSON:
 
@@ -39,7 +39,7 @@ A sessão é um objeto JSON:
 | `user` | Um objeto com `id`, `name` e `email`. Um `id` numérico é aceito e lido como texto |
 | `scopes` | Uma lista de textos, como `customers.read`. Pode ficar de fora |
 
-Quando uma chamada falha, a API responde com um status que não é de sucesso e um objeto JSON com `error`, uma mensagem pronta para ser mostrada. A página de login mostra essa mensagem para a pessoa como ela veio.
+Quando uma chamada falha, a API responde com um status que não é de sucesso e um problema da [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457): um objeto JSON, enviado como `application/problem+json`. O `detail` dele é uma mensagem pronta para ser mostrada, e a página de login mostra essa mensagem para a pessoa como ela veio. Quando o problema não tem `detail`, a página mostra o `title`.
 
 Se você ainda não tem uma API assim, a [API de demonstração](https://github.com/trama-framework/demo-api) responde a essas quatro chamadas e roda em um único container. É nela que a aplicação de demonstração entra.
 
@@ -211,6 +211,41 @@ Esse é o jeito de encaixar uma API com outro formato: não há hooks, você sob
 | `refresh(Session $session): Session` | `POST` em `path()` mais `/refresh` | Troca o token por um novo |
 | `logout(Session $session): void` | `POST` em `path()` mais `/logout` | Encerra a sessão |
 | `sessionFrom(array $body): Session` | Lê `token`, `expires_at`, `user` e `scopes` | Transforma uma resposta da API em um `Session` |
+| `headers(string $token): array` | `['Authorization' => "Bearer {$token}"]` | Os cabeçalhos que levam o token em `current()`, `refresh()` e `logout()` |
+| `readError(array $body): ?string` | `detail`, depois `title` | A mensagem de um erro que a API respondeu, ou `null` quando ela não escreveu nenhuma |
+
+Os dois últimos são para uma API que não segue os formatos de [Antes de começar](#antes-de-começar). Este autenticador é para uma API da Acme que recebe o token em um cabeçalho chamado `X-Token` e responde um erro como um objeto JSON com `message`:
+
+```php title="app/Auth/AcmeAuthenticator.php (trecho)"
+<?php
+
+declare(strict_types=1);
+
+namespace App\Auth;
+
+use SensitiveParameter;
+use Trama\Screen\Auth\Authenticator;
+
+final class AcmeAuthenticator extends Authenticator
+{
+    protected function path(): string
+    {
+        return '/auth';
+    }
+
+    protected function headers(#[SensitiveParameter] string $token): array
+    {
+        return ['X-Token' => $token];
+    }
+
+    protected function readError(array $body): ?string
+    {
+        return is_string($body['message'] ?? null) ? $body['message'] : null;
+    }
+}
+```
+
+Quando `readError()` devolve `null`, a página de login mostra a mensagem do Trama, "Something went wrong on the service. Try again in a moment." ("Algo deu errado no serviço. Tente de novo em instantes.").
 
 ## O que um login ainda não faz
 
@@ -229,10 +264,10 @@ Os quatro primeiros param a página com um erro. Os outros são mensagens na pá
 | `A panel with a login needs the session of Laravel. Hand its routes to the router in routes/web.php, or inside a group with the "web" middleware.` | As rotas do painel foram adicionadas fora do grupo de middleware `web`, por exemplo em `routes/api.php` | Mova a linha para `routes/web.php`, ou envolva a linha: `Route::middleware('web')->group(AdminPanel::routes())` |
 | `/admin/login` responde 404 | O painel não tem `authenticator()`, então não tem página de login | Indique o autenticador no painel, como no passo 3 |
 | "The service did not answer. Try again in a moment."<br />"O serviço não respondeu. Tente de novo em instantes." | O painel não conseguiu chegar à API, ou a API demorou mais do que `timeoutInSeconds()` | Confira se `TRAMA_API_URL` é o endereço da sua API e se ela responde de onde a aplicação roda |
-| "Something went wrong on the service. Try again in a moment."<br />"Algo deu errado no serviço. Tente de novo em instantes." | A API respondeu uma falha sem a mensagem `error`, ou respondeu um sucesso que não é uma sessão: falta `token`, `expires_at` ou `user`. Uma resposta que redireciona para outro endereço não é seguida e também termina aqui | Compare a resposta da sua API com a sessão em [Antes de começar](#antes-de-começar), e confira o `path()` |
+| "Something went wrong on the service. Try again in a moment."<br />"Algo deu errado no serviço. Tente de novo em instantes." | A API respondeu uma falha sem `detail` e sem `title`, ou respondeu um sucesso que não é uma sessão: falta `token`, `expires_at` ou `user`. Uma resposta que redireciona para outro endereço não é seguida e também termina aqui | Compare a resposta da sua API com a sessão em [Antes de começar](#antes-de-começar), e confira o `path()` |
 | "Enter your email and your password."<br />"Informe seu email e sua senha." | Um dos dois campos chegou vazio. A API não foi chamada | Em uma página de login sua, confira se os campos se chamam `email` e `password` |
 | "Too many attempts. Try again in 42 seconds."<br />"Muitas tentativas. Tente de novo em 42 segundos." | Cinco tentativas para aquele email, ou vinte a partir daquele endereço IP, dentro de um minuto | Espere os segundos que a mensagem diz |
-| Qualquer outra mensagem no mesmo lugar | É o `error` que a sua API respondeu, mostrado como veio | Leia como uma resposta da sua API |
+| Qualquer outra mensagem no mesmo lugar | É o `detail` que a sua API respondeu, ou o `title` quando não há `detail`, mostrado como veio | Leia como uma resposta da sua API |
 
 ## Próximos passos
 

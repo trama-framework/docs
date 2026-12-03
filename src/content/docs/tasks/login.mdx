@@ -24,11 +24,11 @@ The four calls share one base address, the one your authenticator returns in `pa
 | Call | Sent | Answer |
 |---|---|---|
 | `POST /auth/login` | A JSON body with `email` and `password` | The session |
-| `GET /auth/me` | The `token` header | The session |
-| `POST /auth/refresh` | The `token` header | The session, with a new token |
-| `POST /auth/logout` | The `token` header | Nothing is read from it |
+| `GET /auth/me` | The token, in the `Authorization` header | The session |
+| `POST /auth/refresh` | The token, in the `Authorization` header | The session, with a new token |
+| `POST /auth/logout` | The token, in the `Authorization` header | Nothing is read from it |
 
-After the login, the token travels in a header called `token`. It is not sent as `Authorization: Bearer`.
+After the login, the token travels in the `Authorization` header, written as `Authorization: Bearer <token>`.
 
 The session is a JSON object:
 
@@ -39,7 +39,7 @@ The session is a JSON object:
 | `user` | An object with `id`, `name` and `email`. A numeric `id` is accepted and read as text |
 | `scopes` | A list of texts, such as `customers.read`. It can be left out |
 
-When a call fails, the API answers with a status that is not a success and a JSON object with `error`, a message ready to be shown. The login page shows that message to the person as it is.
+When a call fails, the API answers with a status that is not a success and a problem of [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457): a JSON object, sent as `application/problem+json`. Its `detail` is a message ready to be shown, and the login page shows it to the person as it is. When the problem has no `detail`, the page shows its `title`.
 
 If you have no such API yet, the [demo API](https://github.com/trama-framework/demo-api) answers these four calls and runs in one container. It is the one the demo application signs in against.
 
@@ -211,6 +211,41 @@ That is the way to fit an API with another shape: there are no hooks, you overri
 | `refresh(Session $session): Session` | `POST` on `path()` plus `/refresh` | Exchanges the token for a new one |
 | `logout(Session $session): void` | `POST` on `path()` plus `/logout` | Ends the session |
 | `sessionFrom(array $body): Session` | Reads `token`, `expires_at`, `user` and `scopes` | Turns an answer of the API into a `Session` |
+| `headers(string $token): array` | `['Authorization' => "Bearer {$token}"]` | The headers that carry the token on `current()`, `refresh()` and `logout()` |
+| `readError(array $body): ?string` | `detail`, then `title` | The message of an error the API answered, or `null` when it wrote none |
+
+The last two are for an API that does not follow the formats in [Before you start](#before-you-start). This authenticator is for an API of Acme that takes the token in a header called `X-Token` and answers an error as a JSON object with `message`:
+
+```php title="app/Auth/AcmeAuthenticator.php (fragment)"
+<?php
+
+declare(strict_types=1);
+
+namespace App\Auth;
+
+use SensitiveParameter;
+use Trama\Screen\Auth\Authenticator;
+
+final class AcmeAuthenticator extends Authenticator
+{
+    protected function path(): string
+    {
+        return '/auth';
+    }
+
+    protected function headers(#[SensitiveParameter] string $token): array
+    {
+        return ['X-Token' => $token];
+    }
+
+    protected function readError(array $body): ?string
+    {
+        return is_string($body['message'] ?? null) ? $body['message'] : null;
+    }
+}
+```
+
+When `readError()` returns `null`, the login page shows the message of Trama, "Something went wrong on the service. Try again in a moment."
 
 ## What a login cannot do yet
 
@@ -229,10 +264,10 @@ The first four stop the page with an error. The others are messages on the login
 | `A panel with a login needs the session of Laravel. Hand its routes to the router in routes/web.php, or inside a group with the "web" middleware.` | The routes of the panel were added outside the `web` middleware group, for example in `routes/api.php` | Move the line to `routes/web.php`, or wrap it: `Route::middleware('web')->group(AdminPanel::routes())` |
 | `/admin/login` answers 404 | The panel has no `authenticator()`, so it has no login page | Name the authenticator in the panel, as in step 3 |
 | "The service did not answer. Try again in a moment." | The panel could not reach the API, or the API took longer than `timeoutInSeconds()` | Check that `TRAMA_API_URL` is the address of your API and that it answers from where the application runs |
-| "Something went wrong on the service. Try again in a moment." | The API answered a failure without an `error` message, or answered a success that is not a session: `token`, `expires_at` or `user` is missing. An answer that redirects to another address is not followed and ends here too | Compare the answer of your API with the session in [Before you start](#before-you-start), and check `path()` |
+| "Something went wrong on the service. Try again in a moment." | The API answered a failure with no `detail` and no `title`, or answered a success that is not a session: `token`, `expires_at` or `user` is missing. An answer that redirects to another address is not followed and ends here too | Compare the answer of your API with the session in [Before you start](#before-you-start), and check `path()` |
 | "Enter your email and your password." | One of the two fields arrived empty. The API was not called | In a login page of your own, check that the fields are named `email` and `password` |
 | "Too many attempts. Try again in 42 seconds." | Five attempts for that email, or twenty from that IP address, within a minute | Wait the seconds the message says |
-| Any other message in the same place | It is the `error` your API answered, shown as it is | Read it as an answer of your API |
+| Any other message in the same place | It is the `detail` your API answered, or its `title` when there is no `detail`, shown as it is | Read it as an answer of your API |
 
 ## Next
 
