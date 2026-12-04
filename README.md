@@ -187,8 +187,27 @@ A term that Brazilian developers use in English stays in English. These are the 
 | attempt | tentativa |
 | environment variable | variável de ambiente |
 | return (of a person who signed in somewhere else) | volta |
+| the demo | a demonstração |
+| demo API | API de demonstração |
+| scope | escopo |
+| gallery | galeria |
+| welcome page | página de boas-vindas |
+| entry (of a menu) | entrada |
+| customer, order, group | cliente, pedido, grupo |
+| starting data | dados iniciais |
+| start, stop (the demo) | subir, parar |
+| block | bloco |
+| table, column, row | tabela, coluna, linha |
+| list page | página de lista |
+| icon | ícone |
+| group (of a menu), label (of a group) | grupo, rótulo |
+| guard (a page) | proteger |
+| require (a session) | exigir |
+| refuse | recusar |
+| update (of a block) | atualização |
+| marker (of a route) | marcador |
 
-Kept in English: framework, build, middleware, front-end, service provider, panel provider, namespace, migration, model, debug, link, card, cache, favicon, API, login, token, cookie, driver, guard, view, hook, container, single sign-on, state (the text that goes out with a login made somewhere else and comes back).
+Kept in English: resource, source (the class that reads records), label (of a `Ref`), enum, framework, build, middleware, front-end, service provider, panel provider, namespace, migration, model, debug, link, card, cache, favicon, API, login, token, cookie, driver, guard, view, hook, container, single sign-on, state (the text that goes out with a login made somewhere else and comes back).
 
 The titles of the parts of a task page:
 

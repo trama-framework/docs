@@ -1,6 +1,6 @@
 ---
 title: Instale o Trama
-description: Adicione o Trama a uma aplicação Laravel e tenha um painel vazio em /admin, pronto para receber a primeira página.
+description: Adicione o Trama a uma aplicação Laravel e tenha um painel que responde no endereço dele com a página de boas-vindas do Trama, pronto para receber a primeira página.
 sidebar:
   order: 1
 ---
@@ -8,9 +8,11 @@ sidebar:
 import Example from '../../../../components/Example.astro';
 import PageLink from '../../../../components/PageLink.astro';
 
-Ao final você tem um painel em `/admin`, com a aparência do Trama. Ele ainda não tem páginas, então recebe você com uma página de boas-vindas que diz para onde ir.
+Ao final você tem um painel que responde no endereço dele, com a aparência do Trama. Ele tem uma página, a página de boas-vindas do Trama, que diz para onde ir.
 
-![A página de boas-vindas de um painel sem páginas, no modo escuro: o logo do Trama, a frase "The loom is set. Weave your first page, and this screen steps aside.", links para a documentação, a galeria de componentes e o GitHub, e a classe do painel com o endereço dele, a classe do tema e a versão do Trama](../../../../assets/installation-empty-panel.png)
+Esta é a página de boas-vindas do painel em `/acme` da aplicação de demonstração, que tem uma aparência própria. O seu tem a aparência do Trama até você definir outra:
+
+![A página de boas-vindas do painel Acme no modo claro: o logo da Acme no topo, um menu à esquerda com uma entrada, Gallery, a frase "The loom is set." e abaixo dela "This panel is running. Weave your first page, and this screen steps aside.", um botão índigo "Documentation" e um botão branco "Component gallery"](../../../../assets/demo-acme-welcome.png)
 
 ## Antes de começar
 
@@ -40,29 +42,32 @@ Mais nada. O pacote já traz os estilos, os scripts e as fontes prontos, em `ven
 
 ### 2. Escreva o painel
 
-Um painel é uma classe. A única coisa que ele precisa dizer é o seu endereço. Este é o painel da aplicação de demonstração:
+Um painel é uma classe que estende `Panel`. Ele diz duas coisas: o endereço dele, em `path()`, e qual página abre em qual endereço, em `pages()`. Este é um painel da aplicação de demonstração, o que fica em `/acme`:
 
-<Example file="demo/app/Panels/AdminPanel.php" />
+<Example file="demo/app/Panels/AcmePanel.php" />
 
-`name()` e `theme()` são opcionais. Sem eles o painel se chama `Trama` e usa o `TramaTheme`, a aparência padrão. Deixe `theme()` de fora por enquanto se você ainda não tem um tema seu.
+`$route->page('/', WelcomePage::class)` coloca `WelcomePage`, uma página que vem com o Trama, no endereço do próprio painel. Escreva essa linha em um painel novo: **um painel só responde nos endereços que ele declara**, incluindo o dele mesmo. Sem uma página em `/`, o endereço do painel responde 404.
 
-`authenticator()` também é opcional, e fecha o painel atrás de um login. Deixe esse método de fora por enquanto: <PageLink href="/tasks/login/">Adicione um login ao painel</PageLink> trata dele, e sem ele o painel fica aberto.
+`name()` e `theme()` são opcionais. Sem eles o painel se chama `Trama` e usa o `TramaTheme`, a aparência padrão. `AcmeTheme` é um tema da aplicação de demonstração, então deixe `theme()` de fora até você ter um tema seu.
+
+Para um painel em `/admin`, devolva `/admin` em `path()`.
 
 ### 3. Adicione as rotas do painel
 
-Em `routes/web.php`, entregue as rotas do painel ao roteador. Este é o arquivo da aplicação de demonstração:
+Em `routes/web.php`, entregue as rotas do painel ao roteador, uma linha para cada painel. Este é o arquivo da aplicação de demonstração, que tem dois painéis e manda o `/` dela para um deles:
 
 <Example file="demo/routes/web.php" />
 
-Abra `/admin`.
+Abra o endereço do seu painel.
 
-O painel não tem páginas, então mostra uma página de boas-vindas: a frase "The loom is set. Weave your first page, and this screen steps aside.", três links (Documentation, Component gallery e GitHub) e três fatos (a classe do painel e o endereço dele, a classe do tema e a versão do Trama). Ela é escrita no idioma da sua aplicação, inglês ou português do Brasil. Em `pt_BR`, a frase é "O tear está pronto. Trame a primeira página, e esta tela sai de cena." e os links são Documentação, Galeria de componentes e GitHub.
+Ele mostra a página de boas-vindas: as frases "The loom is set." e "This panel is running. Weave your first page, and this screen steps aside.", um link para esta documentação, e o que fazer com o endereço em que você está: colocar ali uma página sua, no lugar de `WelcomePage`. Ela é escrita no idioma da sua aplicação, inglês ou português do Brasil. Em `pt_BR`, as frases são "O tear está pronto." e "Este painel está no ar. Trame a primeira página, e esta tela sai de cena.".
 
-A página de boas-vindas não é um arquivo da sua aplicação, então não há nada para apagar: ela sai de cena quando o painel ganha a primeira página. Ela só aparece enquanto a sua aplicação roda com `APP_DEBUG=true`, como roda uma aplicação Laravel nova na sua máquina. Com o debug desligado, o mesmo endereço diz apenas "This panel has no pages yet" (em `pt_BR`, "Este painel ainda não tem páginas").
+Enquanto a sua aplicação roda com `APP_DEBUG=true`, como roda uma aplicação Laravel nova na sua máquina, o painel também tem a galeria, com cada componente do Trama em cada um dos estados. Ela é a entrada "Gallery" do menu e o botão "Component gallery" da página de boas-vindas (em `pt_BR`, "Galeria de componentes"), em `_trama/gallery` abaixo do endereço do painel.
 
 ## O que acabou de acontecer
 
 - **O painel é um cliente da sua API e nada mais.** Por isso não houve migration, model nem configuração de banco de dados nestes passos.
+- **Nada responde sem você ter declarado.** A página de boas-vindas está ali por causa de uma linha do seu painel, e é uma página como qualquer outra. Quando você tiver uma página sua para o endereço do painel, escreva a classe dela no lugar de `WelcomePage`. Um endereço para o qual nenhuma página foi declarada é um 404, com o debug ligado ou desligado.
 - **É o roteador da sua aplicação que adiciona o painel.** `AdminPanel::routes()` devolve rotas e não registra nada por conta própria. O painel recebe os middlewares que estão em volta dessa linha: em `routes/web.php`, o grupo `web`. Para colocar um painel atrás de algo seu, envolva a linha: `Route::middleware('vpn')->group(AdminPanel::routes())`.
 - **Você não publica nada.** O Trama serve os próprios estilos, scripts e fontes a partir de `/trama/assets/...`. O endereço de cada arquivo muda quando o conteúdo dele muda, então um navegador nunca fica com um arquivo antigo depois que você atualiza o Trama.
 
@@ -75,9 +80,11 @@ Não existe `filament:install`, nem panel provider, nem `filament:upgrade` no `c
 | Mensagem | Causa | O que fazer |
 |---|---|---|
 | `The panels [...] and [...] have the same address [/admin]. Every panel needs its own path().` | Dois painéis devolvem o mesmo `path()`, ou o mesmo painel foi adicionado duas vezes | Dê a cada painel um endereço próprio |
+| O endereço do painel responde 404 | Nenhuma página foi declarada em `/`. Um painel só responde onde `pages()`, ou um resource, registrou uma página | Adicione `$route->page('/', WelcomePage::class)` ao `pages()` do painel, como no passo 2 |
 | A página aparece sem estilos e o navegador mostra 404 para `/trama/assets/...` | Uma regra do seu servidor web responde `/trama/assets/` como arquivos estáticos antes de a requisição chegar ao PHP | Deixe esses endereços chegarem à aplicação |
 
 ## Próximos passos
 
+- <PageLink href="/tasks/demo/">Rode a demonstração</PageLink>: os dois painéis dos exemplos acima, rodando na sua máquina.
 - <PageLink href="/tasks/theme/">Defina a aparência do painel</PageLink>: as cores, as fontes e o logo do seu produto.
 - Para trabalhar no próprio Trama, e não em um painel, leia o [README do repositório do framework](https://github.com/trama-framework/framework#working-on-trama).

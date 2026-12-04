@@ -2,7 +2,7 @@
 title: Give a panel its look
 description: Write a theme, the one class that holds the colours, typefaces, logo, corners, shadows and dark mode of a panel, and name it in the panel.
 sidebar:
-  order: 2
+  order: 3
 ---
 
 import Example from '../../../components/Example.astro';
@@ -14,9 +14,9 @@ This is a screen of the demo application at `/acme`, a panel with a theme that c
 
 ![The text field in the gallery of a panel with the Acme logo, titles and labels in IBM Plex Sans, an indigo ring around the field in use, small corners and no shadows](../../../assets/theme-acme-look.png)
 
-And this is the same screen at `/admin`, a panel that keeps every default of Trama and only adds a logo:
+And this is the same screen at `/admin`, a panel that keeps the colours, the typefaces, the corners and the shadows of Trama, adds a logo and is always dark:
 
-![The same screen with the Trama logo, titles in JetBrains Mono, a lime ring around the field in use, rounder corners, soft shadows and a button to choose the theme](../../../assets/theme-default-look.png)
+![The same screen in dark mode, with the Trama logo, titles in JetBrains Mono, a lime ring around the field in use, rounder corners, and the initials of the person signed in at the end of the top bar](../../../assets/theme-default-look.png)
 
 ## Before you start
 
@@ -48,7 +48,7 @@ A panel without `theme()` uses `TramaTheme` itself.
 
 Open the address of the panel. There is nothing to build and nothing to publish: the next request already has the new look.
 
-A panel with no pages shows little of a theme. While your application runs with `APP_DEBUG=true`, every panel also has a gallery at `/_trama/gallery` under its address, such as `/acme/_trama/gallery`. The welcome page of a panel with no pages links to it, as "Component gallery".
+A panel with few pages shows little of a theme. While your application runs with `APP_DEBUG=true`, every panel also has a gallery at `/_trama/gallery` under its address, such as `/acme/_trama/gallery`. It is the entry "Gallery" of the menu, and `WelcomePage` links to it as "Component gallery".
 
 The gallery is a set of development screens, one for each component of Trama, with the theme of that panel. A screen shows one component in its states, and under each state the code that draws it, behind "Show code". Each has its own address, such as `/acme/_trama/gallery/text-field`. The address of the gallery opens the first one, and a sidebar lists the others in sections. The two pictures at the top of this page are the screen of the text field. The gallery does not exist when debug is off.
 
@@ -148,7 +148,7 @@ A theme belongs to a panel, not to the application. The demo application has two
 
 <Example file="demo/routes/web.php" />
 
-Nothing is shared between them: `/admin` is lime and follows the system, `/acme` is indigo and always light.
+Nothing is shared between them: `/admin` is lime and always dark, `/acme` is indigo and always light.
 
 Two panels that differ in one thing do not need two whole themes. The second theme extends the first and overrides that one method.
 

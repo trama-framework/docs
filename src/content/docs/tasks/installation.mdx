@@ -1,6 +1,6 @@
 ---
 title: Install Trama
-description: Add Trama to a Laravel application and get an empty panel at /admin, ready to receive its first page.
+description: Add Trama to a Laravel application and get a panel that answers at its address with the welcome page of Trama, ready to receive its first page.
 sidebar:
   order: 1
 ---
@@ -8,9 +8,11 @@ sidebar:
 import Example from '../../../components/Example.astro';
 import PageLink from '../../../components/PageLink.astro';
 
-At the end you have a panel at `/admin`, with the look of Trama. It has no pages yet, so it welcomes you and says where to go next.
+At the end you have a panel that answers at its address, with the look of Trama. It has one page, the welcome page of Trama, which says where to go next.
 
-![The welcome page of a panel with no pages, in dark mode: the Trama logo, the sentence "The loom is set. Weave your first page, and this screen steps aside.", links to the documentation, the component gallery and GitHub, and the class of the panel with its address, the class of the theme and the version of Trama](../../../assets/installation-empty-panel.png)
+This is the welcome page of the panel at `/acme` of the demo application, which has a look of its own. Yours has the look of Trama until you give it another:
+
+![The welcome page of the Acme panel in light mode: the Acme logo at the top, a menu on the left with one entry, Gallery, the sentence "The loom is set." and under it "This panel is running. Weave your first page, and this screen steps aside.", an indigo button "Documentation" and a white button "Component gallery"](../../../assets/demo-acme-welcome.png)
 
 ## Before you start
 
@@ -40,29 +42,32 @@ Nothing else. The package carries its styles, scripts and fonts already built, i
 
 ### 2. Write the panel
 
-A panel is a class. The only thing it must say is its address. This is the panel of the demo application:
+A panel is a class that extends `Panel`. It says two things: its address, in `path()`, and which page opens at which address, in `pages()`. This is a panel of the demo application, the one at `/acme`:
 
-<Example file="demo/app/Panels/AdminPanel.php" />
+<Example file="demo/app/Panels/AcmePanel.php" />
 
-`name()` and `theme()` are optional. Without them the panel is called `Trama` and uses `TramaTheme`, the default look. Leave `theme()` out for now if you have no theme of your own.
+`$route->page('/', WelcomePage::class)` puts `WelcomePage`, a page that comes with Trama, at the address of the panel itself. Write that line in a new panel: **a panel answers only at the addresses it declares**, its own address included. Without a page at `/`, the address of the panel answers 404.
 
-`authenticator()` is optional too, and it closes the panel behind a login. Leave it out for now: <PageLink href="/tasks/login/">Add a login to a panel</PageLink> covers it, and without it the panel is open.
+`name()` and `theme()` are optional. Without them the panel is called `Trama` and uses `TramaTheme`, the default look. `AcmeTheme` is a theme of the demo application, so leave `theme()` out until you have a theme of your own.
+
+For a panel at `/admin`, return `/admin` in `path()`.
 
 ### 3. Add the routes of the panel
 
-In `routes/web.php`, hand the routes of the panel to the router. This is the file of the demo application:
+In `routes/web.php`, hand the routes of the panel to the router, one line for each panel. This is the file of the demo application, which has two panels and sends its own `/` to one of them:
 
 <Example file="demo/routes/web.php" />
 
-Open `/admin`.
+Open the address of your panel.
 
-The panel has no pages, so it shows a welcome page: the sentence "The loom is set. Weave your first page, and this screen steps aside.", three links (Documentation, Component gallery and GitHub) and three facts (the class of the panel and its address, the class of the theme, and the version of Trama). It is written in the language of your application, English or Brazilian Portuguese.
+It shows the welcome page: the sentences "The loom is set." and "This panel is running. Weave your first page, and this screen steps aside.", a link to this documentation, and what to do with the address you are on: put a page of your own there, in the place of `WelcomePage`. It is written in the language of your application, English or Brazilian Portuguese.
 
-The welcome page is not a file of your application, so there is nothing to delete: it steps aside when the panel gets its first page. It is shown only while your application runs with `APP_DEBUG=true`, as a new Laravel application does on your machine. With debug off, the same address says only "This panel has no pages yet".
+While your application runs with `APP_DEBUG=true`, as a new Laravel application does on your machine, the panel also has the gallery, with every component of Trama in each of its states. It is the entry "Gallery" of the menu and the button "Component gallery" of the welcome page, at `_trama/gallery` under the address of the panel.
 
 ## What just happened
 
 - **The panel is a client of your API and nothing else.** That is why there was no migration, no model and no database configuration in these steps.
+- **Nothing answers that you did not declare.** The welcome page is there because of one line of your panel, and it is a page like any other. When you have a page of your own for the address of the panel, write its class in the place of `WelcomePage`. An address no page was declared for is a 404, with debug on or off.
 - **The router of your application adds the panel.** `AdminPanel::routes()` returns routes and registers nothing by itself. The panel gets the middleware around that line: in `routes/web.php`, the `web` group. To put a panel behind something of your own, wrap the line: `Route::middleware('vpn')->group(AdminPanel::routes())`.
 - **You publish nothing.** Trama serves its own styles, scripts and fonts from `/trama/assets/...`. The address of each file changes when its content changes, so a browser never keeps an old file after you update Trama.
 
@@ -75,9 +80,11 @@ There is no `filament:install`, no panel provider and no `filament:upgrade` in `
 | Message | Cause | What to do |
 |---|---|---|
 | `The panels [...] and [...] have the same address [/admin]. Every panel needs its own path().` | Two panels return the same `path()`, or the same panel was added twice | Give each panel its own address |
+| The address of the panel answers 404 | No page was declared at `/`. A panel answers only where `pages()`, or a resource, registered a page | Add `$route->page('/', WelcomePage::class)` to `pages()` of the panel, as in step 2 |
 | The page has no styles and the browser shows 404 for `/trama/assets/...` | A rule of your web server answers `/trama/assets/` as static files before the request reaches PHP | Let those addresses reach the application |
 
 ## Next
 
+- <PageLink href="/tasks/demo/">Run the demo</PageLink>: the two panels of the examples above, running on your machine.
 - <PageLink href="/tasks/theme/">Give a panel its look</PageLink>: the colours, typefaces and logo of your product.
 - To work on Trama itself, and not on a panel, read the [README of the framework repository](https://github.com/trama-framework/framework#working-on-trama).

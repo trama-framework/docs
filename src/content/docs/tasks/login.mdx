@@ -1,14 +1,14 @@
 ---
 title: Add a login to a panel
-description: Write an authenticator, the one class that talks to the authentication calls of your API, name it in the panel, and every page of the panel asks people to sign in.
+description: Write an authenticator, the one class that talks to the authentication calls of your API, name it in the panel, require a session in the middleware of the panel, and every page of the panel asks people to sign in.
 sidebar:
-  order: 3
+  order: 4
 ---
 
 import Example from '../../../components/Example.astro';
 import PageLink from '../../../components/PageLink.astro';
 
-At the end your panel is closed: whoever opens it without a session is sent to a login page, signs in with the email and the password your API knows, and is brought back to the address they asked for.
+At the end your panel is behind a login: whoever opens it without a session is sent to a login page, signs in with the email and the password your API knows, and is brought back to the address they asked for.
 
 This page builds a login with an email and a password, on a form of the panel. Two other logins are covered further down: [a form with other fields](#a-form-with-other-fields), such as one token, and [a login made somewhere else](#a-login-made-somewhere-else), such as OAuth or single sign-on.
 
@@ -65,13 +65,15 @@ An authenticator is what signs people into a panel. For a login on a form of the
 
 With `/auth`, the login is sent to `TRAMA_API_URL` followed by `/auth/login`. The class can live anywhere in your application. The demo application keeps it in `app/Auth`.
 
-### 3. Name the authenticator in the panel
+### 3. Name the authenticator in the panel, and require a session
 
-The panel says which authenticator it uses, with `authenticator()`. It returns the name of the class:
+The panel says two things, each in a method of its own. `authenticator()` returns the name of the class that signs people in. `middleware()` returns `RequireSession`, the middleware that lets in only who is signed in:
 
 <Example file="demo/app/Panels/AdminPanel.php" />
 
-**A panel that names an authenticator is closed.** Every page of it asks for a session, and the panel gets a login page at `login` under its address, here `/admin/login`.
+**`authenticator()` says how a person signs in.** With it the panel gets a login page at `login` under its address, here `/admin/login`. It closes nothing by itself.
+
+**`RequireSession` in `middleware()` is what closes the panel.** The middleware of a panel is applied to every page of it, and to the gallery, so every one of them asks for a session. Without that line the panel has a login page and every page of it is still open. To leave some pages open, or to add a guard of your own, read <PageLink href="/tasks/middleware/">Guard pages with middleware</PageLink>.
 
 ### 4. Keep the session on the server
 
@@ -94,9 +96,9 @@ These are the values of the demo application, which has no database.
 
 ### 5. Sign in
 
-Open the address of the panel. You are sent to the login page. Type an email and a password your API knows, and you are inside the panel.
+Open the address of the panel. You are sent to the login page, at `/admin/login?redirectTo=%2Fadmin`. Type an email and a password your API knows, and you are inside the panel, on the address you had asked for.
 
-For the demo API, the people who can sign in are listed in [its README](https://github.com/trama-framework/demo-api#who-can-sign-in).
+For the demo API, the people who can sign in are in <PageLink href="/tasks/demo/">Run the demo</PageLink>.
 
 The top bar now has a button with the initials of the person. It opens a menu with their name, their email and "Sign out". Signing out tells the API to end the session, forgets it in the panel and shows the login page again.
 
@@ -106,9 +108,9 @@ The top bar now has a button with the initials of the person. It opens a menu wi
 - **The session is kept on the server.** It lives inside the session Laravel keeps for the visitor, with the token encrypted with the key of your application. The browser only holds the session cookie of Laravel, never the token.
 - **Each panel has its own session.** Two panels of one application are signed in to and signed out of one at a time.
 - **The token is exchanged before it ends.** On a request to the panel, when the token has fewer than 300 seconds left, the panel calls `refresh()` and keeps the new token. The person notices nothing. A token past its end, or one the API no longer accepts, sends the person to the login page.
-- **The person is brought back.** Whoever asks for an address of the panel without a session signs in and lands on that address, with its query string. This holds for addresses that were read with `GET`.
+- **The person is brought back.** Whoever asks for an address that requires a session, without one, is sent to the login page with that address in the query, as `redirectTo`, and lands on it after signing in, with its query string. Nothing about it is kept in the session. This holds for addresses that were read with `GET`. See [Where a login leads](#where-a-login-leads).
 - **Repeated attempts are paused.** The login page accepts five attempts for one email from one IP address within a minute, and twenty attempts from one IP address whatever the email. After that, the next attempts are refused without calling the API until that minute is over. Every attempt counts, the right password included, and signing in clears the count of that email.
-- **Without `authenticator()` a panel stays open.** The default is no login at all: the panel has no login page, and its `login` address answers 404.
+- **Without `authenticator()` a panel has no login.** That is the default: the panel has no login page, its `login` address answers 404, and `RequireSession` is refused in it with an error, because it would have nowhere to send people.
 
 To change the 300 seconds for every authenticator, set `TRAMA_REFRESH_WHEN_SECONDS_LEFT` in the environment. To change it for one, override `refreshWhenSecondsLeft()`.
 
@@ -127,7 +129,7 @@ The view receives one variable, `$data`, a `LoginViewData`:
 
 | Property | Content |
 |---|---|
-| `action` | The address the form is sent to, by `POST`. For [a login made somewhere else](#a-login-made-somewhere-else), the address that takes the person there, read with `GET` |
+| `action` | The address the form is sent to, by `POST`. For [a login made somewhere else](#a-login-made-somewhere-else), the address that takes the person there: write it in a link. Use it whole, as it comes: its query carries the address the person was going to |
 | `email` | What the person typed, after an attempt that failed. Empty otherwise |
 | `error` | Why the last attempt failed, in the words of the API, or `null` |
 | `shell` | The name, the logo and the theme of the panel |
@@ -390,13 +392,30 @@ The `expiresAt` of a `Session` is when the token stops working. The authenticato
 
 When there is an end, the panel calls `refresh()` as the end gets close. The `refresh()` of a `RedirectAuthenticator` returns `null`, which says there is no exchange: the token is used until its end, and then the person signs in again. Override `refresh()` to return a `Session` with a new token when the other service can exchange one.
 
+## Where a login leads
+
+After signing in, a person goes to one of two addresses.
+
+| The login page was opened | The person goes to |
+|---|---|
+| With `redirectTo` in the query, because the person asked for an address that requires a session | That address |
+| Without it, because the person opened the login page itself | What `afterLoginPath()` of the authenticator returns |
+
+`redirectTo` comes from the browser, so it is followed only when it is an address of the same panel: a path, with no scheme and no host, under the path of the panel. Anything else is ignored, and the person goes where `afterLoginPath()` says.
+
+`afterLoginPath(Session $session): string` is a method of every authenticator. It returns an address under the one of the panel, such as `/customers`, and it may carry a query. It receives the session of whoever signed in, so it can send different people to different pages. The default is `/`, the address of the panel itself. Override it to send people somewhere else.
+
+The address has to be one the panel declared. A panel that has no page at `/`, and whose authenticator keeps the default, sends people to a 404 after the login.
+
+Whoever is already signed in and opens the login page is sent on the same way, without being asked again.
+
 ## What a login cannot do yet
 
 - **No other pages.** A panel has a login page and a way out. It has no pages to register, to ask for a new password or to edit a profile.
 
 ## When it goes wrong
 
-The first four stop the page with an error. The others are messages on the login page, written in the language of your application, English or Brazilian Portuguese.
+The first five stop the page with an error. The others are messages on the login page, written in the language of your application, English or Brazilian Portuguese.
 
 | What you see | Cause | What to do |
 |---|---|---|
@@ -404,6 +423,9 @@ The first four stop the page with an error. The others are messages on the login
 | `A panel with a login cannot use the "cookie" session driver, which keeps the session in the browser. Set SESSION_DRIVER to "file", "redis" or another driver that keeps it on the server.` | `SESSION_DRIVER` is `cookie`. The message appears when a person signs in | Set `SESSION_DRIVER` to a driver that keeps the session on the server |
 | `A panel with a login cannot use the "array" cache store, which is not shared between requests. Set CACHE_STORE to "file", "redis" or another store that is.` | `CACHE_STORE` is `array` or `null`. The message names the store and appears when a person signs in | Set `CACHE_STORE` to a store that is shared between requests |
 | `A panel with a login needs the session of Laravel. Hand its routes to the router in routes/web.php, or inside a group with the "web" middleware.` | The routes of the panel were added outside the `web` middleware group, for example in `routes/api.php` | Move the line to `routes/web.php`, or wrap it: `Route::middleware('web')->group(AdminPanel::routes())` |
+| `The panel [...] asks for a session with RequireSession in middleware(), and has no login. Name the class that signs people in, in authenticator(), or take RequireSession away to leave the panel open.` | `RequireSession` is in the middleware of a panel that has no `authenticator()`. On one route the message names the route. It appears when the routes of the panel are registered | Name the authenticator in the panel, as in step 3 |
+| The panel answers 404 right after signing in | `afterLoginPath()` returns an address no page was declared for. With the default, the panel has no page at `/` | Declare a page at that address, or return in `afterLoginPath()` the address of a page the panel has |
+| The login works and the pages of the panel open without it | The panel names an authenticator and nothing requires a session | Add `RequireSession` to `middleware()` of the panel, as in step 3 |
 | `/admin/login` answers 404 | The panel has no `authenticator()`, so it has no login page | Name the authenticator in the panel, as in step 3 |
 | "The service did not answer. Try again in a moment." | The panel could not reach the API, or the API took longer than `timeoutInSeconds()` | Check that `TRAMA_API_URL` is the address of your API and that it answers from where the application runs |
 | "Something went wrong on the service. Try again in a moment." | The API answered a failure with no `detail` and no `title`, or answered a success that is not a session: `token`, `expires_at` or `user` is missing. An answer that redirects to another address is not followed and ends here too | Compare the answer of your API with the session in [Before you start](#before-you-start), and check `path()` |
@@ -415,5 +437,5 @@ The first four stop the page with an error. The others are messages on the login
 
 ## Next
 
-- <PageLink href="/tasks/theme/">Give a panel its look</PageLink>: the login page is drawn with the colours, the typefaces and the logo of the theme of the panel.
+- <PageLink href="/tasks/list-page/">Build a list page</PageLink>: the first page of the panel that reads your API with the session of whoever signed in.
 - <PageLink href="/reference/screen/auth/form-authenticator/">FormAuthenticator</PageLink> in the Reference: every method, with its signature.

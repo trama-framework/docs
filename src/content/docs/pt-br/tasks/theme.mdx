@@ -2,7 +2,7 @@
 title: Defina a aparência do painel
 description: Escreva um tema, a classe única que guarda as cores, as fontes, o logo, os cantos, as sombras e o modo escuro de um painel, e indique esse tema no painel.
 sidebar:
-  order: 2
+  order: 3
 ---
 
 import Example from '../../../../components/Example.astro';
@@ -14,9 +14,9 @@ Esta é uma tela da aplicação de demonstração em `/acme`, um painel com um t
 
 ![O campo de texto na galeria de um painel com o logo da Acme, títulos e rótulos em IBM Plex Sans, um anel índigo em volta do campo em uso, cantos pequenos e nenhuma sombra](../../../../assets/theme-acme-look.png)
 
-E esta é a mesma tela em `/admin`, um painel que mantém todos os padrões do Trama e só adiciona um logo:
+E esta é a mesma tela em `/admin`, um painel que mantém as cores, as fontes, os cantos e as sombras do Trama, adiciona um logo e é sempre escuro:
 
-![A mesma tela com o logo do Trama, títulos em JetBrains Mono, um anel verde-limão em volta do campo em uso, cantos mais arredondados, sombras suaves e um botão para escolher o tema](../../../../assets/theme-default-look.png)
+![A mesma tela no modo escuro, com o logo do Trama, títulos em JetBrains Mono, um anel verde-limão em volta do campo em uso, cantos mais arredondados, e as iniciais da pessoa que entrou no fim da barra superior](../../../../assets/theme-default-look.png)
 
 ## Antes de começar
 
@@ -48,7 +48,7 @@ Um painel sem `theme()` usa o próprio `TramaTheme`.
 
 Abra o endereço do painel. Não há build para rodar nem nada para publicar: a próxima requisição já vem com a nova aparência.
 
-Um painel sem páginas mostra pouco de um tema. Enquanto a sua aplicação roda com `APP_DEBUG=true`, todo painel também tem uma galeria em `/_trama/gallery` abaixo do endereço dele, como em `/acme/_trama/gallery`. A página de boas-vindas de um painel sem páginas tem um link para ela, "Component gallery".
+Um painel com poucas páginas mostra pouco de um tema. Enquanto a sua aplicação roda com `APP_DEBUG=true`, todo painel também tem uma galeria em `/_trama/gallery` abaixo do endereço dele, como em `/acme/_trama/gallery`. Ela é a entrada "Gallery" do menu, e a `WelcomePage` tem um link para ela, "Component gallery".
 
 A galeria é um conjunto de telas de desenvolvimento, uma para cada componente do Trama, com o tema daquele painel. Uma tela mostra um componente em seus estados e, abaixo de cada estado, o código que o desenha, em "Show code". Cada uma tem o próprio endereço, como `/acme/_trama/gallery/text-field`. O endereço da galeria abre a primeira, e uma barra lateral lista as outras em seções. As duas imagens no topo desta página são a tela do campo de texto. A galeria não existe com o debug desligado.
 
@@ -148,7 +148,7 @@ Um tema pertence a um painel, não à aplicação. A aplicação de demonstraç�
 
 <Example file="demo/routes/web.php" />
 
-Nada é compartilhado entre eles: `/admin` é verde-limão e segue o sistema, `/acme` é índigo e sempre claro.
+Nada é compartilhado entre eles: `/admin` é verde-limão e sempre escuro, `/acme` é índigo e sempre claro.
 
 Dois painéis que diferem em uma coisa só não precisam de dois temas inteiros. O segundo tema estende o primeiro e sobrescreve aquele único método.
 

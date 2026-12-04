@@ -1,14 +1,14 @@
 ---
 title: Adicione um login ao painel
-description: Escreva um autenticador, a classe única que conversa com as chamadas de autenticação da sua API, indique esse autenticador no painel, e todas as páginas do painel passam a pedir que a pessoa entre.
+description: Escreva um autenticador, a classe única que conversa com as chamadas de autenticação da sua API, indique esse autenticador no painel, exija uma sessão no middleware do painel, e todas as páginas do painel passam a pedir que a pessoa entre.
 sidebar:
-  order: 3
+  order: 4
 ---
 
 import Example from '../../../../components/Example.astro';
 import PageLink from '../../../../components/PageLink.astro';
 
-Ao final o seu painel está fechado: quem abre o painel sem uma sessão é levado para uma página de login, entra com o email e a senha que a sua API conhece, e volta para o endereço que tinha pedido.
+Ao final o seu painel está atrás de um login: quem abre o painel sem uma sessão é levado para uma página de login, entra com o email e a senha que a sua API conhece, e volta para o endereço que tinha pedido.
 
 Esta página monta um login com email e senha, em um formulário do painel. Dois outros logins são tratados mais abaixo: [um formulário com outros campos](#um-formulário-com-outros-campos), como um token, e [um login feito em outro lugar](#um-login-feito-em-outro-lugar), como OAuth ou single sign-on.
 
@@ -65,13 +65,15 @@ Um autenticador é o que faz as pessoas entrarem em um painel. Para um login em 
 
 Com `/auth`, o login é enviado para `TRAMA_API_URL` seguido de `/auth/login`. A classe pode ficar em qualquer lugar da sua aplicação. A aplicação de demonstração guarda a dela em `app/Auth`.
 
-### 3. Indique o autenticador no painel
+### 3. Indique o autenticador no painel, e exija uma sessão
 
-O painel diz qual autenticador usa, com `authenticator()`. O método devolve o nome da classe:
+O painel diz duas coisas, cada uma em um método. `authenticator()` devolve o nome da classe que faz as pessoas entrarem. `middleware()` devolve `RequireSession`, o middleware que só deixa passar quem entrou:
 
 <Example file="demo/app/Panels/AdminPanel.php" />
 
-**Um painel que indica um autenticador está fechado.** Todas as páginas dele pedem uma sessão, e o painel ganha uma página de login em `login` abaixo do endereço dele, aqui `/admin/login`.
+**`authenticator()` diz como uma pessoa entra.** Com ele o painel ganha uma página de login em `login` abaixo do endereço dele, aqui `/admin/login`. Sozinho ele não fecha nada.
+
+**É o `RequireSession` em `middleware()` que fecha o painel.** O middleware de um painel é aplicado a todas as páginas dele, e à galeria, então todas pedem uma sessão. Sem essa linha o painel tem uma página de login e todas as páginas dele continuam abertas. Para deixar algumas páginas abertas, ou para adicionar uma proteção sua, leia <PageLink href="/tasks/middleware/">Proteja páginas com middleware</PageLink>.
 
 ### 4. Guarde a sessão no servidor
 
@@ -94,9 +96,9 @@ Esses são os valores da aplicação de demonstração, que não tem banco de da
 
 ### 5. Entre
 
-Abra o endereço do painel. Você é levado para a página de login. Digite um email e uma senha que a sua API conhece, e você está dentro do painel.
+Abra o endereço do painel. Você é levado para a página de login, em `/admin/login?redirectTo=%2Fadmin`. Digite um email e uma senha que a sua API conhece, e você está dentro do painel, no endereço que tinha pedido.
 
-Para a API de demonstração, as pessoas que podem entrar estão listadas no [README dela](https://github.com/trama-framework/demo-api#who-can-sign-in).
+Para a API de demonstração, as pessoas que podem entrar estão em <PageLink href="/tasks/demo/">Rode a demonstração</PageLink>.
 
 A barra superior agora tem um botão com as iniciais da pessoa. Ele abre um menu com o nome, o email e "Sign out" (em `pt_BR`, "Sair"). Sair avisa a API para encerrar a sessão, apaga a sessão no painel e mostra a página de login de novo.
 
@@ -106,9 +108,9 @@ A barra superior agora tem um botão com as iniciais da pessoa. Ele abre um menu
 - **A sessão fica no servidor.** Ela vive dentro da sessão que o Laravel mantém para o visitante, com o token criptografado com a chave da sua aplicação. O navegador só guarda o cookie de sessão do Laravel, nunca o token.
 - **Cada painel tem a própria sessão.** Em dois painéis da mesma aplicação, a pessoa entra e sai de um de cada vez.
 - **O token é trocado antes de acabar.** Em uma requisição ao painel, quando faltam menos de 300 segundos para o token acabar, o painel chama `refresh()` e guarda o token novo. A pessoa não percebe nada. Um token que já acabou, ou que a API não aceita mais, leva a pessoa para a página de login.
-- **A pessoa volta para onde estava indo.** Quem pede um endereço do painel sem uma sessão entra e cai nesse endereço, com a query string dele. Isso vale para endereços que foram lidos com `GET`.
+- **A pessoa volta para onde estava indo.** Quem pede, sem uma sessão, um endereço que exige uma é levado para a página de login com esse endereço na query, como `redirectTo`, e cai nele depois de entrar, com a query string dele. Nada disso fica guardado na sessão. Isso vale para endereços que foram lidos com `GET`. Veja [Para onde um login leva](#para-onde-um-login-leva).
 - **Tentativas repetidas são pausadas.** A página de login aceita cinco tentativas para um email a partir de um endereço IP dentro de um minuto, e vinte tentativas a partir de um endereço IP, seja qual for o email. Depois disso, as próximas tentativas são recusadas sem chamar a API até esse minuto acabar. Toda tentativa conta, inclusive a da senha certa, e entrar zera a contagem daquele email.
-- **Sem `authenticator()` o painel continua aberto.** O padrão é não ter login nenhum: o painel não tem página de login, e o endereço `login` dele responde 404.
+- **Sem `authenticator()` o painel não tem login.** Esse é o padrão: o painel não tem página de login, o endereço `login` dele responde 404, e `RequireSession` é recusado nele com um erro, porque não teria para onde mandar as pessoas.
 
 Para mudar os 300 segundos em todos os autenticadores, defina `TRAMA_REFRESH_WHEN_SECONDS_LEFT` no ambiente. Para mudar em um só, sobrescreva `refreshWhenSecondsLeft()`.
 
@@ -127,7 +129,7 @@ A view recebe uma variável, `$data`, um `LoginViewData`:
 
 | Propriedade | Conteúdo |
 |---|---|
-| `action` | O endereço para onde o formulário é enviado, por `POST`. Em [um login feito em outro lugar](#um-login-feito-em-outro-lugar), o endereço que leva a pessoa até lá, lido com `GET` |
+| `action` | O endereço para onde o formulário é enviado, por `POST`. Em [um login feito em outro lugar](#um-login-feito-em-outro-lugar), o endereço que leva a pessoa até lá: escreva esse endereço em um link. Use o endereço inteiro, como ele vem: a query dele carrega o endereço para onde a pessoa estava indo |
 | `email` | O que a pessoa digitou, depois de uma tentativa que falhou. Vazio nos outros casos |
 | `error` | Por que a última tentativa falhou, nas palavras da API, ou `null` |
 | `shell` | O nome, o logo e o tema do painel |
@@ -390,13 +392,30 @@ O `expiresAt` de um `Session` é quando o token deixa de funcionar. O autenticad
 
 Quando existe um fim, o painel chama `refresh()` quando o fim está perto. O `refresh()` de um `RedirectAuthenticator` devolve `null`, que diz que não há troca: o token é usado até o fim, e então a pessoa entra de novo. Sobrescreva `refresh()` para devolver um `Session` com um token novo quando o outro serviço souber trocar um.
 
+## Para onde um login leva
+
+Depois de entrar, uma pessoa vai para um de dois endereços.
+
+| A página de login foi aberta | A pessoa vai para |
+|---|---|
+| Com `redirectTo` na query, porque a pessoa pediu um endereço que exige uma sessão | Esse endereço |
+| Sem ele, porque a pessoa abriu a própria página de login | O que o `afterLoginPath()` do autenticador devolve |
+
+`redirectTo` vem do navegador, então só é seguido quando é um endereço do mesmo painel: um caminho, sem esquema e sem host, abaixo do caminho do painel. Qualquer outra coisa é ignorada, e a pessoa vai para onde `afterLoginPath()` diz.
+
+`afterLoginPath(Session $session): string` é um método de todo autenticador. Ele devolve um endereço abaixo do endereço do painel, como `/customers`, e pode levar uma query. Ele recebe a sessão de quem entrou, então pode mandar pessoas diferentes para páginas diferentes. O padrão é `/`, o endereço do próprio painel. Sobrescreva o método para mandar as pessoas para outro lugar.
+
+O endereço precisa ser um que o painel declarou. Um painel sem página em `/`, com um autenticador que mantém o padrão, manda as pessoas para um 404 depois do login.
+
+Quem já entrou e abre a página de login é mandado adiante do mesmo jeito, sem ser perguntado de novo.
+
 ## O que um login ainda não faz
 
 - **Nenhuma outra página.** Um painel tem uma página de login e uma saída. Ele não tem páginas para se cadastrar, para pedir uma senha nova nem para editar um perfil.
 
 ## Quando dá errado
 
-Os quatro primeiros param a página com um erro. Os outros são mensagens na página de login, escritas no idioma da sua aplicação, inglês ou português do Brasil. Abaixo de cada uma está o texto em `pt_BR`.
+Os cinco primeiros param a página com um erro. Os outros são mensagens na página de login, escritas no idioma da sua aplicação, inglês ou português do Brasil. Abaixo de cada uma está o texto em `pt_BR`.
 
 | O que você vê | Causa | O que fazer |
 |---|---|---|
@@ -404,6 +423,9 @@ Os quatro primeiros param a página com um erro. Os outros são mensagens na pá
 | `A panel with a login cannot use the "cookie" session driver, which keeps the session in the browser. Set SESSION_DRIVER to "file", "redis" or another driver that keeps it on the server.` | `SESSION_DRIVER` é `cookie`. A mensagem aparece quando uma pessoa entra | Defina `SESSION_DRIVER` com um driver que guarda a sessão no servidor |
 | `A panel with a login cannot use the "array" cache store, which is not shared between requests. Set CACHE_STORE to "file", "redis" or another store that is.` | `CACHE_STORE` é `array` ou `null`. A mensagem diz qual é o cache e aparece quando uma pessoa entra | Defina `CACHE_STORE` com um cache compartilhado entre as requisições |
 | `A panel with a login needs the session of Laravel. Hand its routes to the router in routes/web.php, or inside a group with the "web" middleware.` | As rotas do painel foram adicionadas fora do grupo de middleware `web`, por exemplo em `routes/api.php` | Mova a linha para `routes/web.php`, ou envolva a linha: `Route::middleware('web')->group(AdminPanel::routes())` |
+| `The panel [...] asks for a session with RequireSession in middleware(), and has no login. Name the class that signs people in, in authenticator(), or take RequireSession away to leave the panel open.` | `RequireSession` está no middleware de um painel sem `authenticator()`. Em uma rota, a mensagem cita a rota. Ela aparece quando as rotas do painel são registradas | Indique o autenticador no painel, como no passo 3 |
+| O painel responde 404 logo depois do login | `afterLoginPath()` devolve um endereço para o qual nenhuma página foi declarada. Com o padrão, o painel não tem página em `/` | Declare uma página nesse endereço, ou devolva em `afterLoginPath()` o endereço de uma página que o painel tem |
+| O login funciona e as páginas do painel abrem sem ele | O painel indica um autenticador e nada exige uma sessão | Adicione `RequireSession` ao `middleware()` do painel, como no passo 3 |
 | `/admin/login` responde 404 | O painel não tem `authenticator()`, então não tem página de login | Indique o autenticador no painel, como no passo 3 |
 | "The service did not answer. Try again in a moment."<br />"O serviço não respondeu. Tente de novo em instantes." | O painel não conseguiu chegar à API, ou a API demorou mais do que `timeoutInSeconds()` | Confira se `TRAMA_API_URL` é o endereço da sua API e se ela responde de onde a aplicação roda |
 | "Something went wrong on the service. Try again in a moment."<br />"Algo deu errado no serviço. Tente de novo em instantes." | A API respondeu uma falha sem `detail` e sem `title`, ou respondeu um sucesso que não é uma sessão: falta `token`, `expires_at` ou `user`. Uma resposta que redireciona para outro endereço não é seguida e também termina aqui | Compare a resposta da sua API com a sessão em [Antes de começar](#antes-de-começar), e confira o `path()` |
@@ -415,5 +437,5 @@ Os quatro primeiros param a página com um erro. Os outros são mensagens na pá
 
 ## Próximos passos
 
-- <PageLink href="/tasks/theme/">Defina a aparência do painel</PageLink>: a página de login é desenhada com as cores, as fontes e o logo do tema do painel.
+- <PageLink href="/tasks/list-page/">Construa uma página de lista</PageLink>: a primeira página do painel que lê a sua API com a sessão de quem entrou.
 - <PageLink href="/reference/screen/auth/form-authenticator/">FormAuthenticator</PageLink> na Referência: todos os métodos, com as assinaturas.

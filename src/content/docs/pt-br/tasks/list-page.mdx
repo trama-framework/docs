@@ -1,0 +1,143 @@
+---
+title: Construa uma página de lista
+description: Escreva um model, um source, uma tabela, uma página e um resource, indique o resource no painel, e uma página do painel lista os registros que a sua API devolve.
+sidebar:
+  order: 5
+---
+
+import Example from '../../../../components/Example.astro';
+import PageLink from '../../../../components/PageLink.astro';
+
+Ao final o seu painel tem uma página que lista registros da sua API em uma tabela, em um endereço que você escolheu.
+
+Esta é a lista de clientes da aplicação de demonstração, em `/admin/customers`:
+
+![A lista de clientes da demonstração no modo escuro: o logo do Trama no topo, um menu à esquerda com Customers, destacado em verde-limão, e Gallery, o título "Customers" e uma tabela com as colunas Name, Email e Group, cuja primeira linha é Ada Lovelace, ada.lovelace@example.com, Retail](../../../../assets/demo-customers.png)
+
+São cinco classes, cada uma com um trabalho:
+
+| Classe | Estende | Diz |
+|---|---|---|
+| `Customer` | `Model` | O que é um registro no painel |
+| `CustomerSource` | `ApiSource` | Onde os registros estão na API, e como uma resposta vira um `Customer` |
+| `CustomerTable` | `Table` | Qual source entrega as linhas, e quais colunas aparecem |
+| `CustomerListPage` | `Page` | O título da tela e os blocos dela |
+| `CustomerResource` | `Resource` | Em que endereço a página abre |
+
+## Antes de começar
+
+- Um painel atrás de um login. <PageLink href="/tasks/login/">Adicione um login ao painel</PageLink> termina com um. Um source que lê uma API precisa da sessão de quem entrou, então a página desta tarefa tem que exigir uma.
+- Uma API que lista os registros. O source do Trama lê uma resposta escrita como a da [API de demonstração](https://github.com/trama-framework/demo-api#the-protocol-in-short): um objeto JSON com os registros em `items`, cada registro um objeto plano com um `id`.
+
+## Os passos
+
+### 1. Escreva o model
+
+Um model é um registro, tipado e imutável: uma classe `final readonly` que implementa `Model`, com um construtor, propriedades públicas e mais nada. Este é o cliente da aplicação de demonstração:
+
+<Example file="demo/app/Customers/Customer.php" />
+
+Todo model tem `id`, um texto, e `meta`, o que a API disse sobre o registro além dos dados dele. As outras propriedades são as que as suas telas precisam. Uma propriedade que aponta para outro registro, como o grupo de um cliente, é um `Ref`: o `id` e o `label` desse registro.
+
+### 2. Escreva o source
+
+Um source é de onde vêm os registros. Um que lê uma API estende `ApiSource` e diz duas coisas: o endereço dos registros, em `path()`, e como um registro da resposta vira um model, em `toModel()`:
+
+<Example file="demo/app/Customers/CustomerSource.php" />
+
+`path()` é escrito abaixo do endereço em `TRAMA_API_URL`, então este source lê `/customers` da API.
+
+`toModel()` recebe um `Payload`, um registro como a API respondeu, e lê cada valor com o método do tipo dele: `string()`, `int()`, `bool()`, `dateTime()`, `ref()` e os outros, cada um com um par `nullable` para um valor que pode faltar. Um valor que falta, ou que não é do tipo pedido, para a página com um erro que diz qual é, então uma mudança na API nunca é lida como uma célula vazia.
+
+### 3. Escreva a tabela
+
+Uma tabela é uma lista de registros: uma classe que estende `Table`. `source()` devolve o nome da classe do source, e `columns()` devolve as colunas, na ordem em que são desenhadas:
+
+<Example file="demo/app/Customers/CustomerTable.php" />
+
+`$column->text('name')` é uma coluna que mostra a propriedade `name` de cada model como texto. Um `Ref` é mostrado pelo label dele, e por isso a coluna `group` mostra "Retail" e não um id.
+
+O cabeçalho de uma coluna é escrito a partir do nome dela: `name` vira "Name". Para escrever outro, adicione `->label('Full name')` à coluna.
+
+### 4. Escreva a página
+
+Toda tela de um painel é uma página: uma classe que estende `Page`, com um título e uma lista de blocos. Esta página tem um bloco, a tabela:
+
+<Example file="demo/app/Customers/CustomerListPage.php" />
+
+`title()` aparece acima do conteúdo e na aba do navegador, seguido do nome do painel: "Customers - Trama Demo".
+
+`blocks()` devolve o conteúdo, na ordem em que é desenhado. `$block->table(CustomerTable::class)` é um bloco que mostra essa tabela.
+
+### 5. Dê um endereço à página, em um resource
+
+Um resource diz que um conjunto de páginas é sobre um source, e em que endereço cada página abre. Ele estende `Resource`:
+
+<Example file="demo/app/Customers/CustomerResource.php" />
+
+`$route->page('/customers', CustomerListPage::class)` é um endereço e a página que ele abre. O endereço é escrito abaixo do endereço do painel: em um painel em `/admin`, esta página fica em `/admin/customers`. As rotas são escritas uma por uma. Nenhuma é montada a partir do nome de uma classe.
+
+### 6. Indique o resource no painel
+
+O painel lista os resources dele em `resources()`. Este é o painel da aplicação de demonstração:
+
+<Example file="demo/app/Panels/AdminPanel.php" />
+
+Um resource que não está nessa lista não existe para o painel. Nada é encontrado olhando pastas.
+
+É o `RequireSession` em `middleware()` que faz a página pedir uma sessão, e foi `menu()` que colocou "Customers" no menu. <PageLink href="/tasks/menu/">Adicione um menu ao painel</PageLink> trata do segundo.
+
+Abra `/admin/customers`.
+
+## O que acabou de acontecer
+
+- **Cada classe tem um trabalho, e nenhuma conhece o trabalho das outras.** A página não sabe de onde vêm as linhas, a tabela não sabe o endereço dela, e o resource não tem tabela nem campos. Para mostrar a mesma tabela em outra página, indique a tabela nessa página.
+- **A tabela mostra a primeira página do que o source lista.** O bloco pede uma lista ao source e desenha o que volta. A API de demonstração responde 25 registros quando ninguém pede um número, então a lista da demonstração tem os primeiros 25 dos 64 clientes.
+- **Um bloco é um componente próprio.** Ele lê os próprios registros, toda vez que é desenhado, e não guarda nenhum entre duas requisições.
+- **A API é chamada com o token de quem entrou.** Nenhum source escreve o cabeçalho `Authorization`. É por isso que a página tem que exigir uma sessão.
+
+:::note[Vindo do Filament]
+- Não existe uma página `ListRecords` para estender, nem página gerada por um comando. Uma página de lista é uma `Page` como qualquer outra, com um bloco de tabela dentro.
+- Um resource não tem `table()`, nem `form()`, nem navegação. Ele tem um source e endereços. A tabela é uma classe própria, e o menu é do painel.
+- Não existe model do Eloquent nem query. Um model é uma classe simples e imutável, e uma coluna lê uma das propriedades dele.
+- Resources não são descobertos. Cada um é indicado em `resources()` do painel.
+:::
+
+## Uma página que não é de nenhum resource
+
+Um dashboard, um relatório sobre vários sources ou uma tela de configurações não é sobre nenhum source em particular. Uma página assim é registrada pelo próprio painel, em `pages()`, com o mesmo `$route->page(...)` que um resource usa. O painel em `/acme` da aplicação de demonstração não tem resource, e registra a única página dele assim:
+
+<Example file="demo/app/Panels/AcmePanel.php" />
+
+`WelcomePage` é uma página que vem com o Trama. Uma página sua entra na mesma lista, ou no lugar dela: `$route->page('/', ...)` é o endereço do próprio painel, e qualquer outro caminho, como `/reports/sales`, é escrito abaixo dele.
+
+A página é uma classe que estende `Page`, como a do passo 4. Nada nela diz qual dos dois lugares a registrou.
+
+## O que uma página de lista ainda não faz
+
+- **Uma página de registros.** A tabela mostra a primeira página que o source lista. Ela ainda não tem paginação, ordenação nem filtros.
+- **Um tipo de coluna e um tipo de bloco.** Uma coluna é `text`, e um bloco é `table`.
+- **Nenhuma página de um registro.** Uma rota ainda não pode ter `{id}`, então não há página de detalhe nem de edição.
+- **Um erro da API derruba a página.** Quando a API falha enquanto uma tabela lê, a página inteira responde com o erro, e não só a tabela.
+
+## Quando dá errado
+
+Todos, menos o último, param a aplicação com um erro. Os que falam de uma rota, de um resource ou de duas páginas aparecem quando as rotas do painel são registradas, portanto em todos os endereços da aplicação. Os outros aparecem quando a página é aberta.
+
+| Mensagem | Causa | O que fazer |
+|---|---|---|
+| `The page [...] shows records of [...], which reads an API, and nobody is signed in there. Add RequireSession to the middleware of the route of the page, of its resource or of its panel.` | A página tem uma tabela sobre um `ApiSource` e nada exige uma sessão nela | Adicione `RequireSession` ao `middleware()` do painel, como em <PageLink href="/tasks/login/">Adicione um login ao painel</PageLink> |
+| `The panel [...] lists [...] in resources(), and it does not extend Resource.` | Uma classe em `resources()` não é um resource | Liste só classes que estendem `Resource` |
+| `The route [...] of [...] opens [...], and it does not extend Page.` | O segundo argumento de `$route->page(...)` não é uma página | Passe uma classe que estende `Page` |
+| `The pages [...] and [...] have the same address [...]. Every page needs its own.` | Duas rotas do painel, nos resources ou em `pages()`, têm o mesmo caminho | Dê a cada página um endereço próprio |
+| `The route [...] of [...] is an address the panel uses itself. Give the page another one.` | O caminho é `login`, `login/redirect`, `login/callback` ou `logout`, ou começa com `_trama` | Escolha outro caminho |
+| `The route [...] of [...] has a marker. A page of one record cannot be opened yet: only pages without {id} and {parentId} can be registered.` | Uma rota de um resource tem `{id}` ou `{parentId}` | Deixe a rota de fora. Veja [O que uma página de lista ainda não faz](#o-que-uma-página-de-lista-ainda-não-faz) |
+| `The route [...] in pages() of [...] has {id} or {parentId}. Only a resource loads a record: register this page in routes() of a resource.` | Uma rota em `pages()` do painel tem um dos dois marcadores | Uma página que não é de nenhum resource não recebe registro |
+| `The table block was given [...], and it does not extend Table.` | `$block->table(...)` recebeu uma classe que não é uma tabela | Passe uma classe que estende `Table` |
+| `[...] is not a source. A source extends ApiSource, or Source when its records do not come from an API.` | `source()` da tabela devolve uma classe que não é um source | Devolva a classe de um source |
+| O endereço da página responde 404 | O resource não está em `resources()` do painel, ou o caminho não é o que você abriu | Indique o resource no painel, como no passo 6 |
+
+## Próximos passos
+
+- <PageLink href="/tasks/menu/">Adicione um menu ao painel</PageLink>: uma entrada que leva à página que você escreveu.
+- <PageLink href="/reference/data/api-source/">ApiSource</PageLink> e <PageLink href="/reference/data/payload/">Payload</PageLink> na Referência: todos os métodos, com as assinaturas.

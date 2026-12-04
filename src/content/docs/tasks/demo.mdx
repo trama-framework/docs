@@ -1,0 +1,206 @@
+---
+title: Run the demo
+description: Start the demo application that ships with the framework, sign in to it, and know what each of its two panels shows and which file to open to see how it is written.
+sidebar:
+  order: 2
+---
+
+import Example from '../../../components/Example.astro';
+import PageLink from '../../../components/PageLink.astro';
+
+At the end the demo application of Trama runs on your machine, you are signed in to it, and you know which file is behind each screen.
+
+The demo is a small Laravel application with two panels, kept in the `demo` folder of the [framework repository](https://github.com/trama-framework/framework). Every example of this documentation is one of its files. This is its list of customers, at `/admin/customers`:
+
+![The list of customers of the demo in dark mode: the Trama logo at the top, a menu on the left with Customers, highlighted in lime, and Gallery, the title "Customers" and a table with the columns Name, Email and Group, whose first row is Ada Lovelace, ada.lovelace@example.com, Retail](../../../assets/demo-customers.png)
+
+## Before you start
+
+| You need | For |
+|---|---|
+| Git | Getting the framework repository |
+| Docker, with Docker Compose | Everything else. PHP, Node and the API of the demo run in containers |
+| `make` | The commands below |
+| Ports 4320 and 4324 free on your machine | The demo and the API it talks to |
+
+You do not need PHP, Node or a database on your machine.
+
+## The steps
+
+### 1. Get the repository and install it
+
+```sh
+git clone https://github.com/trama-framework/framework.git
+cd framework
+make install
+```
+
+`make install` builds the development image, builds the styles and scripts of Trama, installs the dependencies of the framework and of the demo, and writes the `.env` file of the demo with a key of its own. You run it once.
+
+### 2. Start the demo
+
+```sh
+make demo
+```
+
+It starts two containers and keeps the terminal:
+
+| Address | What answers |
+|---|---|
+| http://127.0.0.1:4320 | The demo application |
+| http://127.0.0.1:4324 | The [demo API](https://github.com/trama-framework/demo-api), the API the panels of the demo talk to |
+
+### 3. Sign in
+
+Open http://127.0.0.1:4320. It sends you to the panel at `/admin`, which asks you to sign in. Two people can:
+
+| Email | Password | Scopes | For |
+|---|---|---|---|
+| `ana@example.com` | `trama-demo` | `*` | Everything |
+| `rui@example.com` | `trama-demo` | `customers.read`, `orders.read`, `groups.read` | Seeing what a `403` looks like |
+
+These two people exist only in the demo API, which is where they are written. They are demonstration values, the same on every machine, and nothing in Trama knows them.
+
+After signing in you are at `/admin`, on the welcome page of the panel. Its menu has two entries: **Customers** opens the list in the picture above, and **Gallery** opens [the gallery](#the-gallery).
+
+The login page you were sent to has the address `/admin/login?redirectTo=%2Fadmin`: the address you asked for goes with you in `redirectTo`, and it is where you land after signing in. Open `/admin/customers` without a session and you land on the customers.
+
+### 4. Stop it
+
+Press `Ctrl+C` in the terminal of `make demo` to get the terminal back. Then:
+
+```sh
+make down
+```
+
+It stops the demo and the demo API and removes their containers. `make demo` starts them again.
+
+## What just happened
+
+- **The demo has no database.** Its panels read from the demo API, over HTTP, like any panel built with Trama. The sessions and the cache of the application are kept in files.
+- **The people and the customers are in the API.** The email and the password you typed were sent to the demo API, and it is the one that answered with a session. The demo application keeps no list of users.
+- **Two containers, two addresses.** The demo reaches the API at `http://api:4324`, the address in `TRAMA_API_URL` of its `.env` file. From your machine the same API is at http://127.0.0.1:4324, and its description is at http://127.0.0.1:4324/openapi.yaml.
+
+## The two panels
+
+The demo application has two panels, each one a class in `demo/app/Panels`, and `demo/routes/web.php` hands the routes of both to the router. The address `/` of the application sends you to `/admin`.
+
+| | Admin | Acme |
+|---|---|---|
+| Address | http://127.0.0.1:4320/admin | http://127.0.0.1:4320/acme |
+| Asks you to sign in | Yes, on every page and on the gallery | No. It has no login page |
+| Shows | The login page, the welcome page, the list of customers | The welcome page |
+| Menu | Customers, Gallery | Gallery |
+| Look | The defaults of Trama with the logo of Trama, always dark | Another theme: indigo, IBM Plex Sans, small corners, no shadows, always light |
+| Class | `demo/app/Panels/AdminPanel.php` | `demo/app/Panels/AcmePanel.php` |
+
+### The admin panel
+
+<Example file="demo/app/Panels/AdminPanel.php" />
+
+Each method of the panel is one of the things you saw:
+
+| Method | Says | In the browser |
+|---|---|---|
+| `authenticator()` | Who signs people in | The login page at `/admin/login`, and the menu of the person at the top right, with their name, their email and "Sign out" |
+| `middleware()` | What every page of the panel goes through, and the gallery with them. `RequireSession` lets in only who is signed in | Being sent to the login page |
+| `resources()` | The resources of the panel | The list of customers, at `/admin/customers` |
+| `pages()` | The pages that belong to no resource. `WelcomePage` is at `/` | The welcome page, at `/admin` |
+| `menu()` | The entries of the menu | "Customers", with its icon |
+| `theme()` | The look | The logo and the dark mode |
+
+The list of customers shows the name, the email and the group of the first 25 customers the API returns, of the 64 it has.
+
+<PageLink href="/tasks/menu/">Add a menu to a panel</PageLink> covers `menu()`, and <PageLink href="/tasks/middleware/">Guard pages with middleware</PageLink> covers `middleware()`.
+
+The list of customers is five classes in `demo/app/Customers`. <PageLink href="/tasks/list-page/">Build a list page</PageLink> writes them one by one.
+
+The resource says at which address the page opens:
+
+<Example file="demo/app/Customers/CustomerResource.php" />
+
+The page has a title and one block, the table:
+
+<Example file="demo/app/Customers/CustomerListPage.php" />
+
+The table says where its rows come from and which columns it shows:
+
+<Example file="demo/app/Customers/CustomerTable.php" />
+
+The source calls the API and turns each record of the answer into a customer:
+
+<Example file="demo/app/Customers/CustomerSource.php" />
+
+And this is what a customer is in the panel:
+
+<Example file="demo/app/Customers/Customer.php" />
+
+The authenticator, which <PageLink href="/tasks/login/">Add a login to a panel</PageLink> covers:
+
+<Example file="demo/app/Auth/AdminAuthenticator.php" />
+
+The theme:
+
+<Example file="demo/app/Themes/DemoTheme.php" />
+
+### The Acme panel
+
+A second panel in the same application, to show that each panel has a look of its own. It names no authenticator, so it has no login and anybody can open it:
+
+![The welcome page of the Acme panel in light mode: the Acme logo at the top, a menu on the left with one entry, Gallery, the sentence "The loom is set." and under it "This panel is running. Weave your first page, and this screen steps aside.", an indigo button "Documentation" and a white button "Component gallery"](../../../assets/demo-acme-welcome.png)
+
+<Example file="demo/app/Panels/AcmePanel.php" />
+
+Its theme is `demo/app/Themes/AcmeTheme.php`, a theme that changes everything a theme can change. <PageLink href="/tasks/theme/">Give a panel its look</PageLink> goes through it.
+
+## Who can sign in, and what differs
+
+Ana and Rui differ in their scopes, which the demo API gives with the session. Ana has `*`, every scope. Rui has only the three that read.
+
+The panel only reads customers so far, and both may read them, so both see the same screens. The difference shows in the API itself: a call that writes, made with the session of Rui, is answered with a `403` and the message "You are not allowed to do this. It needs the scope customers.write.".
+
+It is the API that refuses. The scopes of a session are information for a screen to decide what to show, and never what protects a record.
+
+## Where the data comes from
+
+Everything a panel of the demo shows comes from the demo API: plain PHP over SQLite, in a container of its own. It has 64 customers, 150 orders and three groups of customers, and it filters, sorts, paginates, writes, validates and refuses for real. The demo application reads only the customers so far. The [README of the demo API](https://github.com/trama-framework/demo-api#what-it-has) lists every call.
+
+The data is the same every time. Nothing in it is random, and the database is created again when the container of the API starts, so whatever was changed is gone after `make down` and `make demo`.
+
+To put the data back without stopping anything:
+
+```sh
+curl -X POST http://127.0.0.1:4324/_demo/reset
+```
+
+It puts every record back to the starting data and ends every session, so the panel asks you to sign in again.
+
+## The gallery
+
+The gallery shows every component of Trama running, in each of its states, with the look of the panel it is opened in. It has the text field, the select and the table so far.
+
+| Panel | Address | Asks you to sign in |
+|---|---|---|
+| Admin | http://127.0.0.1:4320/admin/_trama/gallery | Yes |
+| Acme | http://127.0.0.1:4320/acme/_trama/gallery | No |
+
+It is also the entry **Gallery** of the menu of each panel, and the button "Component gallery" of the welcome page.
+
+The gallery of the admin panel asks you to sign in because `middleware()` of a panel reaches the screens Trama puts in the panel, and not only its pages. The Acme panel declares no middleware, so its gallery is open.
+
+The gallery exists only while the application runs with `APP_DEBUG=true`, which is how the demo runs. With debug off, the entry leaves the menu and the address answers 404. It is part of Trama and not of the demo, so a panel of your own has it too, at the same address under its path.
+
+## When it goes wrong
+
+| What you see | Cause | What to do |
+|---|---|---|
+| `Failed opening required '/app/demo/vendor/autoload.php'` in the terminal of `make demo` | The dependencies of the demo are not installed | Run `make install`, then `make demo` again |
+| `Bind for 127.0.0.1:4320 failed: port is already allocated`, or the same for `4324` | Something else on your machine uses that port. It can be a demo started earlier | Run `make down`, or stop what uses the port, then `make demo` again |
+| "The email or the password is not correct." on the login page | It is the answer of the demo API to an email or a password it does not know | Use one of the two people of [step 3](#3-sign-in). The password is `trama-demo` for both |
+| "The service did not answer. Try again in a moment." on the login page | The demo application could not reach the demo API | Check that http://127.0.0.1:4324/openapi.yaml answers. If it does not, run `make down` and `make demo` |
+| You are sent to the login page in the middle of a visit | The session ended. Every session ends when the demo is started again after `make down`, and when the data is put back | Sign in again. You come back to the address you were on |
+
+## Next
+
+- <PageLink href="/tasks/theme/">Give a panel its look</PageLink>: how the Acme panel got its theme.
+- <PageLink href="/tasks/list-page/">Build a list page</PageLink>: the list of customers, class by class.
