@@ -12,7 +12,7 @@ Ao final o seu painel tem um menu na lateral: uma entrada para cada página que 
 
 Este é o menu da aplicação de demonstração. "Customers" é a entrada que o painel declarou, mostrada como a página que está sendo lida:
 
-![O topo de um painel no modo escuro: o logo do Trama, e à esquerda um menu com duas entradas, Customers com um ícone de duas pessoas, destacada em verde-limão, e Gallery. Ao lado o título "Customers" e o cabeçalho de uma tabela](../../../../assets/menu-items.png)
+![O topo de um painel no modo escuro: o logo do Trama, e à esquerda um menu com uma entrada, Customers com um ícone de duas pessoas, destacada em verde-limão. Ao lado o título "Customers" e o cabeçalho de uma tabela](../../../../assets/menu-items.png)
 
 ## Antes de começar
 
@@ -47,8 +47,8 @@ Abra qualquer página do painel. O menu está na lateral, e a entrada da página
 - **O menu inteiro está em um lugar.** Ele não fica espalhado pelos resources, e nada entra nele porque uma classe existe em algum lugar. O que `menu()` devolve é o menu.
 - **A ordem é a ordem da lista.** Não existe número de ordenação.
 - **Uma entrada leva a uma página, não a um resource.** Um resource pode não ter entrada, ou ter uma para cada uma de várias páginas.
-- **A galeria é a única entrada que você não escreveu.** Enquanto a aplicação roda com `APP_DEBUG=true`, o Trama adiciona "Gallery" no fim do menu. Com o debug desligado ela some.
-- **Um painel sem `menu()` não tem entradas próprias.** O padrão é um menu vazio.
+- **Toda entrada é uma que você escreveu.** O Trama não adiciona nenhuma. A galeria é aberta pelo link "Gallery" do <PageLink href="/tasks/debug-panel/">painel de debug</PageLink>, e pela página de boas-vindas.
+- **Um painel sem `menu()` não tem menu.** O padrão é um menu vazio, e um painel sem nada no menu não tem barra lateral: a página ocupa a largura toda.
 
 :::note[Vindo do Filament]
 - Um resource não tem `$navigationLabel`, `$navigationIcon`, `$navigationGroup` nem `$navigationSort`. O painel tem tudo isso, em `menu()`.

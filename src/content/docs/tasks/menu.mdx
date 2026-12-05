@@ -12,7 +12,7 @@ At the end your panel has a menu at the side: one entry for each page you chose,
 
 This is the menu of the demo application. "Customers" is the entry the panel declared, shown as the page being read:
 
-![The top of a panel in dark mode: the Trama logo, and at the left a menu with two entries, Customers with an icon of two people, highlighted in lime, and Gallery. Beside it the title "Customers" and the header of a table](../../../assets/menu-items.png)
+![The top of a panel in dark mode: the Trama logo, and at the left a menu with one entry, Customers with an icon of two people, highlighted in lime. Beside it the title "Customers" and the header of a table](../../../assets/menu-items.png)
 
 ## Before you start
 
@@ -47,8 +47,8 @@ Open any page of the panel. The menu is at the side, and the entry of the page y
 - **The whole menu is in one place.** It is not spread over the resources, and nothing is added to it by a class that exists somewhere. What `menu()` returns is the menu.
 - **The order is the order of the list.** There is no number to sort by.
 - **An entry leads to a page, not to a resource.** A resource may have no entry, or one for each of several pages.
-- **The gallery is the one entry you did not write.** While the application runs with `APP_DEBUG=true`, Trama adds "Gallery" at the end of the menu. It is gone with debug off.
-- **A panel without `menu()` has no entries of its own.** The default is an empty menu.
+- **Every entry is one you wrote.** Trama adds none. The gallery is reached from the link "Gallery" of the <PageLink href="/tasks/debug-panel/">debug panel</PageLink>, and from the welcome page.
+- **A panel without `menu()` has no menu.** The default is an empty menu, and a panel with nothing in its menu has no sidebar: the page takes the whole width.
 
 :::note[Coming from Filament]
 - A resource has no `$navigationLabel`, `$navigationIcon`, `$navigationGroup` or `$navigationSort`. The panel has all of it, in `menu()`.

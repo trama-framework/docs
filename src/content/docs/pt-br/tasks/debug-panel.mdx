@@ -1,0 +1,166 @@
+---
+title: Leia o painel de debug
+description: Indique o painel de debug em um painel e leia, no pé de cada página, o que o Trama fez por aquela requisição, o que cada middleware respondeu, quem entrou, cada chamada à API e cada linha escrita no log.
+sidebar:
+  order: 8
+---
+
+import Example from '../../../../components/Example.astro';
+import PageLink from '../../../../components/PageLink.astro';
+
+Ao final cada página do seu painel tem uma barra no pé, enquanto a aplicação roda no modo debug, e um clique nela mostra o que aconteceu naquela requisição: a página, o que cada middleware respondeu, quem entrou, cada chamada à sua API e cada linha que o Trama escreveu no log.
+
+Esta é a lista de clientes da aplicação de demonstração com o painel de debug aberto:
+
+![A lista de clientes da demonstração no modo escuro, com o painel de debug aberto sobre a metade de baixo da página. Ele lista o trace id, a requisição GET /admin/customers, o painel App\Panels\AdminPanel, a página App\Customers\CustomerListPage, o tempo, Ended: Drawn, Ana Souza como a pessoa que entrou, com o escopo *, e quando o token acaba. Abaixo, três tabelas: Middleware, com RequireSession declarado no painel e a resposta Passed em verde; API calls, com CustomerSource, GET, /customers, status 200, uma tentativa e um span id; e Log, com uma linha, info api_call, e os campos dela. Bem embaixo a barra: Debug, GET /admin/customers, o tempo, 1 API call, e um link Gallery à direita](../../../../assets/debug-panel.png)
+
+## Antes de começar
+
+- Um painel que responde no endereço dele. <PageLink href="/tasks/installation/">Instale o Trama</PageLink> termina com um.
+- A sua aplicação rodando com `APP_DEBUG=true`. Uma aplicação Laravel nova roda assim, na sua máquina.
+
+## Os passos
+
+### 1. Indique o painel de debug no painel
+
+O painel de debug é um plugin que vem com o Trama, o `DebugPlugin`. Um painel passa a ter o painel de debug quando o indica em `plugins()`. Este é o painel da aplicação de demonstração:
+
+<Example file="demo/app/Panels/AdminPanel.php" />
+
+Essa linha é tudo. O painel Acme da demonstração também indica o plugin, do mesmo jeito.
+
+### 2. Abra uma página do painel
+
+Toda página do painel agora tem uma barra no pé. Ela também aparece na página de boas-vindas e na galeria, e não aparece na página de login.
+
+![O pé da lista de clientes: as duas últimas linhas da tabela e, abaixo delas, uma barra escura com o ícone de um inseto, a palavra Debug e uma seta, a requisição GET /admin/customers, o tempo e 1 API call, e um link Gallery à direita](../../../../assets/debug-bar.png)
+
+A barra diz a requisição, quanto tempo ela levou até o momento em que a barra foi desenhada, e quantas chamadas à API ela fez. Clique em **Debug** para abrir o painel, e de novo para fechar.
+
+### 3. Desligue o painel
+
+O painel de debug só é desenhado no modo debug. Com `APP_DEBUG=false`, como em produção, ele não desenha nada, diga `plugins()` o que disser. Então a linha pode ficar no painel.
+
+Para desligar o painel de debug também no modo debug, em uma máquina, coloque esta variável no arquivo `.env` da aplicação:
+
+```ini title=".env (trecho)"
+TRAMA_DEBUG_PANEL=false
+```
+
+Para tirar o painel de vez, tire a linha de `plugins()`.
+
+## O que o painel de debug mostra
+
+O painel aberto tem uma entrada para a página, e mais uma para cada atualização de um bloco que veio depois dela. Cada entrada tem as mesmas partes. Os textos do painel de debug são só em inglês.
+
+### A requisição
+
+| Linha | O que é |
+|---|---|
+| Trace id | O código que o Trama criou para esta requisição. O mesmo código está em cada linha que ele escreveu no log e em cada chamada que ele fez a uma API |
+| Request | O método e o caminho. A query fica de fora, porque uma query pode levar um código ou um token |
+| Panel, Page | As classes do painel e da página. Na galeria, a página é `None` |
+| Block | Só na atualização de um bloco: a classe do bloco |
+| Time | Quanto tempo a requisição levou, até o momento em que o painel foi desenhado |
+| Ended | "Drawn" para uma requisição que desenhou, ou "Sent to `/admin/customers` by the login" para uma que terminou em um redirecionamento: para onde a pessoa foi mandada, e por quem (um middleware, o login, a página) |
+
+### Quem entrou
+
+O nome, o email e o id da pessoa, os escopos que a sua API deu, e quando o token acaba, ou "The API does not say" quando a sessão não tem fim conhecido. Sem ninguém dentro, ele diz "Nobody".
+
+**O token nunca está lá.** O que o painel de debug lê não tem token, então nenhum plugin consegue colocar um token na tela.
+
+### Middleware
+
+Cada middleware declarado para a página, na ordem em que foi declarado, com onde foi declarado (`panel`, `resource` ou `route`) e o que respondeu. Só o que você declarou aparece: o grupo `web` e os outros middleware em volta do painel em `routes/web.php` não aparecem.
+
+| Resposta | Quer dizer |
+|---|---|
+| Passed | Deixou a requisição passar |
+| Redirected to `/admin/login` | Mandou a pessoa para esse caminho. Só o caminho é guardado, sem o host e a query, porque uma query pode levar um código ou um token |
+| Refused with 403 | Parou a requisição com esse status, ou com qualquer coisa que não é um redirecionamento |
+| Not reached | Nunca rodou, porque um antes dele respondeu |
+| Unknown: it ran next to another one, and one of the two answered | O Trama não consegue dizer qual dos dois respondeu. Veja abaixo |
+
+**Por que aparece "Unknown".** O Laravel ordena o middleware de uma rota pela prioridade de middleware da aplicação antes de rodar. Isso pode mover um que você declarou para antes de outro, como acontece com um middleware que faz a pessoa entrar, que roda antes de um limite de requisições como o `throttle`. Quando dois dos seus ficam lado a lado e um deles responde, os dois aparecem como "Unknown", e os que nunca rodaram como "Not reached".
+
+Para saber qual middleware respondeu, o Trama coloca um marcador dele, o `NotesTheStep`, na frente de cada middleware que você declarou. Ele só existe no modo debug, em um painel que indica o painel de debug, e `php artisan route:list -v` mostra o marcador nesse caso.
+
+### API calls
+
+Uma linha para cada chamada feita a uma API, na ordem em que foram feitas:
+
+| Coluna | O que é |
+|---|---|
+| Source | A classe que fez a chamada: um source, ou o autenticador |
+| Method, Path | O método HTTP e o caminho, sem a query |
+| Status | O status da resposta, ou "No answer" quando a API não respondeu |
+| Time | Quanto tempo levou, contando cada tentativa e cada espera |
+| Tries | Quantas vezes a chamada foi tentada. Uma leitura que falhou é tentada de novo, então `2` quer dizer que a primeira tentativa falhou |
+| Problem | A mensagem que a API escreveu quando recusou. Em uma chamada do autenticador, o que a chamada enviou (uma senha, um código, um token) é trocado por `[hidden]` |
+| Span | O span id de cada tentativa |
+
+Cada chamada leva o trace id da requisição para a sua API, no cabeçalho `traceparent` do [W3C Trace Context](https://www.w3.org/TR/trace-context/): `00-<trace id>-<span id>-01`. O span id é o da coluna, então uma tentativa de uma chamada pode ser encontrada nos logs da sua API. Ferramentas de observabilidade que leem `traceparent` acompanham a chamada sem configuração.
+
+O trace id é sempre criado pelo Trama. Um `traceparent` que o navegador envia não é aproveitado.
+
+### O log
+
+As linhas que o Trama escreveu no log da sua aplicação para esta requisição: uma `api_call` para cada chamada a uma API, e uma `api_error` para cada chamada que falhou. Cada uma com o nível, o evento e os campos, entre eles o `trace_id`. As linhas são escritas pelo log da sua aplicação Laravel, então ficam onde ficam as outras linhas dela.
+
+Só as linhas do Trama aparecem, não o log inteiro da aplicação.
+
+### A atualização de um bloco
+
+Depois que a página abriu, cada bloco conversa com o servidor por conta própria. Cada atualização de um bloco é uma requisição própria, com uma entrada própria, "Update of CustomerTable", acrescentada abaixo da entrada da página. A barra conta essas atualizações: "1 block update". Uma atualização tem o próprio middleware, as próprias chamadas e as próprias linhas de log, e nada de outro bloco.
+
+Quando um middleware recusa a atualização de um bloco, o bloco desenha "You have no access to this." (em `pt_BR`, "Você não tem acesso a isto.") e mais nada. A entrada dele no painel de debug diz qual middleware recusou, e com qual status.
+
+Dois blocos atualizados em uma requisição dividem o trace id dessa requisição.
+
+### O caminho que levou até aqui
+
+Uma requisição que termina em um redirecionamento nunca é desenhada. Então o registro dessa requisição espera na sessão do Laravel, seja quem for que respondeu: um middleware, o login (que deu certo ou falhou), a volta de um login feito em outro lugar, ou uma tela do Trama. A próxima página do painel que desenha mostra os registros que esperaram acima da própria entrada, do mais antigo ao mais novo, e a barra diz "Led here by a redirect". É assim que a chamada do login à sua API aparece: na primeira página depois do login.
+
+Esta é a lista de clientes depois de uma visita sem sessão. O `RequireSession` mandou a pessoa para o login, o login chamou a API e mandou a pessoa de volta para cá, e as duas requisições ficam acima da entrada da página.
+
+![O painel de debug aberto na lista de clientes, com duas entradas marcadas com uma linha âmbar à esquerda. A primeira: GET /admin/customers, Ended: Sent to /admin/login by the middleware RequireSession, ninguém dentro, RequireSession declarado no painel com a resposta "Redirected to /admin/login" em vermelho, nenhuma chamada e nada escrito. A segunda: POST /admin/login, Ended: Sent to /admin/customers by the login, nenhum middleware declarado, e uma chamada à API, AdminAuthenticator, POST /auth/login, status 200. Na barra, em âmbar, "Led here by a redirect"](../../../../assets/debug-led-here.png)
+
+Só os redirecionamentos que levaram à página são guardados, os cinco últimos no máximo, e eles são esquecidos depois de mostrados. Não é um histórico. A atualização de um bloco que um middleware mandou embora é guardada do mesmo jeito, e mostrada na página para onde o navegador foi.
+
+Sair não guarda nada, e esquece o que estava esperando: a próxima página pode ser de outra pessoa no mesmo navegador.
+
+### A galeria
+
+O link **Gallery**, à direita da barra, abre a galeria do painel. A galeria não é mais uma entrada do menu.
+
+## Quanto custa
+
+O painel de debug só lê o que o Trama já sabe por ter feito. Ele não intercepta nada, não guarda stack trace e não faz nenhuma requisição própria: chega na resposta da página, e na resposta de cada atualização de bloco.
+
+O custo dele é medido pelo `make bench` no repositório do framework, com a mesma página e a mesma atualização de bloco desenhadas com e sem o painel de debug. Na máquina do projeto, no modo debug, ele acrescentou cerca de 0,4 ms a uma página com uma tabela e 0,1 ms à atualização dessa tabela. Indicado em um painel fora do modo debug, ele acrescentou menos de 0,1 ms. Quando uma mudança faz o painel custar mais do que o orçamento dele, o build do framework falha.
+
+## O que acabou de acontecer
+
+- **Um plugin é indicado, nunca descoberto.** O painel de debug está lá porque uma linha do seu painel diz isso. Nada é registrado sem você ver, e um painel que não indica nenhum plugin não desenha nada no pé.
+- **Ele lê um registro.** O Trama guarda um registro de cada requisição enquanto trabalha: quem ele encontrou dentro, cada chamada, cada linha do log. O log e o painel de debug leem o mesmo registro, então nunca contam duas histórias.
+- **É uma ferramenta para quem constrói o painel.** Os textos dele são só em inglês, e ele tem a mesma aparência em todo tema.
+
+:::note[Vindo do Filament]
+O Filament não tem um painel de debug próprio. Este mostra o que o Trama fez pela requisição, e nada sobre banco de dados, views ou o log inteiro, porque um painel do Trama não tem banco de dados e os dados dele vêm da sua API.
+:::
+
+## Quando dá errado
+
+| O que você vê | Causa | O que fazer |
+|---|---|---|
+| Nenhuma barra no pé da página | A aplicação não está no modo debug, `TRAMA_DEBUG_PANEL` é `false`, ou o painel não indica o `DebugPlugin` | Confira `APP_DEBUG` e `TRAMA_DEBUG_PANEL` no `.env`, e `plugins()` do painel |
+| Nenhuma barra na página de login | A página de login não desenha plugins | Abra uma página do painel |
+| `The panel [...] lists the plugin [...] twice in plugins(). Name each plugin once.` | O mesmo plugin está duas vezes em `plugins()`. A mensagem aparece quando as rotas do painel são registradas | Tire um dos dois |
+| Um middleware aparece como "Unknown" | O roteador rodou esse middleware ao lado de outro que você declarou, e um dos dois respondeu | Leia [Por que aparece "Unknown"](#middleware). Os outros middleware da lista continuam dizendo o que fizeram |
+| Uma chamada tem o status "No answer" | A API não respondeu dentro do timeout, ou não pôde ser alcançada | Confira se a API responde de onde a aplicação roda |
+
+## Próximos passos
+
+- <PageLink href="/tasks/plugin/">Escreva um plugin</PageLink>: o painel de debug é escrito com o mesmo contrato de qualquer plugin.
+- <PageLink href="/tasks/middleware/">Proteja páginas com middleware</PageLink>: o que são os middleware do painel de debug.

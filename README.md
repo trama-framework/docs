@@ -206,8 +206,13 @@ A term that Brazilian developers use in English stays in English. These are the 
 | refuse | recusar |
 | update (of a block) | atualização |
 | marker (of a route) | marcador |
+| debug panel | painel de debug |
+| bar (of the debug panel), foot (of a page) | barra, pé |
+| record (of a request) | registro |
+| redirect | redirecionamento |
+| try (of a call) | tentativa |
 
-Kept in English: resource, source (the class that reads records), label (of a `Ref`), enum, framework, build, middleware, front-end, service provider, panel provider, namespace, migration, model, debug, link, card, cache, favicon, API, login, token, cookie, driver, guard, view, hook, container, single sign-on, state (the text that goes out with a login made somewhere else and comes back).
+Kept in English: plugin, trace id, span id, timeout, stack trace, resource, source (the class that reads records), label (of a `Ref`), enum, framework, build, middleware, front-end, service provider, panel provider, namespace, migration, model, debug, link, card, cache, favicon, API, login, token, cookie, driver, guard, view, hook, container, single sign-on, state (the text that goes out with a login made somewhere else and comes back).
 
 The titles of the parts of a task page:
 

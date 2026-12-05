@@ -48,7 +48,7 @@ A panel without `theme()` uses `TramaTheme` itself.
 
 Open the address of the panel. There is nothing to build and nothing to publish: the next request already has the new look.
 
-A panel with few pages shows little of a theme. While your application runs with `APP_DEBUG=true`, every panel also has a gallery at `/_trama/gallery` under its address, such as `/acme/_trama/gallery`. It is the entry "Gallery" of the menu, and `WelcomePage` links to it as "Component gallery".
+A panel with few pages shows little of a theme. While your application runs with `APP_DEBUG=true`, every panel also has a gallery at `/_trama/gallery` under its address, such as `/acme/_trama/gallery`. `WelcomePage` links to it as "Component gallery", and so does the link "Gallery" of the debug panel.
 
 The gallery is a set of development screens, one for each component of Trama, with the theme of that panel. A screen shows one component in its states, and under each state the code that draws it, behind "Show code". Each has its own address, such as `/acme/_trama/gallery/text-field`. The address of the gallery opens the first one, and a sidebar lists the others in sections. The two pictures at the top of this page are the screen of the text field. The gallery does not exist when debug is off.
 

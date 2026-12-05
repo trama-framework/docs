@@ -63,7 +63,7 @@ Open a guarded page without a session: you are sent to the login, and back to th
 
 ## What just happened
 
-- **A route says what guards it.** There is one list for each page, made of what the panel, the resource and the route declared, and it is the list Laravel runs when the page opens. `php artisan route:list -v` shows it, after the middleware around the panel and the step of Trama that finds the session.
+- **A route says what guards it.** There is one list for each page, made of what the panel, the resource and the route declared, and it is the list Laravel runs when the page opens. `php artisan route:list -v` shows it, after the middleware around the panel and the step of Trama that finds the session. In debug mode, in a panel that names the <PageLink href="/tasks/debug-panel/">debug panel</PageLink>, a marker of Trama, `NotesTheStep`, stands in front of each middleware you declared: it is how the debug panel tells which one answered.
 - **Finding who is signed in and requiring that somebody is are two things.** Trama finds the session before any middleware you declared runs, on every page of a panel that names an authenticator. `RequireSession` only requires it. So where a middleware is written in a list does not change what it sees: it only decides which one answers first.
 - **The login and the files of the theme are outside.** The login page, the way out, the logo and the fonts of the theme are not reached by `middleware()` of the panel, or nobody could sign in.
 - **The middleware around the panel still applies.** What surrounds the line of the panel in `routes/web.php`, such as the `web` group, comes before everything on this page.
@@ -142,9 +142,9 @@ Two things a middleware does on a page have no effect on the update of a block, 
 | `RequireSession guards a page of a panel. Name it in middleware() of the panel, of a resource, or on a route of one of them.` | `RequireSession` was put on a route that is not of a panel | Use it only in the three places of step 1 |
 | `The page [...] shows records of [...], which reads an API, and nobody is signed in there. Add RequireSession to the middleware of the route of the page, of its resource or of its panel.` | An open page has a table that reads an API, and nobody is signed in | Require a session on that page |
 | A page you meant to close opens without a login | No middleware reaches it. An authenticator alone closes nothing | Add `RequireSession` in one of the three places |
-| A block shows "You have no access to this." | A middleware of its page refused the update of that block | It is the guard working. To see why, open the page itself: the middleware answers there with what it really said |
+| A block shows "You have no access to this." | A middleware of its page refused the update of that block | It is the guard working. To see which middleware refused it, and with which status, open the <PageLink href="/tasks/debug-panel/">debug panel</PageLink>: the update of the block is an entry of its own |
 
 ## Next
 
+- <PageLink href="/tasks/debug-panel/">Read the debug panel</PageLink>: what each middleware answered, on every page and every update of a block.
 - <PageLink href="/reference/screen/auth/current-session/">CurrentSession</PageLink> and <PageLink href="/reference/screen/auth/require-session/">RequireSession</PageLink> in the Reference.
-- <PageLink href="/tasks/login/">Add a login to a panel</PageLink>: where a person goes after signing in.

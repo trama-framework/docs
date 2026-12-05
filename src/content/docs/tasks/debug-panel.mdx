@@ -1,0 +1,166 @@
+---
+title: Read the debug panel
+description: Name the debug panel in a panel and read, at the foot of every page, what Trama did for that request, what each middleware answered, who is signed in, each call to the API and each line written to the log.
+sidebar:
+  order: 8
+---
+
+import Example from '../../../components/Example.astro';
+import PageLink from '../../../components/PageLink.astro';
+
+At the end every page of your panel has a bar at its foot, while the application runs in debug mode, and a click on it shows what happened in that request: the page, what each middleware answered, who is signed in, each call to your API and each line Trama wrote to the log.
+
+This is the list of customers of the demo application with the debug panel open:
+
+![The list of customers of the demo in dark mode, with the debug panel open over the lower half of the page. It lists the trace id, the request GET /admin/customers, the panel App\Panels\AdminPanel, the page App\Customers\CustomerListPage, the time, Ended: Drawn, Ana Souza as the person signed in with the scope *, and when the token ends. Under them three tables: Middleware, with RequireSession declared in the panel and the answer Passed in green; API calls, with CustomerSource, GET, /customers, status 200, one try and a span id; and Log, with one line, info api_call, and its fields. At the very bottom the bar: Debug, GET /admin/customers, the time, 1 API call, and a link Gallery at the right](../../../assets/debug-panel.png)
+
+## Before you start
+
+- A panel that answers at its address. <PageLink href="/tasks/installation/">Install Trama</PageLink> ends with one.
+- Your application running with `APP_DEBUG=true`. A new Laravel application does, on your machine.
+
+## The steps
+
+### 1. Name the debug panel in the panel
+
+The debug panel is a plugin that comes with Trama, `DebugPlugin`. A panel has it by naming it in `plugins()`. This is the panel of the demo application:
+
+<Example file="demo/app/Panels/AdminPanel.php" />
+
+That one line is all there is. The Acme panel of the demo names it too, in the same way.
+
+### 2. Open a page of the panel
+
+Every page of the panel now has a bar at its foot. It also appears on the welcome page and in the gallery, and not on the login page.
+
+![The foot of the list of customers: the last two rows of the table, and under them a dark bar with a bug icon, the word Debug and an arrow, the request GET /admin/customers, the time and 1 API call, and a link Gallery at the right](../../../assets/debug-bar.png)
+
+The bar says the request, how long it took up to the moment the bar was drawn, and how many calls to the API it made. Click **Debug** to open the panel, and again to close it.
+
+### 3. Turn it off
+
+The debug panel draws only in debug mode. With `APP_DEBUG=false`, as in production, it draws nothing, whatever `plugins()` says. So the line can stay in the panel.
+
+To turn it off in debug mode too, on one machine, set this variable in the `.env` file of the application:
+
+```ini title=".env (fragment)"
+TRAMA_DEBUG_PANEL=false
+```
+
+To take it away for good, take the line away from `plugins()`.
+
+## What the debug panel shows
+
+The open panel has one entry for the page, and one more for each update of a block that came after it. Each entry has the same parts.
+
+### The request
+
+| Line | What it is |
+|---|---|
+| Trace id | The code Trama made for this request. The same code is on every line it wrote to the log and on every call it made to an API |
+| Request | The method and the path. The query is left out, because a query can carry a code or a token |
+| Panel, Page | The classes of the panel and of the page. On the gallery, the page is `None` |
+| Block | Only on the update of a block: the class of the block |
+| Time | How long the request took, up to the moment the panel was drawn |
+| Ended | "Drawn" for a request that drew, or "Sent to `/admin/customers` by the login" for one that ended in a redirect: where the person was sent, and by what (a middleware, the login, the page) |
+
+### Who is signed in
+
+The name, the email and the id of the person, the scopes your API gave, and when the token ends, or "The API does not say" when the session has no end known. With nobody signed in, it says "Nobody".
+
+**The token is never there.** What the debug panel reads has no token in it, so no plugin can put a token on a screen.
+
+### Middleware
+
+Every middleware declared for the page, in the order it was declared, with where it was declared (`panel`, `resource` or `route`) and what it answered. Only what you declared is listed: the `web` group and the other middleware around the panel in `routes/web.php` are not.
+
+| Answer | Means |
+|---|---|
+| Passed | It let the request through |
+| Redirected to `/admin/login` | It sent the person to that path. Only the path is kept, without the host and the query, because a query can carry a code or a token |
+| Refused with 403 | It stopped the request with that status, or with anything that is not a redirect |
+| Not reached | It never ran, because one before it answered |
+| Unknown: it ran next to another one, and one of the two answered | Trama cannot tell which of the two answered. See below |
+
+**Why "Unknown" happens.** Laravel sorts the middleware of a route by the middleware priority of the application before it runs them. That can move one you declared ahead of another, as it does with a middleware that signs people in, which runs before a limit of requests such as `throttle`. When two of yours end up side by side and one of them answers, both are shown as "Unknown", and the ones that never ran as "Not reached".
+
+To tell which middleware answered, Trama puts a marker of its own, `NotesTheStep`, in front of each middleware you declared. It is there only in debug mode, in a panel that names the debug panel, and `php artisan route:list -v` shows it then.
+
+### API calls
+
+One row for each call made to an API, in the order they were made:
+
+| Column | What it is |
+|---|---|
+| Source | The class that made the call: a source, or the authenticator |
+| Method, Path | The HTTP method and the path, without the query |
+| Status | The status of the answer, or "No answer" when the API did not answer |
+| Time | How long it took, every try and every wait counted |
+| Tries | How many times it was tried. A read that failed is tried again, so `2` means the first try failed |
+| Problem | The message the API wrote when it refused. In a call of the authenticator, what the call sent (a password, a code, a token) is replaced by `[hidden]` |
+| Span | The span id of each try |
+
+Each call carries the trace id of the request to your API, in the `traceparent` header of [W3C Trace Context](https://www.w3.org/TR/trace-context/): `00-<trace id>-<span id>-01`. The span id is the one in the column, so one try of one call can be found in the logs of your API. Tools of observability that read `traceparent` follow it without configuration.
+
+The trace id is always made by Trama. A `traceparent` the browser sends is not taken.
+
+### The log
+
+The lines Trama wrote to the log of your application for this request: one `api_call` for each call to an API, and one `api_error` for each call that failed. Each with its level, its event and its fields, `trace_id` among them. The lines are written through the logging of your Laravel application, so they are where its other lines are.
+
+Only the lines of Trama are shown, not the whole log of the application.
+
+### The update of a block
+
+After the page opened, each block talks to the server by itself. Each update of a block is a request of its own, with its own entry, "Update of CustomerTable", added under the one of the page. The bar counts them: "1 block update". An update has its own middleware, its own calls and its own log lines, and nothing of another block.
+
+When a middleware refuses the update of a block, the block draws "You have no access to this." and nothing more. Its entry in the debug panel says which middleware refused it, and with which status.
+
+Two blocks updated in one request share the trace id of that request.
+
+### The way that led here
+
+A request that ends in a redirect is never drawn. So the record of such a request waits in the session of Laravel, whatever answered it: a middleware, the login (that succeeded or failed), the return of a login made somewhere else, or a screen of Trama. The next page of the panel that draws shows the records that waited above its own entry, oldest first, and the bar says "Led here by a redirect". That is how the call of the login to your API appears: on the first page after the login.
+
+This is the list of customers after a visit with no session. `RequireSession` sent the person to the login, the login called the API and sent the person back here, and both requests are above the entry of the page.
+
+![The debug panel open on the list of customers, with two entries marked with an amber line at their left. The first: GET /admin/customers, Ended: Sent to /admin/login by the middleware RequireSession, nobody signed in, RequireSession declared in the panel with the answer "Redirected to /admin/login" in red, no call and nothing written. The second: POST /admin/login, Ended: Sent to /admin/customers by the login, no middleware declared, and one API call, AdminAuthenticator, POST /auth/login, status 200. In the bar, in amber, "Led here by a redirect"](../../../assets/debug-led-here.png)
+
+Only the redirects that led to the page are kept, the last five at most, and they are forgotten once shown. It is not a history. The update of a block that a middleware sent away is kept in the same way, and shown on the page the browser went to.
+
+Signing out keeps nothing, and forgets what was waiting: the next page may be of another person in the same browser.
+
+### The gallery
+
+The link **Gallery**, at the right of the bar, opens the gallery of the panel. The gallery is no longer an entry of the menu.
+
+## What it costs
+
+The debug panel only reads what Trama already knows for having done it. It intercepts nothing, keeps no stack trace and makes no request of its own: it arrives in the answer of the page, and in the answer of each block update.
+
+Its cost is measured by `make bench` in the framework repository, the same page and the same block update drawn with the debug panel and without it. On the machine of the project, in debug mode, it added about 0.4 ms to a page with a table and 0.1 ms to the update of that table. Named in a panel outside debug mode, it added less than 0.1 ms. When a change makes it cost more than its budget, the build of the framework fails.
+
+## What just happened
+
+- **A plugin is named, never found.** The debug panel is there because one line of your panel says so. Nothing is registered behind your back, and a panel that names no plugin draws nothing at its foot.
+- **It reads one record.** Trama keeps a record of each request as it works: who it found signed in, each call, each line of the log. The log and the debug panel read the same record, so they never tell two stories.
+- **It is a tool for whoever builds the panel.** Its texts are in English only, and it looks the same in every theme.
+
+:::note[Coming from Filament]
+Filament has no debug panel of its own. This one shows what Trama did for the request, and nothing about the database, the views or the whole log, because a panel of Trama has no database and its data comes from your API.
+:::
+
+## When it goes wrong
+
+| What you see | Cause | What to do |
+|---|---|---|
+| No bar at the foot of the page | The application is not in debug mode, `TRAMA_DEBUG_PANEL` is `false`, or the panel does not name `DebugPlugin` | Check `APP_DEBUG` and `TRAMA_DEBUG_PANEL` in `.env`, and `plugins()` of the panel |
+| No bar on the login page | The login page draws no plugin | Open a page of the panel |
+| `The panel [...] lists the plugin [...] twice in plugins(). Name each plugin once.` | The same plugin is in `plugins()` twice. It appears when the routes of the panel are registered | Take one of the two away |
+| A middleware is "Unknown" | The router ran it next to another one you declared, and one of the two answered | Read [Why "Unknown" happens](#middleware). The other middleware of the list still say what they did |
+| A call has the status "No answer" | The API did not answer within the timeout, or could not be reached | Check that the API answers from where the application runs |
+
+## Next
+
+- <PageLink href="/tasks/plugin/">Write a plugin</PageLink>: the debug panel is written with the same contract any plugin has.
+- <PageLink href="/tasks/middleware/">Guard pages with middleware</PageLink>: what the middleware in the debug panel are.

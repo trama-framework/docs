@@ -12,7 +12,7 @@ At the end you have a panel that answers at its address, with the look of Trama.
 
 This is the welcome page of the panel at `/acme` of the demo application, which has a look of its own. Yours has the look of Trama until you give it another:
 
-![The welcome page of the Acme panel in light mode: the Acme logo at the top, a menu on the left with one entry, Gallery, the sentence "The loom is set." and under it "This panel is running. Weave your first page, and this screen steps aside.", an indigo button "Documentation" and a white button "Component gallery"](../../../assets/demo-acme-welcome.png)
+![The welcome page of the Acme panel in light mode: the Acme logo at the top and no menu, the sentence "The loom is set." and under it "This panel is running. Weave your first page, and this screen steps aside.", an indigo button "Documentation" and a white button "Component gallery". At the foot, the dark bar of the debug panel: Debug, GET /acme, 10.4 ms, 0 API calls, and a link Gallery](../../../assets/demo-acme-welcome.png)
 
 ## Before you start
 
@@ -48,6 +48,8 @@ A panel is a class that extends `Panel`. It says two things: its address, in `pa
 
 `$route->page('/', WelcomePage::class)` puts `WelcomePage`, a page that comes with Trama, at the address of the panel itself. Write that line in a new panel: **a panel answers only at the addresses it declares**, its own address included. Without a page at `/`, the address of the panel answers 404.
 
+`plugins()` names `DebugPlugin`, the debug panel: a bar at the foot of every page that shows what Trama did for it, drawn only in debug mode. Keep the line in a new panel. <PageLink href="/tasks/debug-panel/">Read the debug panel</PageLink> covers it.
+
 `name()` and `theme()` are optional. Without them the panel is called `Trama` and uses `TramaTheme`, the default look. `AcmeTheme` is a theme of the demo application, so leave `theme()` out until you have a theme of your own.
 
 For a panel at `/admin`, return `/admin` in `path()`.
@@ -62,7 +64,7 @@ Open the address of your panel.
 
 It shows the welcome page: the sentences "The loom is set." and "This panel is running. Weave your first page, and this screen steps aside.", a link to this documentation, and what to do with the address you are on: put a page of your own there, in the place of `WelcomePage`. It is written in the language of your application, English or Brazilian Portuguese.
 
-While your application runs with `APP_DEBUG=true`, as a new Laravel application does on your machine, the panel also has the gallery, with every component of Trama in each of its states. It is the entry "Gallery" of the menu and the button "Component gallery" of the welcome page, at `_trama/gallery` under the address of the panel.
+While your application runs with `APP_DEBUG=true`, as a new Laravel application does on your machine, the panel also has the gallery, with every component of Trama in each of its states. It is the button "Component gallery" of the welcome page and the link "Gallery" of the debug panel, at `_trama/gallery` under the address of the panel.
 
 ## What just happened
 

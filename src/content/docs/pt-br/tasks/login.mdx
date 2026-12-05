@@ -110,6 +110,7 @@ A barra superior agora tem um botão com as iniciais da pessoa. Ele abre um menu
 - **O token é trocado antes de acabar.** Em uma requisição ao painel, quando faltam menos de 300 segundos para o token acabar, o painel chama `refresh()` e guarda o token novo. A pessoa não percebe nada. Um token que já acabou, ou que a API não aceita mais, leva a pessoa para a página de login.
 - **A pessoa volta para onde estava indo.** Quem pede, sem uma sessão, um endereço que exige uma é levado para a página de login com esse endereço na query, como `redirectTo`, e cai nele depois de entrar, com a query string dele. Nada disso fica guardado na sessão. Isso vale para endereços que foram lidos com `GET`. Veja [Para onde um login leva](#para-onde-um-login-leva).
 - **Tentativas repetidas são pausadas.** A página de login aceita cinco tentativas para um email a partir de um endereço IP dentro de um minuto, e vinte tentativas a partir de um endereço IP, seja qual for o email. Depois disso, as próximas tentativas são recusadas sem chamar a API até esse minuto acabar. Toda tentativa conta, inclusive a da senha certa, e entrar zera a contagem daquele email.
+- **Toda chamada do login fica no log.** Entrar, trocar o token e sair são uma linha do log cada, com o trace id da requisição, e nenhuma tem a senha ou o token. Veja [Chamadas que um autenticador faz](#chamadas-que-um-autenticador-faz).
 - **Sem `authenticator()` o painel não tem login.** Esse é o padrão: o painel não tem página de login, o endereço `login` dele responde 404, e `RequireSession` é recusado nele com um erro, porque não teria para onde mandar as pessoas.
 
 Para mudar os 300 segundos em todos os autenticadores, defina `TRAMA_REFRESH_WHEN_SECONDS_LEFT` no ambiente. Para mudar em um só, sobrescreva `refreshWhenSecondsLeft()`.
@@ -201,13 +202,14 @@ final class AdminAuthenticator extends FormAuthenticator
 }
 ```
 
-Esse é o jeito de encaixar uma API com outro formato: não há hooks, você sobrescreve o método cuja resposta é diferente. Estes são os métodos de `FormAuthenticator`:
+Esse é o jeito de encaixar uma API com outro formato: não há hooks, você sobrescreve o método cuja resposta é diferente. Estes são os métodos de `FormAuthenticator`. Os três depois de `path()` são de todo autenticador, e um `RedirectAuthenticator` também tem esses métodos:
 
 | Método | Padrão | O que diz |
 |---|---|---|
 | `path(): string` | Obrigatório | O endereço das chamadas de autenticação |
 | `baseUrl(): string` | `TRAMA_API_URL` | O endereço da API |
 | `timeoutInSeconds(): int` | `10` | Quanto tempo uma chamada espera por uma resposta |
+| `api(): PendingRequest` | Apontado para `baseUrl()`, com `timeoutInSeconds()` | O cliente HTTP para uma chamada que o próprio autenticador faz. Veja [Chamadas que um autenticador faz](#chamadas-que-um-autenticador-faz) |
 | `loginView(): string` | `'trama::auth.login'` | A view da página de login |
 | `requiredFields(): array` | `['email', 'password']` | Os campos da página de login que precisam estar preenchidos antes de a API ser chamada |
 | `refreshWhenSecondsLeft(): int` | `300`, ou `TRAMA_REFRESH_WHEN_SECONDS_LEFT` | Quão perto do fim um token é trocado |
@@ -307,74 +309,11 @@ Quando as pessoas entram em outro lugar e voltam, como no OAuth ou no single sig
 | `redirectTo(string $state, string $callbackUrl): string` | O endereço para onde a pessoa é enviada, para entrar |
 | `loginFromCallback(CallbackData $callback): Session` | Faz entrar a pessoa que voltou, e devolve o `Session` dela |
 
-Este autenticador é para o Acme ID, um serviço que segue o OAuth: ele manda a pessoa de volta com um `code`, troca o código por um token em `/token`, e diz quem é a pessoa em `/userinfo`.
+Este autenticador é um dos testes do Trama. Ele faz uma chamada de verdade à API de demonstração com `api()`: o código que volta é trocado ali por uma sessão, com `/auth/login` ou `/auth/me`. Um autenticador para um serviço de verdade manda a pessoa para esse serviço em `redirectTo()`, e troca o código nesse serviço em `loginFromCallback()`.
 
-```php title="app/Auth/AcmeIdAuthenticator.php (trecho)"
-<?php
+<Example file="packages/trama/tests/Fixtures/Auth/SsoAuthenticator.php" />
 
-declare(strict_types=1);
-
-namespace App\Auth;
-
-use Illuminate\Http\Client\ConnectionException;
-use Trama\Data\Api\ApiError;
-use Trama\Data\Api\ApiException;
-use Trama\Data\Session;
-use Trama\Data\User;
-use Trama\Screen\Auth\CallbackData;
-use Trama\Screen\Auth\RedirectAuthenticator;
-
-final class AcmeIdAuthenticator extends RedirectAuthenticator
-{
-    private const string ACME_ID = 'https://id.acme.example';
-
-    public function redirectTo(string $state, string $callbackUrl): string
-    {
-        return self::ACME_ID.'/authorize?'.http_build_query([
-            'response_type' => 'code',
-            'client_id' => $this->environment->string('ACME_ID_CLIENT'),
-            'redirect_uri' => $callbackUrl,
-            'state' => $state,
-        ]);
-    }
-
-    public function loginFromCallback(CallbackData $callback): Session
-    {
-        try {
-            $token = $this->http->asForm()->acceptJson()->post(self::ACME_ID.'/token', [
-                'grant_type' => 'authorization_code',
-                'code' => $callback->string('code'),
-                'redirect_uri' => $callback->callbackUrl,
-                'client_id' => $this->environment->string('ACME_ID_CLIENT'),
-                'client_secret' => $this->environment->string('ACME_ID_SECRET'),
-            ])->json('access_token');
-
-            $person = is_string($token)
-                ? $this->http->withToken($token)->acceptJson()->get(self::ACME_ID.'/userinfo')->json()
-                : null;
-        } catch (ConnectionException) {
-            throw new ApiException(0, new ApiError($this->message('unreachable')));
-        }
-
-        if (! is_string($token) || ! is_array($person) || ! is_string($person['sub'] ?? null)) {
-            throw ApiException::ofStatus(401, new ApiError('Acme ID did not confirm this sign in.'));
-        }
-
-        return new Session(
-            token: $token,
-            expiresAt: null,
-            user: new User(
-                $person['sub'],
-                is_string($person['name'] ?? null) ? $person['name'] : '',
-                is_string($person['email'] ?? null) ? $person['email'] : '',
-            ),
-            scopes: [],
-        );
-    }
-}
-```
-
-O painel indica esse autenticador em `authenticator()`, como no passo 3. `ACME_ID_CLIENT` e `ACME_ID_SECRET` são variáveis de ambiente da sua aplicação, lidas com `$this->environment`.
+O painel indica esse autenticador em `authenticator()`, como no passo 3. As chamadas de `loginFromCallback()` são feitas com `$this->api()`, como [Chamadas que um autenticador faz](#chamadas-que-um-autenticador-faz) explica. Quando elas vão para outro serviço e não para a sua API, sobrescreva `baseUrl()` para devolver o endereço desse serviço.
 
 O que o painel faz em volta dos dois métodos:
 
@@ -391,6 +330,17 @@ O que o painel faz em volta dos dois métodos:
 O `expiresAt` de um `Session` é quando o token deixa de funcionar. O autenticador acima entrega `null`: o serviço não diz. Uma sessão assim nunca é trocada, e o painel nunca encerra essa sessão pelo relógio. Ela acaba quando a pessoa sai, ou quando a API recusa o token.
 
 Quando existe um fim, o painel chama `refresh()` quando o fim está perto. O `refresh()` de um `RedirectAuthenticator` devolve `null`, que diz que não há troca: o token é usado até o fim, e então a pessoa entra de novo. Sobrescreva `refresh()` para devolver um `Session` com um token novo quando o outro serviço souber trocar um.
+
+## Chamadas que um autenticador faz
+
+Um autenticador que chama uma API por conta própria, como faz o `loginFromCallback()` acima, faz a chamada com `$this->api()`. Ele devolve um cliente HTTP do Laravel, um `PendingRequest`, já apontado para `baseUrl()` e com o timeout de `timeoutInSeconds()`, então uma chamada escreve só o caminho. As chamadas do `FormAuthenticator` também são feitas com ele.
+
+O que uma chamada feita com `api()` faz, e que um cliente montado por você não faria:
+
+- **Ela leva o trace id da requisição.** Cada chamada é enviada com um cabeçalho `traceparent` do [W3C Trace Context](https://www.w3.org/TR/trace-context/), `00-<trace id>-<span id>-01`, com o trace id da requisição e um span id próprio. Assim os logs da sua API e o log do painel contam a mesma requisição.
+- **Ela é escrita no log.** Cada chamada é uma linha `api_call`, com a classe do autenticador como `source`, o método, o caminho, o status e o tempo, e uma chamada que falha adiciona uma linha `api_error` com a mensagem que a API escreveu. O <PageLink href="/tasks/debug-panel/">painel de debug</PageLink> mostra a chamada junto com as outras: um login termina em um redirecionamento, então as chamadas dele aparecem na primeira página depois dele.
+- **Nada do que foi enviado é guardado.** O corpo, a senha ou o código dentro dele, a query e o token do cabeçalho `Authorization` nunca chegam ao log nem ao painel de debug. Só o caminho é escrito, e quando a API repete um desses valores na mensagem, ele é trocado por `[hidden]`.
+- **Ela não segue redirecionamentos.** Uma resposta que redireciona encerra a chamada, com o status dela, como `302`. Não ligue os redirecionamentos de novo, com `withOptions()` ou de qualquer outro jeito: um redirecionamento levaria o código, o token ou a senha para onde a resposta aponta.
 
 ## Para onde um login leva
 

@@ -48,7 +48,7 @@ Um painel sem `theme()` usa o próprio `TramaTheme`.
 
 Abra o endereço do painel. Não há build para rodar nem nada para publicar: a próxima requisição já vem com a nova aparência.
 
-Um painel com poucas páginas mostra pouco de um tema. Enquanto a sua aplicação roda com `APP_DEBUG=true`, todo painel também tem uma galeria em `/_trama/gallery` abaixo do endereço dele, como em `/acme/_trama/gallery`. Ela é a entrada "Gallery" do menu, e a `WelcomePage` tem um link para ela, "Component gallery".
+Um painel com poucas páginas mostra pouco de um tema. Enquanto a sua aplicação roda com `APP_DEBUG=true`, todo painel também tem uma galeria em `/_trama/gallery` abaixo do endereço dele, como em `/acme/_trama/gallery`. A `WelcomePage` tem um link para ela, "Component gallery", e o painel de debug também, "Gallery".
 
 A galeria é um conjunto de telas de desenvolvimento, uma para cada componente do Trama, com o tema daquele painel. Uma tela mostra um componente em seus estados e, abaixo de cada estado, o código que o desenha, em "Show code". Cada uma tem o próprio endereço, como `/acme/_trama/gallery/text-field`. O endereço da galeria abre a primeira, e uma barra lateral lista as outras em seções. As duas imagens no topo desta página são a tela do campo de texto. A galeria não existe com o debug desligado.
 
