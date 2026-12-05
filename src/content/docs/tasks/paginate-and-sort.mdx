@@ -1,0 +1,189 @@
+---
+title: Paginate and sort a list
+description: A table cuts its list in pages by what your API answers, sorts by the columns you mark, says what it shows when there are no records, and keeps its page and its sort in the address of the page.
+sidebar:
+  order: 6
+---
+
+import Example from '../../../components/Example.astro';
+import PageLink from '../../../components/PageLink.astro';
+
+At the end your list has pages, the columns you chose can be sorted, an empty list says what you wrote, and the page and the sort of the list are in the address: reloading keeps them, and a link to them can be sent to someone.
+
+This is the list of customers of the demo application at `/admin/customers?page=2&sort=name`, the second page of the list sorted by name:
+
+![The list of customers of the demo in dark mode, with a menu of two entries, Customers and Activity. The header of the column Name has an arrow pointing up, the header of Email an arrow pointing down in grey, and Group has none. The table has 25 rows, from Edsger Hopper to Linus Hopper. At its foot, on the left, "Showing 26 to 50 of 64 results", and on the right an arrow to the previous page, the numbers 1, 2 and 3, with 2 highlighted in lime, and an arrow to the next page](../../../assets/table-pages-customers.png)
+
+## Before you start
+
+- A list page. <PageLink href="/tasks/list-page/">Build a list page</PageLink> ends with one.
+- An API that cuts its list in pages and says so in its answer. [What your API has to answer](#what-your-api-has-to-answer), below, has the two forms a source of Trama reads.
+
+## The steps
+
+### 1. Open the list: it already has pages
+
+There is nothing to write. A table never says which kind of pagination it has. It asks its source for one page of records, and draws what the answer of the API says about pages:
+
+| The API answers | The table draws |
+|---|---|
+| A total and the number of the page | A line such as "Showing 26 to 50 of 64 results", the number of each page, and an arrow to the previous and to the next page |
+| Where the next and the previous pages are, as two cursors, and no total | Two buttons, "Previous" and "Next", each one only when there is a page on that side |
+| Nothing about pages | The records, and nothing at their foot |
+
+The list of customers of the demo is of the first kind, as in the picture above. Its numbers are the first two pages, the last two, and two on each side of the page you are on, with "..." where pages are left out. A list that fits in one page shows its total and no numbers.
+
+The list "Activity" of the demo, at `/admin/activity`, is of the second kind: its API does not count what happened, so nobody can say how many pages there are. This is its second page:
+
+![The list Activity of the demo in dark mode: the entry Activity highlighted in the menu, the title "Activity" and a table with the columns What happened, Customer and When, with 20 rows, the first one "Barbara Hamilton was moved to another group.", Barbara Hamilton, 2026-12-18 15:00. At the foot of the table a button "Previous" on the left and a button "Next" on the right, and no numbers and no total](../../../assets/table-pages-activity.png)
+
+Nothing in the source of that list says how it is paginated either:
+
+<Example file="demo/app/Events/EventSource.php" />
+
+The texts of the pagination are written in the language of your application, in English or in Brazilian Portuguese.
+
+A list with numbered pages always shows its total. How the rest is drawn follows the width of the table:
+
+| Width of the table | At its foot |
+|---|---|
+| About 48rem or more | The total and the numbers, in one line |
+| Between 34rem and 48rem | The total, and the numbers under it |
+| Less than 34rem, as on a phone | The total, and "Previous" and "Next" under it, in the place of the numbers |
+
+### 2. Choose the size of a page
+
+A page has 25 records. To have another size, write `pageSize()` in the table. The table of the list "Activity" asks for pages of 20:
+
+<Example file="demo/app/Events/EventTable.php" />
+
+The source is asked for pages of that size, on every page of the list. The person does not change it on the screen.
+
+### 3. Let a column be sorted
+
+Add `->sortable()` to a column, and its header becomes a button. This is the table of the customers, sortable by name and by email:
+
+<Example file="demo/app/Customers/CustomerTable.php" />
+
+A sort has three states, and a click on the header goes from one to the next: ascending, descending, and none, which is the order your API gives. Each click takes the list back to its first page. The arrow of the header says the direction of the column the list is sorted by.
+
+**The API sorts, not the table.** The click sends the name of the column and the direction to your API, and the table draws the records in the order they come back. So mark as sortable only a column your API can sort by. A list nobody sorted is in the order of your API: the table has no default sort.
+
+### 4. Say what an empty list shows
+
+A list with no records shows one sentence, "No records found.", in the language of your application. To say something of your own, write `emptyState()` in the table, as `EventTable` of step 2 does:
+
+| Part | Required | What it is |
+|---|---|---|
+| `$emptyState->title('...')` | Yes | The main sentence |
+| `->description('...')` | No | One line under the title |
+| `->icon(Icon::Clock)` | No | An icon above the title: a case of `Icon`, or of an enum of icons of your project. Without it, no icon is drawn |
+
+`$context` is the situation the table is in. In a list it carries who is signed in, in `$context->session`.
+
+The list "Activity" of the demo always has records, so its empty state is not seen there. This is an empty state with the three parts, as the gallery of the demo draws it, in "With no rows":
+
+![An empty table in dark mode, as a story of the gallery called "With no rows": in the middle of an empty frame, a round grey icon of two people, under it the title "No customers yet" in white, and under the title the line "Customers you create will show up here." in grey](../../../assets/table-empty-state.png)
+
+An empty state has no buttons yet.
+
+## The address of a list
+
+The page and the sort of a table are written in the address of its page, each time the person changes them:
+
+| In the address | Means | Left out when |
+|---|---|---|
+| `page` | The number of the page, of a list with numbered pages | It is the first page |
+| `cursor` | The cursor of the page, of a list paginated by cursor, as the API gave it | It is the first page |
+| `sort` | The name of the column the list is sorted by | Nobody sorted the list |
+| `dir` | `desc`, for the descending direction | The direction is ascending |
+
+So `/admin/customers?sort=name&dir=desc&page=2` is the second page of the customers sorted by name, from the last to the first. Three things follow:
+
+- **Reloading the page keeps the page and the sort.**
+- **The back button of the browser goes back one step of the list.** Each click on a page or on a header is one step of the history of the browser, and a sort that also goes back to the first page is one step, not two.
+- **A link can be shared.** Whoever opens it, and may open the page, lands on the same page of the list, sorted in the same way.
+
+The size of a page is not in the address. It is what `pageSize()` says.
+
+### A value that is not valid is ignored
+
+What is in an address is whatever somebody typed there, so the table checks each value before using it. One that is not valid is ignored, and the table opens as if it were not there:
+
+| In the address | The table opens |
+|---|---|
+| `page=0`, `page=-2`, `page=two`, `page=2.5` | On the first page |
+| `sort=group`, the name of a column that is not marked with `->sortable()`, or of no column at all | In the order of the API. The name is not sent to the API |
+| `dir=sideways`, or anything that is not `desc` | In the ascending direction |
+| `dir=desc` with no `sort` | In the order of the API |
+| `cursor=...`, a cursor your API refuses | On the first page. The table asks once more, without the cursor |
+| `page=99`, in a list with three numbered pages | On the last page there is, the third |
+
+### A page with more than one table
+
+The first table of a page uses the plain names: `page`, `cursor`, `sort` and `dir`. Every other table of the same page uses them after a prefix: the name of the class of the table, without `Table` and in snake case. The second table of a page, of the class `OrderItemTable`, keeps its state in `order_item_page`, `order_item_cursor`, `order_item_sort` and `order_item_dir`.
+
+A click on one table changes its own names in the address and asks the API for that table only.
+
+The first table is the first one `blocks()` of the page returns. Move another table to the first place and the addresses people kept stop meaning what they meant.
+
+Two tables after the first one cannot have the same prefix, because they would read each other's page. A page with them stops with an error when it is opened. See [When it goes wrong](#when-it-goes-wrong).
+
+## What your API has to answer
+
+A source that extends `ApiSource` reads the pagination from `_meta.pagination` of the answer of a list, written in one of two ways. The [protocol of the demo API](https://github.com/trama-framework/demo-api#the-protocol-in-short) is the same one, in short.
+
+| | Numbered pages | By cursor |
+|---|---|---|
+| `_meta.pagination` of the answer | `total`, `page`, `page_size`, `total_pages` | `next_cursor`, `previous_cursor`, `page_size`, and no `page` |
+| The table asks for a page with | `page` and `page_size` | `cursor`, as the API gave it, and `page_size` |
+| There is no next page when | `page` is the last one | `next_cursor` is `null` |
+
+A cursor is a text only your API understands. The table sends it back as it came, and never reads it.
+
+The first page of every list is asked with no cursor, and may arrive with `page=1`, because the table does not know yet which kind the list is. An API that paginates by cursor answers its first page to that, and ignores `page`.
+
+A list that is sorted is asked with two more parameters: `order_by`, the name of the column in snake case, and `order_dir`, `asc` or `desc`.
+
+An answer with no `_meta.pagination` is a list that is not cut in pages: the table draws every record that came, and nothing at its foot.
+
+## What just happened
+
+- **The answer decides what is drawn.** Numbers and a total, or previous and next, come from what your API said about that list, so the same table class works over an API that counts and over one that does not.
+- **The API is the authority on the order.** The table shows a control and passes the choice on. It does not sort the records it has, and it does not check whether your API accepts a sort it offers.
+- **The table only refuses what it never offered.** A column in the address that the table does not show as sortable is not sent to your API. That is a check of what a stranger typed, not of what your API allows.
+- **The state is of the table, and the address keeps it.** A click on a table updates that block alone. The address is where its page and its sort wait between two visits.
+
+:::note[Coming from Filament]
+- There is no `paginated()` and no `paginationMode()`. The kind of pagination is the one your API answers with.
+- There is no `paginationPageOptions()` and no select of records per page on the screen. The size of a page is `pageSize()` of the table.
+- There is no `defaultSort()`. The order of a list nobody sorted is the one of your API.
+- `->sortable()` takes no columns and no query. It shows the control, and the API sorts.
+- There is no `searchable()`.
+- `emptyStateHeading()`, `emptyStateDescription()` and `emptyStateIcon()` are the title, the description and the icon of what `emptyState()` of the table returns.
+- There is no `queryStringIdentifier()`. The page and the sort are in the address with nothing declared, and a second table of a page gets its prefix from the name of its class.
+:::
+
+## What it cannot do yet
+
+- **No filters and no search.** A table has no filters yet.
+- **No buttons in the empty state.**
+- **An error of the API takes the page down.** When the API fails while a table reads it, the whole page answers with the error, not only the table.
+
+## When it goes wrong
+
+| What you see | Cause | What to do |
+|---|---|---|
+| `The page [...] has two tables that would keep their page and their sort under the same names in its address, [...page] and the others: [...] and another one of the same name. Only the first table of a page may share its name with another one.` | Two tables after the first one of the page have the same prefix: the same class placed twice, or two classes with the same name in different namespaces. It appears when the page is opened | Give one of the two a class with another name |
+| Nothing at the foot of the table | The API answered no `_meta.pagination`, or the list has no page to go to: no record at all, or, by cursor, no cursor on either side | Check the answer of your API to the call, in the <PageLink href="/tasks/debug-panel/">debug panel</PageLink> and in the API itself |
+| "Previous" and "Next" where you expected numbers | `_meta.pagination` of the answer has a cursor and no `page`, so it was read as a list by cursor. Or the table has less than 34rem of width, and the total is above the two buttons | Answer `total`, `page`, `page_size` and `total_pages`. On a narrow table it is how the numbers are drawn |
+| A page has another number of records than `pageSize()` says | Your API does not read `page_size`, or has a limit of its own | Read `page_size` in the API |
+| A click on a header changes the arrow and not the order | Your API ignores `order_by` | Sort in the API, or take `->sortable()` away from the column |
+| An address with `cursor` opens the first page of the list | The cursor is not one your API gave for that list, and the API refused it. The demo API answers `400` to it, and the table asked once more without it | Nothing. A cursor is only good for the list that gave it |
+| An error of the API after a click on a header | Your API refused to sort by that column. The demo API answers `400` to a column it does not sort by | Mark as sortable only a column the API sorts by |
+| A value typed in the address does nothing | It is not valid, and it was ignored | See [A value that is not valid is ignored](#a-value-that-is-not-valid-is-ignored) |
+
+## Next
+
+- <PageLink href="/tasks/debug-panel/">Read the debug panel</PageLink>: each change of page and each sort is an update of the table, with its own call to your API.
+- <PageLink href="/reference/screen/table/table/">Table</PageLink>, <PageLink href="/reference/screen/table/empty-state/">EmptyState</PageLink> and <PageLink href="/reference/data/api/trama-api-contract/">TramaApiContract</PageLink> in the Reference: every method, with its signature.

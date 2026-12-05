@@ -12,7 +12,7 @@ Ao final a aplicação de demonstração do Trama roda na sua máquina, você es
 
 A demonstração é uma aplicação Laravel pequena com dois painéis, guardada na pasta `demo` do [repositório do framework](https://github.com/trama-framework/framework). Todo exemplo desta documentação é um arquivo dela. Esta é a lista de clientes, em `/admin/customers`:
 
-![A lista de clientes da demonstração no modo escuro: o logo do Trama no topo, um menu à esquerda com uma entrada, Customers, destacada em verde-limão, o título "Customers" e uma tabela com as colunas Name, Email e Group, cuja primeira linha é Ada Lovelace, ada.lovelace@example.com, Retail. No pé, a barra do painel de debug: Debug, GET /admin/customers, o tempo, 1 API call, e um link Gallery](../../../../assets/demo-customers.png)
+![A lista de clientes da demonstração no modo escuro: o logo do Trama no topo, um menu à esquerda com duas entradas, Customers, destacada em verde-limão, e Activity, o título "Customers" e uma tabela com as colunas Name, Email e Group, cuja primeira linha é Ada Lovelace, ada.lovelace@example.com, Retail. Os cabeçalhos de Name e de Email têm uma seta pequena, o controle para ordenar por eles. No pé, a barra do painel de debug: Debug, GET /admin/customers, o tempo, 1 API call, e um link Gallery](../../../../assets/demo-customers.png)
 
 ## Antes de começar
 
@@ -57,11 +57,11 @@ Abra http://127.0.0.1:4320. Ele manda você para o painel em `/admin`, que pede 
 | Email | Senha | Escopos | Para |
 |---|---|---|---|
 | `ana@example.com` | `trama-demo` | `*` | Tudo |
-| `rui@example.com` | `trama-demo` | `customers.read`, `orders.read`, `groups.read` | Ver como é um `403` |
+| `rui@example.com` | `trama-demo` | `customers.read`, `orders.read`, `groups.read`, `events.read` | Ver como é um `403` |
 
 Essas duas pessoas só existem na API de demonstração, que é onde elas estão escritas. São valores de demonstração, os mesmos em qualquer máquina, e nada no Trama conhece essas pessoas.
 
-Depois de entrar você está em `/admin`, na página de boas-vindas do painel. O menu tem uma entrada, **Customers**, que abre a lista da imagem acima. A barra no pé de cada página é o [painel de debug](#o-painel-de-debug).
+Depois de entrar você está em `/admin`, na página de boas-vindas do painel. O menu tem duas entradas: **Customers**, que abre a lista da imagem acima, e **Activity**, uma lista do que aconteceu com os clientes. A barra no pé de cada página é o [painel de debug](#o-painel-de-debug).
 
 A página de login para onde você foi mandado tem o endereço `/admin/login?redirectTo=%2Fadmin`: o endereço que você pediu vai junto em `redirectTo`, e é nele que você chega depois de entrar. Abra `/admin/customers` sem sessão e você chega nos clientes.
 
@@ -89,8 +89,8 @@ A aplicação de demonstração tem dois painéis, cada um uma classe em `demo/a
 |---|---|---|
 | Endereço | http://127.0.0.1:4320/admin | http://127.0.0.1:4320/acme |
 | Pede para você entrar | Sim, em todas as páginas e na galeria | Não. Ele não tem página de login |
-| Mostra | A página de login, a página de boas-vindas, a lista de clientes | A página de boas-vindas |
-| Menu | Customers | Nenhum, então ele não tem barra lateral |
+| Mostra | A página de login, a página de boas-vindas, a lista de clientes, a lista Activity | A página de boas-vindas |
+| Menu | Customers, Activity | Nenhum, então ele não tem barra lateral |
 | No pé de cada página | O painel de debug, e o código de suporte da requisição | O painel de debug |
 | Aparência | Os padrões do Trama com o logo do Trama, sempre escuro | Outro tema: índigo, IBM Plex Sans, cantos pequenos, sem sombras, sempre claro |
 | Classe | `demo/app/Panels/AdminPanel.php` | `demo/app/Panels/AcmePanel.php` |
@@ -105,13 +105,17 @@ Cada método do painel é uma das coisas que você viu:
 |---|---|---|
 | `authenticator()` | Quem faz as pessoas entrarem | A página de login em `/admin/login`, e o menu da pessoa no canto superior direito, com o nome, o email e "Sign out" |
 | `middleware()` | Por onde passa toda página do painel, e a galeria junto. `RequireSession` só deixa passar quem entrou | Ser mandado para a página de login |
-| `resources()` | Os resources do painel | A lista de clientes, em `/admin/customers` |
+| `resources()` | Os resources do painel | A lista de clientes, em `/admin/customers`, e a lista Activity, em `/admin/activity` |
 | `pages()` | As páginas que não são de nenhum resource. `WelcomePage` está em `/` | A página de boas-vindas, em `/admin` |
-| `menu()` | As entradas do menu | "Customers", com o ícone |
+| `menu()` | As entradas do menu | "Customers" e "Activity", cada uma com o ícone dela |
 | `plugins()` | Os plugins do painel. `DebugPlugin` é o painel de debug, e `SupportCodePlugin`, um plugin da demonstração, escreve o código da requisição | A barra no pé de cada página, e a linha "Need help? Quote the support code" abaixo da página |
 | `theme()` | A aparência | O logo e o modo escuro |
 
-A lista de clientes mostra o nome, o email e o grupo dos primeiros 25 clientes que a API devolve, dos 64 que ela tem.
+A lista de clientes mostra o nome, o email e o grupo dos 64 clientes que a API tem, em páginas de 25, com os números das páginas no pé. Um clique no cabeçalho de Name ou de Email ordena a lista.
+
+A lista Activity mostra o que aconteceu com os clientes, do mais recente para o mais antigo, em páginas de 20. A API não conta essa lista, então ela tem "Previous" e "Next" no pé e nenhum número.
+
+Nas duas, a página e a ordenação ficam no endereço: `/admin/customers?page=2&sort=name` é a segunda página dos clientes ordenados por nome. <PageLink href="/tasks/paginate-and-sort/">Pagine e ordene uma lista</PageLink> trata das duas listas.
 
 <PageLink href="/tasks/menu/">Adicione um menu ao painel</PageLink> cobre `menu()`, e <PageLink href="/tasks/middleware/">Proteja páginas com middleware</PageLink> cobre `middleware()`.
 
@@ -137,6 +141,22 @@ E isto é o que é um cliente no painel:
 
 <Example file="demo/app/Customers/Customer.php" />
 
+A lista Activity são cinco classes dos mesmos tipos, em `demo/app/Events`. A tabela dela diz o tamanho de uma página e o que a lista mostra quando ainda não aconteceu nada:
+
+<Example file="demo/app/Events/EventTable.php" />
+
+O source dela lê `/events` da API. Nada nele diz que a API pagina essa lista por cursor:
+
+<Example file="demo/app/Events/EventSource.php" />
+
+O resource, a página e o model são escritos como os dos clientes:
+
+<Example file="demo/app/Events/EventResource.php" />
+
+<Example file="demo/app/Events/EventListPage.php" />
+
+<Example file="demo/app/Events/Event.php" />
+
 O autenticador, que <PageLink href="/tasks/login/">Adicione um login ao painel</PageLink> cobre:
 
 <Example file="demo/app/Auth/AdminAuthenticator.php" />
@@ -157,15 +177,15 @@ O tema dele é `demo/app/Themes/AcmeTheme.php`, um tema que muda tudo o que um t
 
 ## Quem pode entrar, e o que muda
 
-Ana e Rui diferem nos escopos, que a API de demonstração entrega com a sessão. Ana tem `*`, todos os escopos. Rui tem só os três de leitura.
+Ana e Rui diferem nos escopos, que a API de demonstração entrega com a sessão. Ana tem `*`, todos os escopos. Rui tem só os quatro de leitura.
 
-Por enquanto o painel só lê clientes, e os dois podem ler, então os dois veem as mesmas telas. A diferença aparece na própria API: uma chamada que escreve, feita com a sessão do Rui, recebe um `403` e a mensagem "You are not allowed to do this. It needs the scope customers.write.".
+Por enquanto o painel só lê, os clientes e o que aconteceu com eles, e os dois podem ler, então os dois veem as mesmas telas. A diferença aparece na própria API: uma chamada que escreve, feita com a sessão do Rui, recebe um `403` e a mensagem "You are not allowed to do this. It needs the scope customers.write.".
 
 É a API que recusa. Os escopos de uma sessão são informação para uma tela decidir o que mostrar, e nunca o que protege um registro.
 
 ## De onde vêm os dados
 
-Tudo o que um painel da demonstração mostra vem da API de demonstração: PHP puro sobre SQLite, em um container próprio. Ela tem 64 clientes, 150 pedidos e três grupos de clientes, e filtra, ordena, pagina, escreve, valida e recusa de verdade. Por enquanto a aplicação de demonstração só lê os clientes. O [README da API de demonstração](https://github.com/trama-framework/demo-api#what-it-has) lista todas as chamadas.
+Tudo o que um painel da demonstração mostra vem da API de demonstração: PHP puro sobre SQLite, em um container próprio. Ela tem 64 clientes, 150 pedidos, três grupos de clientes e 180 eventos, o que aconteceu com os clientes, e filtra, ordena, pagina, escreve, valida e recusa de verdade. Por enquanto a aplicação de demonstração só lê os clientes e os eventos. O [README da API de demonstração](https://github.com/trama-framework/demo-api#what-it-has) lista todas as chamadas.
 
 Os dados são os mesmos toda vez. Nada neles é aleatório, e o banco de dados é criado de novo quando o container da API sobe, então o que foi alterado some depois de `make down` e `make demo`.
 

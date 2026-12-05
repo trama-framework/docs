@@ -2,7 +2,7 @@
 title: Leia o painel de debug
 description: Indique o painel de debug em um painel e leia, no pé de cada página, o que o Trama fez por aquela requisição, o que cada middleware respondeu, quem entrou, cada chamada à API e cada linha escrita no log.
 sidebar:
-  order: 8
+  order: 9
 ---
 
 import Example from '../../../../components/Example.astro';
@@ -12,7 +12,7 @@ Ao final cada página do seu painel tem uma barra no pé, enquanto a aplicação
 
 Esta é a lista de clientes da aplicação de demonstração com o painel de debug aberto:
 
-![A lista de clientes da demonstração no modo escuro, com o painel de debug aberto sobre a metade de baixo da página. Ele lista o trace id, a requisição GET /admin/customers, o painel App\Panels\AdminPanel, a página App\Customers\CustomerListPage, o tempo, Ended: Drawn, Ana Souza como a pessoa que entrou, com o escopo *, e quando o token acaba. Abaixo, três tabelas: Middleware, com RequireSession declarado no painel e a resposta Passed em verde; API calls, com CustomerSource, GET, /customers, status 200, uma tentativa e um span id; e Log, com uma linha, info api_call, e os campos dela. Bem embaixo a barra: Debug, GET /admin/customers, o tempo, 1 API call, e um link Gallery à direita](../../../../assets/debug-panel.png)
+![A lista de clientes da demonstração no modo escuro, com um menu de duas entradas, Customers e Activity, e o painel de debug aberto sobre a metade de baixo da página. Ele lista o trace id, a requisição GET /admin/customers, o painel App\Panels\AdminPanel, a página App\Customers\CustomerListPage, o tempo, Ended: Drawn, Ana Souza como a pessoa que entrou, com o escopo *, e quando o token acaba. Abaixo, três tabelas: Middleware, com RequireSession declarado no painel e a resposta Passed em verde; API calls, com CustomerSource, GET, /customers, status 200, uma tentativa e um span id; e Log, com uma linha, info api_call, e os campos dela. Bem embaixo a barra: Debug, GET /admin/customers, o tempo, 1 API call, e um link Gallery à direita](../../../../assets/debug-panel.png)
 
 ## Antes de começar
 
@@ -33,7 +33,7 @@ Essa linha é tudo. O painel Acme da demonstração também indica o plugin, do 
 
 Toda página do painel agora tem uma barra no pé. Ela também aparece na página de boas-vindas e na galeria, e não aparece na página de login.
 
-![O pé da lista de clientes: as duas últimas linhas da tabela e, abaixo delas, uma barra escura com o ícone de um inseto, a palavra Debug e uma seta, a requisição GET /admin/customers, o tempo e 1 API call, e um link Gallery à direita](../../../../assets/debug-bar.png)
+![O pé da tela da lista de clientes: duas linhas da tabela e, abaixo delas, uma barra escura com o ícone de um inseto, a palavra Debug e uma seta, a requisição GET /admin/customers, o tempo e 1 API call, e um link Gallery à direita](../../../../assets/debug-bar.png)
 
 A barra diz a requisição, quanto tempo ela levou até o momento em que a barra foi desenhada, e quantas chamadas à API ela fez. Clique em **Debug** para abrir o painel, e de novo para fechar.
 
@@ -112,7 +112,13 @@ Só as linhas do Trama aparecem, não o log inteiro da aplicação.
 
 ### A atualização de um bloco
 
-Depois que a página abriu, cada bloco conversa com o servidor por conta própria. Cada atualização de um bloco é uma requisição própria, com uma entrada própria, "Update of CustomerTable", acrescentada abaixo da entrada da página. A barra conta essas atualizações: "1 block update". Uma atualização tem o próprio middleware, as próprias chamadas e as próprias linhas de log, e nada de outro bloco.
+Depois que a página abriu, cada bloco conversa com o servidor por conta própria. Um clique em uma página de uma tabela, ou no cabeçalho de uma coluna ordenável, é uma atualização dessas. Cada atualização de um bloco é uma requisição própria, com uma entrada própria, "Update of CustomerTable", acrescentada abaixo da entrada da página. A barra conta essas atualizações: "1 block update". Uma atualização tem o próprio middleware, as próprias chamadas e as próprias linhas de log, e nada de outro bloco.
+
+Esta é a lista de clientes da demonstração depois de um clique na segunda página. A entrada da página está recolhida, e a da atualização está aberta:
+
+![A lista de clientes da demonstração no modo escuro, na segunda página, com o painel de debug aberto. A primeira entrada, GET /admin/customers, 1 API call, está recolhida. A segunda, "Update of CustomerTable", 1 API call, está aberta: um trace id, a requisição POST para o endereço de atualização do Livewire, o painel App\Panels\AdminPanel, a página App\Customers\CustomerListPage, o bloco App\Customers\CustomerTable, o tempo, Ended: Drawn, Ana Souza como a pessoa que entrou, RequireSession declarado no painel com a resposta Passed, uma chamada de API de CustomerSource, GET /customers, status 200, e uma linha do log, api_call. Na barra: Debug, GET /admin/customers, o tempo, 1 API call, 1 block update](../../../../assets/debug-block-update.png)
+
+A requisição de uma atualização é a que o Livewire faz, um `POST` para o endereço dele, e não o endereço da página.
 
 Quando um middleware recusa a atualização de um bloco, o bloco desenha "You have no access to this." (em `pt_BR`, "Você não tem acesso a isto.") e mais nada. A entrada dele no painel de debug diz qual middleware recusou, e com qual status.
 

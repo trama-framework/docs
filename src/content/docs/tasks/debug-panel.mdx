@@ -2,7 +2,7 @@
 title: Read the debug panel
 description: Name the debug panel in a panel and read, at the foot of every page, what Trama did for that request, what each middleware answered, who is signed in, each call to the API and each line written to the log.
 sidebar:
-  order: 8
+  order: 9
 ---
 
 import Example from '../../../components/Example.astro';
@@ -12,7 +12,7 @@ At the end every page of your panel has a bar at its foot, while the application
 
 This is the list of customers of the demo application with the debug panel open:
 
-![The list of customers of the demo in dark mode, with the debug panel open over the lower half of the page. It lists the trace id, the request GET /admin/customers, the panel App\Panels\AdminPanel, the page App\Customers\CustomerListPage, the time, Ended: Drawn, Ana Souza as the person signed in with the scope *, and when the token ends. Under them three tables: Middleware, with RequireSession declared in the panel and the answer Passed in green; API calls, with CustomerSource, GET, /customers, status 200, one try and a span id; and Log, with one line, info api_call, and its fields. At the very bottom the bar: Debug, GET /admin/customers, the time, 1 API call, and a link Gallery at the right](../../../assets/debug-panel.png)
+![The list of customers of the demo in dark mode, with a menu of two entries, Customers and Activity, and the debug panel open over the lower half of the page. It lists the trace id, the request GET /admin/customers, the panel App\Panels\AdminPanel, the page App\Customers\CustomerListPage, the time, Ended: Drawn, Ana Souza as the person signed in with the scope *, and when the token ends. Under them three tables: Middleware, with RequireSession declared in the panel and the answer Passed in green; API calls, with CustomerSource, GET, /customers, status 200, one try and a span id; and Log, with one line, info api_call, and its fields. At the very bottom the bar: Debug, GET /admin/customers, the time, 1 API call, and a link Gallery at the right](../../../assets/debug-panel.png)
 
 ## Before you start
 
@@ -33,7 +33,7 @@ That one line is all there is. The Acme panel of the demo names it too, in the s
 
 Every page of the panel now has a bar at its foot. It also appears on the welcome page and in the gallery, and not on the login page.
 
-![The foot of the list of customers: the last two rows of the table, and under them a dark bar with a bug icon, the word Debug and an arrow, the request GET /admin/customers, the time and 1 API call, and a link Gallery at the right](../../../assets/debug-bar.png)
+![The foot of the screen of the list of customers: two rows of the table, and under them a dark bar with a bug icon, the word Debug and an arrow, the request GET /admin/customers, the time and 1 API call, and a link Gallery at the right](../../../assets/debug-bar.png)
 
 The bar says the request, how long it took up to the moment the bar was drawn, and how many calls to the API it made. Click **Debug** to open the panel, and again to close it.
 
@@ -112,7 +112,13 @@ Only the lines of Trama are shown, not the whole log of the application.
 
 ### The update of a block
 
-After the page opened, each block talks to the server by itself. Each update of a block is a request of its own, with its own entry, "Update of CustomerTable", added under the one of the page. The bar counts them: "1 block update". An update has its own middleware, its own calls and its own log lines, and nothing of another block.
+After the page opened, each block talks to the server by itself. A click on a page of a table, or on the header of a sortable column, is such an update. Each update of a block is a request of its own, with its own entry, "Update of CustomerTable", added under the one of the page. The bar counts them: "1 block update". An update has its own middleware, its own calls and its own log lines, and nothing of another block.
+
+This is the list of customers of the demo after a click on its second page. The entry of the page is folded, and the one of the update is open:
+
+![The list of customers of the demo in dark mode, on its second page, with the debug panel open. Its first entry, GET /admin/customers, 1 API call, is folded. The second, "Update of CustomerTable", 1 API call, is open: a trace id, the request POST to the update address of Livewire, the panel App\Panels\AdminPanel, the page App\Customers\CustomerListPage, the block App\Customers\CustomerTable, the time, Ended: Drawn, Ana Souza as the person signed in, RequireSession declared in the panel with the answer Passed, one API call of CustomerSource, GET /customers, status 200, and one line of the log, api_call. In the bar: Debug, GET /admin/customers, the time, 1 API call, 1 block update](../../../assets/debug-block-update.png)
+
+The request of an update is the one Livewire makes, a `POST` to its own address, and not the address of the page.
 
 When a middleware refuses the update of a block, the block draws "You have no access to this." and nothing more. Its entry in the debug panel says which middleware refused it, and with which status.
 

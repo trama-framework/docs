@@ -12,7 +12,7 @@ At the end the demo application of Trama runs on your machine, you are signed in
 
 The demo is a small Laravel application with two panels, kept in the `demo` folder of the [framework repository](https://github.com/trama-framework/framework). Every example of this documentation is one of its files. This is its list of customers, at `/admin/customers`:
 
-![The list of customers of the demo in dark mode: the Trama logo at the top, a menu on the left with one entry, Customers, highlighted in lime, the title "Customers" and a table with the columns Name, Email and Group, whose first row is Ada Lovelace, ada.lovelace@example.com, Retail. At the foot, the bar of the debug panel: Debug, GET /admin/customers, the time, 1 API call, and a link Gallery](../../../assets/demo-customers.png)
+![The list of customers of the demo in dark mode: the Trama logo at the top, a menu on the left with two entries, Customers, highlighted in lime, and Activity, the title "Customers" and a table with the columns Name, Email and Group, whose first row is Ada Lovelace, ada.lovelace@example.com, Retail. The headers of Name and Email have a small arrow, the control to sort by them. At the foot, the bar of the debug panel: Debug, GET /admin/customers, the time, 1 API call, and a link Gallery](../../../assets/demo-customers.png)
 
 ## Before you start
 
@@ -57,11 +57,11 @@ Open http://127.0.0.1:4320. It sends you to the panel at `/admin`, which asks yo
 | Email | Password | Scopes | For |
 |---|---|---|---|
 | `ana@example.com` | `trama-demo` | `*` | Everything |
-| `rui@example.com` | `trama-demo` | `customers.read`, `orders.read`, `groups.read` | Seeing what a `403` looks like |
+| `rui@example.com` | `trama-demo` | `customers.read`, `orders.read`, `groups.read`, `events.read` | Seeing what a `403` looks like |
 
 These two people exist only in the demo API, which is where they are written. They are demonstration values, the same on every machine, and nothing in Trama knows them.
 
-After signing in you are at `/admin`, on the welcome page of the panel. Its menu has one entry, **Customers**, which opens the list in the picture above. The bar at the foot of every page is the [debug panel](#the-debug-panel).
+After signing in you are at `/admin`, on the welcome page of the panel. Its menu has two entries: **Customers**, which opens the list in the picture above, and **Activity**, a list of what happened to the customers. The bar at the foot of every page is the [debug panel](#the-debug-panel).
 
 The login page you were sent to has the address `/admin/login?redirectTo=%2Fadmin`: the address you asked for goes with you in `redirectTo`, and it is where you land after signing in. Open `/admin/customers` without a session and you land on the customers.
 
@@ -89,8 +89,8 @@ The demo application has two panels, each one a class in `demo/app/Panels`, and 
 |---|---|---|
 | Address | http://127.0.0.1:4320/admin | http://127.0.0.1:4320/acme |
 | Asks you to sign in | Yes, on every page and on the gallery | No. It has no login page |
-| Shows | The login page, the welcome page, the list of customers | The welcome page |
-| Menu | Customers | None, so it has no sidebar |
+| Shows | The login page, the welcome page, the list of customers, the list Activity | The welcome page |
+| Menu | Customers, Activity | None, so it has no sidebar |
 | At the foot of every page | The debug panel, and the support code of the request | The debug panel |
 | Look | The defaults of Trama with the logo of Trama, always dark | Another theme: indigo, IBM Plex Sans, small corners, no shadows, always light |
 | Class | `demo/app/Panels/AdminPanel.php` | `demo/app/Panels/AcmePanel.php` |
@@ -105,13 +105,17 @@ Each method of the panel is one of the things you saw:
 |---|---|---|
 | `authenticator()` | Who signs people in | The login page at `/admin/login`, and the menu of the person at the top right, with their name, their email and "Sign out" |
 | `middleware()` | What every page of the panel goes through, and the gallery with them. `RequireSession` lets in only who is signed in | Being sent to the login page |
-| `resources()` | The resources of the panel | The list of customers, at `/admin/customers` |
+| `resources()` | The resources of the panel | The list of customers, at `/admin/customers`, and the list Activity, at `/admin/activity` |
 | `pages()` | The pages that belong to no resource. `WelcomePage` is at `/` | The welcome page, at `/admin` |
-| `menu()` | The entries of the menu | "Customers", with its icon |
+| `menu()` | The entries of the menu | "Customers" and "Activity", each with its icon |
 | `plugins()` | The plugins of the panel. `DebugPlugin` is the debug panel, and `SupportCodePlugin`, a plugin of the demo, writes the code of the request | The bar at the foot of every page, and the line "Need help? Quote the support code" under the page |
 | `theme()` | The look | The logo and the dark mode |
 
-The list of customers shows the name, the email and the group of the first 25 customers the API returns, of the 64 it has.
+The list of customers shows the name, the email and the group of the 64 customers the API has, in pages of 25, with the numbers of the pages at its foot. A click on the header of Name or of Email sorts it.
+
+The list Activity shows what happened to the customers, newest first, in pages of 20. The API does not count that list, so it has "Previous" and "Next" at its foot and no numbers.
+
+In both, the page and the sort are in the address: `/admin/customers?page=2&sort=name` is the second page of the customers sorted by name. <PageLink href="/tasks/paginate-and-sort/">Paginate and sort a list</PageLink> covers both lists.
 
 <PageLink href="/tasks/menu/">Add a menu to a panel</PageLink> covers `menu()`, and <PageLink href="/tasks/middleware/">Guard pages with middleware</PageLink> covers `middleware()`.
 
@@ -137,6 +141,22 @@ And this is what a customer is in the panel:
 
 <Example file="demo/app/Customers/Customer.php" />
 
+The list Activity is five classes of the same kinds, in `demo/app/Events`. Its table says the size of a page and what the list shows when nothing happened yet:
+
+<Example file="demo/app/Events/EventTable.php" />
+
+Its source reads `/events` of the API. Nothing in it says that the API paginates that list by cursor:
+
+<Example file="demo/app/Events/EventSource.php" />
+
+The resource, the page and the model are written as the ones of the customers:
+
+<Example file="demo/app/Events/EventResource.php" />
+
+<Example file="demo/app/Events/EventListPage.php" />
+
+<Example file="demo/app/Events/Event.php" />
+
 The authenticator, which <PageLink href="/tasks/login/">Add a login to a panel</PageLink> covers:
 
 <Example file="demo/app/Auth/AdminAuthenticator.php" />
@@ -157,15 +177,15 @@ Its theme is `demo/app/Themes/AcmeTheme.php`, a theme that changes everything a 
 
 ## Who can sign in, and what differs
 
-Ana and Rui differ in their scopes, which the demo API gives with the session. Ana has `*`, every scope. Rui has only the three that read.
+Ana and Rui differ in their scopes, which the demo API gives with the session. Ana has `*`, every scope. Rui has only the four that read.
 
-The panel only reads customers so far, and both may read them, so both see the same screens. The difference shows in the API itself: a call that writes, made with the session of Rui, is answered with a `403` and the message "You are not allowed to do this. It needs the scope customers.write.".
+The panel only reads so far, the customers and what happened to them, and both may read them, so both see the same screens. The difference shows in the API itself: a call that writes, made with the session of Rui, is answered with a `403` and the message "You are not allowed to do this. It needs the scope customers.write.".
 
 It is the API that refuses. The scopes of a session are information for a screen to decide what to show, and never what protects a record.
 
 ## Where the data comes from
 
-Everything a panel of the demo shows comes from the demo API: plain PHP over SQLite, in a container of its own. It has 64 customers, 150 orders and three groups of customers, and it filters, sorts, paginates, writes, validates and refuses for real. The demo application reads only the customers so far. The [README of the demo API](https://github.com/trama-framework/demo-api#what-it-has) lists every call.
+Everything a panel of the demo shows comes from the demo API: plain PHP over SQLite, in a container of its own. It has 64 customers, 150 orders, three groups of customers and 180 events, what happened to the customers, and it filters, sorts, paginates, writes, validates and refuses for real. The demo application reads only the customers and the events so far. The [README of the demo API](https://github.com/trama-framework/demo-api#what-it-has) lists every call.
 
 The data is the same every time. Nothing in it is random, and the database is created again when the container of the API starts, so whatever was changed is gone after `make down` and `make demo`.
 

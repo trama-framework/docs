@@ -12,7 +12,7 @@ At the end your panel has a page that lists records of your API in a table, at a
 
 This is the list of customers of the demo application, at `/admin/customers`:
 
-![The list of customers of the demo in dark mode: the Trama logo at the top, a menu on the left with one entry, Customers, highlighted in lime, the title "Customers" and a table with the columns Name, Email and Group, whose first row is Ada Lovelace, ada.lovelace@example.com, Retail. At the foot, the bar of the debug panel: Debug, GET /admin/customers, the time, 1 API call, and a link Gallery](../../../assets/demo-customers.png)
+![The list of customers of the demo in dark mode: the Trama logo at the top, a menu on the left with two entries, Customers, highlighted in lime, and Activity, the title "Customers" and a table with the columns Name, Email and Group, whose first row is Ada Lovelace, ada.lovelace@example.com, Retail. The headers of Name and Email have a small arrow, the control to sort by them. At the foot, the bar of the debug panel: Debug, GET /admin/customers, the time, 1 API call, and a link Gallery](../../../assets/demo-customers.png)
 
 It takes five classes, each with one job:
 
@@ -59,6 +59,8 @@ A table is one list of records: a class that extends `Table`. `source()` returns
 
 The header of a column is written from its name: `name` becomes "Name". To write another one, add `->label('Full name')` to the column.
 
+`->sortable()` puts in the header the control to sort by that column. <PageLink href="/tasks/paginate-and-sort/">Paginate and sort a list</PageLink> covers it.
+
 ### 4. Write the page
 
 Every screen of a panel is a page: a class that extends `Page`, with a title and a list of blocks. This page has one block, the table:
@@ -92,7 +94,7 @@ Open `/admin/customers`.
 ## What just happened
 
 - **Each class has one job, and none knows the others' work.** The page does not know where the rows come from, the table does not know its address, and the resource has no table and no fields. To show the same table in another page, name it in that page.
-- **The table shows the first page of what the source lists.** The block asks the source for a list and draws what comes back. The demo API answers 25 records when it is not asked for a number, so the list of the demo has the first 25 of its 64 customers.
+- **The table shows one page of what the source lists.** The block asks the source for a page of 25 records and draws what comes back. The demo API has 64 customers and says so in its answer, so the list of the demo opens on the first 25, with the numbers of its three pages at its foot. <PageLink href="/tasks/paginate-and-sort/">Paginate and sort a list</PageLink> covers the pages.
 - **A block is a component of its own.** It reads its own records, each time it is drawn, and keeps none of them between two requests.
 - **The API is asked with the token of whoever is signed in.** No source writes the `Authorization` header. That is why the page has to require a session.
 
@@ -115,7 +117,7 @@ The page is a class that extends `Page`, like the one of step 4. Nothing in it s
 
 ## What a list page cannot do yet
 
-- **One page of records.** The table shows the first page the source lists. It has no pagination, no sorting and no filters yet.
+- **No filters.** A table has pages, sorting and an empty state, and no filters yet.
 - **One kind of column and one kind of block.** A column is `text`, and a block is `table`.
 - **No page of one record.** A route cannot have `{id}` yet, so there is no detail page and no edit page.
 - **An error of the API takes the page down.** When the API fails while a table reads it, the whole page answers with the error, not only the table.
@@ -139,5 +141,6 @@ All but the last stop the application with an error. The ones about a route, a r
 
 ## Next
 
+- <PageLink href="/tasks/paginate-and-sort/">Paginate and sort a list</PageLink>: the pages of the list, the columns it is sorted by, what it shows when it is empty, and its address.
 - <PageLink href="/tasks/menu/">Add a menu to a panel</PageLink>: an entry that leads to the page you wrote.
 - <PageLink href="/reference/data/api-source/">ApiSource</PageLink> and <PageLink href="/reference/data/payload/">Payload</PageLink> in the Reference: every method, with its signature.

@@ -211,8 +211,19 @@ A term that Brazilian developers use in English stays in English. These are the 
 | record (of a request) | registro |
 | redirect | redirecionamento |
 | try (of a call) | tentativa |
+| sort (a list), sort (of a list), sortable | ordenar, ordenação, ordenável |
+| direction (of a sort), ascending, descending | direção, ascendente, descendente |
+| pagination, paginate | paginação, paginar |
+| numbered pages | páginas numeradas |
+| empty state | estado vazio |
+| header (of a column) | cabeçalho |
+| prefix | prefixo |
+| reload | recarregar |
+| back button | botão de voltar |
+| history (of the browser) | histórico |
+| story (of the gallery) | história |
 
-Kept in English: plugin, trace id, span id, timeout, stack trace, resource, source (the class that reads records), label (of a `Ref`), enum, framework, build, middleware, front-end, service provider, panel provider, namespace, migration, model, debug, link, card, cache, favicon, API, login, token, cookie, driver, guard, view, hook, container, single sign-on, state (the text that goes out with a login made somewhere else and comes back).
+Kept in English: plugin, trace id, span id, timeout, stack trace, resource, source (the class that reads records), label (of a `Ref`), enum, framework, build, middleware, front-end, service provider, panel provider, namespace, migration, model, debug, link, card, cache, favicon, API, login, token, cookie, driver, guard, view, hook, container, single sign-on, cursor, snake case, select (the control), state (the text that goes out with a login made somewhere else and comes back).
 
 The titles of the parts of a task page:
 
