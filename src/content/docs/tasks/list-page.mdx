@@ -12,7 +12,7 @@ At the end your panel has a page that lists records of your API in a table, at a
 
 This is the list of customers of the demo application, at `/admin/customers`:
 
-![The list of customers of the demo in dark mode: the Trama logo at the top, a menu on the left with two entries, Customers, highlighted in lime, and Activity, the title "Customers" and a table with the columns Name, Email and Group, whose first row is Ada Lovelace, ada.lovelace@example.com, Retail. The headers of Name and Email have a small arrow, the control to sort by them. At the foot, the bar of the debug panel: Debug, GET /admin/customers, the time, 1 API call, and a link Gallery](../../../assets/demo-customers.png)
+![The list of customers of the demo in dark mode: the Trama logo at the top, a menu on the left with two entries, Customers, highlighted in lime, and Activity, the title "Customers" and a table with the columns Name, Email and Group, whose first row is Ada Lovelace, ada.lovelace@example.com, Retail. Above the header of the table, a row of two filters, Name and Blocked, with "Active" selected, and the buttons "Apply" and "Clear". The headers of Name and Email have a small arrow, the control to sort by them. At the foot, the bar of the debug panel: Debug, GET /admin/customers, the time, 1 API call, and a link Gallery](../../../assets/demo-customers.png)
 
 It takes five classes, each with one job:
 
@@ -51,7 +51,7 @@ A source is where records come from. One that reads an API extends `ApiSource` a
 
 ### 3. Write the table
 
-A table is one list of records: a class that extends `Table`. `source()` returns the name of the class of the source, and `columns()` returns the columns, in the order they are drawn:
+A table is one list of records: a class that extends `Table`. `source()` returns the name of the class of the source, and `columns()` returns the columns, in the order they are drawn. The table of the demo also has `filters()`, which a table does not need: <PageLink href="/tasks/filters/">Filter a list</PageLink> covers it.
 
 <Example file="demo/app/Customers/CustomerTable.php" />
 
@@ -94,7 +94,7 @@ Open `/admin/customers`.
 ## What just happened
 
 - **Each class has one job, and none knows the others' work.** The page does not know where the rows come from, the table does not know its address, and the resource has no table and no fields. To show the same table in another page, name it in that page.
-- **The table shows one page of what the source lists.** The block asks the source for a page of 25 records and draws what comes back. The demo API has 64 customers and says so in its answer, so the list of the demo opens on the first 25, with the numbers of its three pages at its foot. <PageLink href="/tasks/paginate-and-sort/">Paginate and sort a list</PageLink> covers the pages.
+- **The table shows one page of what the source lists.** The block asks the source for a page of 25 records and draws what comes back. The demo API says how many customers the list has in its answer, 57 that are not blocked, so the list of the demo opens on the first 25, with the numbers of its three pages at its foot. <PageLink href="/tasks/paginate-and-sort/">Paginate and sort a list</PageLink> covers the pages.
 - **A block is a component of its own.** It reads its own records, each time it is drawn, and keeps none of them between two requests.
 - **The API is asked with the token of whoever is signed in.** No source writes the `Authorization` header. That is why the page has to require a session.
 
@@ -117,7 +117,7 @@ The page is a class that extends `Page`, like the one of step 4. Nothing in it s
 
 ## What a list page cannot do yet
 
-- **No filters.** A table has pages, sorting and an empty state, and no filters yet.
+- **No search across every column.** A table has pages, sorting, an empty state and <PageLink href="/tasks/filters/">filters</PageLink>, a text and a select. There is no `searchable()`.
 - **One kind of column and one kind of block.** A column is `text`, and a block is `table`.
 - **No page of one record.** A route cannot have `{id}` yet, so there is no detail page and no edit page.
 - **An error of the API takes the page down.** When the API fails while a table reads it, the whole page answers with the error, not only the table.

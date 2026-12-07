@@ -228,6 +228,10 @@ A term that Brazilian developers use in English stays in English. These are the 
 | tooltip (of a button) | dica do botão |
 | sidebar, foot of the sidebar | barra lateral, pé da barra lateral |
 | point (of the shell, where a plugin draws) | ponto |
+| filter, apply, clear | filtro, aplicar, limpar |
+| blank (a filter with no value) | branco, em branco |
+| comes selected (an option of a filter) | vem selecionada |
+| access log | log de acesso |
 | drag, double click | arrastar, clique duplo |
 | header (of a request, of a call) | cabeçalho |
 | limit of rate | limite de requisições |

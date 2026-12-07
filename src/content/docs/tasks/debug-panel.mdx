@@ -2,7 +2,7 @@
 title: Read the debug panel
 description: Name the debug panel in a panel and read, at the foot of every page, what Trama did for that request, its query and its headers, the blocks that ran, what each middleware answered, who is signed in, each call to the API and each line written to the log.
 sidebar:
-  order: 9
+  order: 10
 ---
 
 import Example from '../../../components/Example.astro';
@@ -12,7 +12,7 @@ At the end every page of your panel has a bar at its foot, while the application
 
 This is the list of customers of the demo application at `/admin/customers?page=2&sort=name&dir=desc`, with the debug panel open and the entry of the page unfolded:
 
-![The list of customers of the demo in dark mode, with a menu of two entries, Customers and Activity, and the debug panel open over the lower two thirds of the page. The bar at its top has faint red diagonal stripes and, at the right, two icon buttons apart by a vertical line: one that folds every entry, and an X. Its one entry, GET /admin/customers?page=2&sort=name&dir=desc, is unfolded, and has parts that fold, each with a small triangle. Request: the trace id, the request with its query, the panel App\Panels\AdminPanel, the page App\Customers\CustomerListPage, the time, Ended: Drawn, Ana Souza as the person signed in with the scope *, and when the token ends. Request headers, folded. Blocks: CustomerTable, its time, and GET /customers?order_by=name&order_dir=desc&page=2&page_size=25 200. Middleware: RequireSession declared in the panel, with the answer Passed in green. API calls: CustomerSource, GET, the same path and query, status 200, one try, a span id, the answer "25 records, 7.5 KB", folded, and "3 headers", folded. At the very bottom the bar, with the same stripes: Debug, the request with its query, the time, 1 API call, and a link Gallery at the right](../../../assets/debug-panel.png)
+![The list of customers of the demo in dark mode, with a menu of two entries, Customers and Activity, and the debug panel open over the lower two thirds of the page. The bar at its top has faint red diagonal stripes and, at the right, two icon buttons apart by a vertical line: one that folds every entry, and an X. Its one entry, GET /admin/customers?page=2&sort=name&dir=desc, is unfolded, and has parts that fold, each with a small triangle. Request: the trace id, the request with its query, the panel App\Panels\AdminPanel, the page App\Customers\CustomerListPage, the time, Ended: Drawn, Ana Souza as the person signed in with the scope *, and when the token ends. Request headers, folded. Blocks: CustomerTable, its time, and GET /customers?blocked=false&order_by=name&order_dir=desc&page=2&page_size=25 200. Middleware: RequireSession declared in the panel, with the answer Passed in green. API calls: CustomerSource, GET, the same path and query, status 200, one try, a span id, the answer "25 records, 7.5 KB", folded, and "3 headers", folded. At the very bottom the bar, with the same stripes: Debug, the request with its query, the time, 1 API call, and a link Gallery at the right](../../../assets/debug-panel.png)
 
 ## Before you start
 
@@ -129,7 +129,7 @@ The headers are shown once, for the page. The update of a block shares them with
 
 This is the list of customers at `/admin/customers?page=2`, with the entry of the page unfolded, **Request headers** and the headers of the call unfolded, and the other parts folded by hand:
 
-![The debug panel open on the list of customers, with one entry, GET /admin/customers?page=2. The parts Request, Blocks, Middleware and Log are folded. Request headers is open, a table of Header and Value with three rows: Accept, Accept-Language and User-Agent. API calls is open, with one call of CustomerSource, GET /customers?page=2&page_size=25, status 200, the answer "25 records, 7.5 KB" unfolded into five lines (Records: 25, Pagination: page 2 of 3, 25 a page, 64 in all, Fields with seven names, Can: create yes, and Size in bytes), and in its last column "3 headers" unfolded into three lines: Sent Accept: application/json, Sent traceparent with the trace id and the span id, wrapped onto a second line, and Answered Content-Type: application/json](../../../assets/debug-headers.png)
+![The debug panel open on the list of customers, with one entry, GET /admin/customers?page=2. The parts Request, Blocks, Middleware and Log are folded. Request headers is open, a table of Header and Value with three rows: Accept, Accept-Language and User-Agent. API calls is open, with one call of CustomerSource, GET /customers?blocked=false&page=2&page_size=25, status 200, the answer "25 records, 7.5 KB" unfolded into five lines (Records: 25, Pagination: page 2 of 3, 25 a page, 57 in all, Fields with seven names, Can: create yes, and Size in bytes), and in its last column "3 headers" unfolded into three lines: Sent Accept: application/json, Sent traceparent with the trace id and the span id, wrapped onto a second line, and Answered Content-Type: application/json](../../../assets/debug-headers.png)
 
 ### Blocks
 
@@ -139,7 +139,7 @@ Each block that ran while the page opened, in order:
 |---|---|
 | Block | The block, by the name the entries of its updates give it: a table is the class of its table, such as `CustomerTable` |
 | Time | How long the block took to be placed and drawn |
-| API calls | The calls it made, each as the method, the path with its query and the status, such as `GET /customers?page=2&page_size=25 200`. "None" for a block that made no call |
+| API calls | The calls it made, each as the method, the path with its query and the status, such as `GET /customers?blocked=false&page=2&page_size=25 200`. "None" for a block that made no call |
 
 The calls are the same ones **API calls** lists, here under the block that made them. A page with no block says "This page has no block."
 
@@ -188,7 +188,7 @@ One row for each call made to an API, in the order they were made:
 | Column | What it is |
 |---|---|
 | Source | The class that made the call: a source, or the authenticator |
-| Method, Path | The HTTP method, and the path with the query that was sent: `/customers?order_by=name&order_dir=desc&page=2&page_size=25` |
+| Method, Path | The HTTP method, and the path with the query that was sent: `/customers?blocked=false&order_by=name&order_dir=desc&page=2&page_size=25` |
 | Status | The status of the answer, or "No answer" when the API did not answer |
 | Time | How long it took, every try and every wait counted |
 | Tries | How many times it was tried. A read that failed is tried again, so `2` means the first try failed |
@@ -206,7 +206,7 @@ The query is the one Trama wrote for the call. A query a source writes inside it
 | Line | What it is | Example |
 |---|---|---|
 | Records | How many records the answer had. Only for a list | `Records: 25` |
-| Pagination | How the list is cut in pages, in words. Only for a list | `page 2 of 3, 25 a page, 64 in all`, or `by cursor, 20 a page, a next page, no previous page`, or `not cut in pages` |
+| Pagination | How the list is cut in pages, in words. Only for a list | `page 2 of 3, 25 a page, 57 in all`, or `by cursor, 20 a page, a next page, no previous page`, or `not cut in pages` |
 | Fields | The names of the fields of a record, as your API writes them. For a list, the ones of its first record, and `none` for an empty list | `Fields: id, name, email, blocked, billing_address, group, created_at` |
 | Can | What the person may do, as your API said | `Can: create yes`, or `Can: the API does not say` |
 | Size | The size of the body as it arrived | `Size: 7,693 bytes` |
@@ -244,16 +244,19 @@ The title of the entry says what was asked of the block: "Update of CustomerTabl
 
 This is the list of customers of the demo after a click on its second page. The entry of the update is at the top. It was unfolded for the picture, and two of its parts were folded by hand. The entry of the page is under it, folded:
 
-![The list of customers of the demo in dark mode, on its second page, with the debug panel open, under its striped top bar with two icon buttons. Its first entry, "Update of CustomerTable: goToPage("2")", 1 API call, is unfolded. Request: a trace id, the request POST to the update address of Livewire, the panel App\Panels\AdminPanel, the page App\Customers\CustomerListPage, the block App\Customers\CustomerTable, Asked: goToPage("2"), the time, Ended: Drawn, and Ana Souza as the person signed in. Middleware, folded. API calls: one call of CustomerSource, GET /customers?page=2&page_size=25, status 200, the answer "25 records" with its size, folded, and "3 headers", folded. Log, folded. Under it the second entry, GET /admin/customers, 1 API call, folded into one line. In the bar: Debug, GET /admin/customers, the time, 1 API call, 1 block update](../../../assets/debug-block-update.png)
+![The list of customers of the demo in dark mode, on its second page, with the debug panel open, under its striped top bar with two icon buttons. Its first entry, "Update of CustomerTable: goToPage("2")", 1 API call, is unfolded. Request: a trace id, the request POST to the update address of Livewire, the panel App\Panels\AdminPanel, the page App\Customers\CustomerListPage, the block App\Customers\CustomerTable, Asked: goToPage("2"), the time, Ended: Drawn, and Ana Souza as the person signed in. Middleware, folded. API calls: one call of CustomerSource, GET /customers?blocked=false&page=2&page_size=25, status 200, the answer "25 records" with its size, folded, and "3 headers", folded. Log, folded. Under it the second entry, GET /admin/customers, 1 API call, folded into one line. In the bar: Debug, GET /admin/customers, the time, 1 API call, 1 block update](../../../assets/debug-block-update.png)
 
 **What "Asked" shows** depends on whose method it is:
 
 | The method | Shown | Example |
 |---|---|---|
-| One Trama defines. For a table: `goToPage`, `goToCursor`, `sortBy` and `showFromAddress` | The name and the arguments | `sortBy("name")` |
+| One Trama defines. For a table: `goToPage`, `goToCursor`, `sortBy`, `showFromAddress` and `clearFilters` | The name and the arguments | `sortBy("name")`, `clearFilters()` |
+| `applyFilters`, the method of a table that applies its filters | The name, and `[not shown]` in the place of the values | `applyFilters([not shown])` |
 | Any other method, one your project wrote | The name only | `add, a method of the project: its arguments are not shown` |
 
-Each argument is written as text, the way JSON writes what the browser sent, and cut at 200 characters. The arguments of a method of your project are never kept, because they may be what a person typed.
+Each argument is written as text, the way JSON writes what the browser sent, and cut at 200 characters.
+
+**What a person typed in a filter is not shown in "Asked".** The entry says that the filters were applied, and never with what. What the API was asked for because of it is in the call under it, as in `/customers?name=ada&blocked=false&page=1&page_size=25`, where a name your contract declares hidden is replaced. <PageLink href="/tasks/filters/">Filter a list</PageLink> covers the filters. The arguments of a method of your project are never kept, because they may be what a person typed.
 
 An update that called no method has no line **Asked**, and its title is "Update of CustomerTable". When one update calls several methods, the first is the one shown.
 

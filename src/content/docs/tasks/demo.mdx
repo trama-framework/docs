@@ -12,7 +12,7 @@ At the end the demo application of Trama runs on your machine, you are signed in
 
 The demo is a small Laravel application with two panels, kept in the `demo` folder of the [framework repository](https://github.com/trama-framework/framework). Every example of this documentation is one of its files. This is its list of customers, at `/admin/customers`:
 
-![The list of customers of the demo in dark mode: the Trama logo at the top, a menu on the left with two entries, Customers, highlighted in lime, and Activity, the title "Customers" and a table with the columns Name, Email and Group, whose first row is Ada Lovelace, ada.lovelace@example.com, Retail. The headers of Name and Email have a small arrow, the control to sort by them. At the foot, the bar of the debug panel: Debug, GET /admin/customers, the time, 1 API call, and a link Gallery](../../../assets/demo-customers.png)
+![The list of customers of the demo in dark mode: the Trama logo at the top, a menu on the left with two entries, Customers, highlighted in lime, and Activity, the title "Customers" and a table with the columns Name, Email and Group, whose first row is Ada Lovelace, ada.lovelace@example.com, Retail. Above the header of the table, a row of two filters, Name and Blocked, with "Active" selected, and the buttons "Apply" and "Clear". The headers of Name and Email have a small arrow, the control to sort by them. At the foot, the bar of the debug panel: Debug, GET /admin/customers, the time, 1 API call, and a link Gallery](../../../assets/demo-customers.png)
 
 ## Before you start
 
@@ -112,7 +112,9 @@ Each method of the panel is one of the things you saw:
 | `plugins()` | The plugins of the panel. `DebugPlugin` is the debug panel, and `SupportCodePlugin`, a plugin of the demo, writes the code of the request | The bar at the foot of every page, and the line "Need help? Quote the support code" at the foot of the sidebar, with the code under it |
 | `theme()` | The look | The logo and the dark mode |
 
-The list of customers shows the name, the email and the group of the 64 customers the API has, in pages of 25, with the numbers of the pages at its foot. A click on the header of Name or of Email sorts it.
+The list of customers shows the name, the email and the group of the customers the API has, in pages of 25, with the numbers of the pages at its foot. A click on the header of Name or of Email sorts it.
+
+Above the table are its two filters, Name and Blocked. The list opens with "Active" selected, on the 57 customers that are not blocked. "Clear" shows the 64 the API has. <PageLink href="/tasks/filters/">Filter a list</PageLink> covers them.
 
 The list Activity shows what happened to the customers, newest first, in pages of 20. The API does not count that list, so it has "Previous" and "Next" at its foot and no numbers.
 
@@ -130,7 +132,7 @@ The page has a title and one block, the table:
 
 <Example file="demo/app/Customers/CustomerListPage.php" />
 
-The table says where its rows come from and which columns it shows:
+The table says where its rows come from, which filters it has and which columns it shows:
 
 <Example file="demo/app/Customers/CustomerTable.php" />
 

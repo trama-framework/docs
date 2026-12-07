@@ -12,7 +12,7 @@ Ao final a aplicação de demonstração do Trama roda na sua máquina, você es
 
 A demonstração é uma aplicação Laravel pequena com dois painéis, guardada na pasta `demo` do [repositório do framework](https://github.com/trama-framework/framework). Todo exemplo desta documentação é um arquivo dela. Esta é a lista de clientes, em `/admin/customers`:
 
-![A lista de clientes da demonstração no modo escuro: o logo do Trama no topo, um menu à esquerda com duas entradas, Customers, destacada em verde-limão, e Activity, o título "Customers" e uma tabela com as colunas Name, Email e Group, cuja primeira linha é Ada Lovelace, ada.lovelace@example.com, Retail. Os cabeçalhos de Name e de Email têm uma seta pequena, o controle para ordenar por eles. No pé, a barra do painel de debug: Debug, GET /admin/customers, o tempo, 1 API call, e um link Gallery](../../../../assets/demo-customers.png)
+![A lista de clientes da demonstração no modo escuro: o logo do Trama no topo, um menu à esquerda com duas entradas, Customers, destacada em verde-limão, e Activity, o título "Customers" e uma tabela com as colunas Name, Email e Group, cuja primeira linha é Ada Lovelace, ada.lovelace@example.com, Retail. Acima do cabeçalho da tabela, uma linha com dois filtros, Name e Blocked, com "Active" selecionado, e os botões "Apply" e "Clear". Os cabeçalhos de Name e de Email têm uma seta pequena, o controle para ordenar por eles. No pé, a barra do painel de debug: Debug, GET /admin/customers, o tempo, 1 API call, e um link Gallery](../../../../assets/demo-customers.png)
 
 ## Antes de começar
 
@@ -112,7 +112,9 @@ Cada método do painel é uma das coisas que você viu:
 | `plugins()` | Os plugins do painel. `DebugPlugin` é o painel de debug, e `SupportCodePlugin`, um plugin da demonstração, escreve o código da requisição | A barra no pé de cada página, e a linha "Need help? Quote the support code" no pé da barra lateral, com o código abaixo dela |
 | `theme()` | A aparência | O logo e o modo escuro |
 
-A lista de clientes mostra o nome, o email e o grupo dos 64 clientes que a API tem, em páginas de 25, com os números das páginas no pé. Um clique no cabeçalho de Name ou de Email ordena a lista.
+A lista de clientes mostra o nome, o email e o grupo dos clientes que a API tem, em páginas de 25, com os números das páginas no pé. Um clique no cabeçalho de Name ou de Email ordena a lista.
+
+Acima da tabela ficam os dois filtros dela, Name e Blocked. A lista abre com "Active" selecionado, nos 57 clientes que não estão bloqueados. "Clear" mostra os 64 que a API tem. <PageLink href="/tasks/filters/">Filtre uma lista</PageLink> trata deles.
 
 A lista Activity mostra o que aconteceu com os clientes, do mais recente para o mais antigo, em páginas de 20. A API não conta essa lista, então ela tem "Previous" e "Next" no pé e nenhum número.
 
@@ -130,7 +132,7 @@ A página tem um título e um bloco, a tabela:
 
 <Example file="demo/app/Customers/CustomerListPage.php" />
 
-A tabela diz de onde vêm as linhas e quais colunas ela mostra:
+A tabela diz de onde vêm as linhas, quais filtros ela tem e quais colunas ela mostra:
 
 <Example file="demo/app/Customers/CustomerTable.php" />
 

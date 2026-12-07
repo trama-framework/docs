@@ -12,7 +12,7 @@ Ao final o seu painel tem uma página que lista registros da sua API em uma tabe
 
 Esta é a lista de clientes da aplicação de demonstração, em `/admin/customers`:
 
-![A lista de clientes da demonstração no modo escuro: o logo do Trama no topo, um menu à esquerda com duas entradas, Customers, destacada em verde-limão, e Activity, o título "Customers" e uma tabela com as colunas Name, Email e Group, cuja primeira linha é Ada Lovelace, ada.lovelace@example.com, Retail. Os cabeçalhos de Name e de Email têm uma seta pequena, o controle para ordenar por eles. No pé, a barra do painel de debug: Debug, GET /admin/customers, o tempo, 1 API call, e um link Gallery](../../../../assets/demo-customers.png)
+![A lista de clientes da demonstração no modo escuro: o logo do Trama no topo, um menu à esquerda com duas entradas, Customers, destacada em verde-limão, e Activity, o título "Customers" e uma tabela com as colunas Name, Email e Group, cuja primeira linha é Ada Lovelace, ada.lovelace@example.com, Retail. Acima do cabeçalho da tabela, uma linha com dois filtros, Name e Blocked, com "Active" selecionado, e os botões "Apply" e "Clear". Os cabeçalhos de Name e de Email têm uma seta pequena, o controle para ordenar por eles. No pé, a barra do painel de debug: Debug, GET /admin/customers, o tempo, 1 API call, e um link Gallery](../../../../assets/demo-customers.png)
 
 São cinco classes, cada uma com um trabalho:
 
@@ -51,7 +51,7 @@ Um source é de onde vêm os registros. Um que lê uma API estende `ApiSource` e
 
 ### 3. Escreva a tabela
 
-Uma tabela é uma lista de registros: uma classe que estende `Table`. `source()` devolve o nome da classe do source, e `columns()` devolve as colunas, na ordem em que são desenhadas:
+Uma tabela é uma lista de registros: uma classe que estende `Table`. `source()` devolve o nome da classe do source, e `columns()` devolve as colunas, na ordem em que são desenhadas. A tabela da demonstração também tem `filters()`, de que uma tabela não precisa: <PageLink href="/tasks/filters/">Filtre uma lista</PageLink> trata disso.
 
 <Example file="demo/app/Customers/CustomerTable.php" />
 
@@ -94,7 +94,7 @@ Abra `/admin/customers`.
 ## O que acabou de acontecer
 
 - **Cada classe tem um trabalho, e nenhuma conhece o trabalho das outras.** A página não sabe de onde vêm as linhas, a tabela não sabe o endereço dela, e o resource não tem tabela nem campos. Para mostrar a mesma tabela em outra página, indique a tabela nessa página.
-- **A tabela mostra uma página do que o source lista.** O bloco pede ao source uma página de 25 registros e desenha o que volta. A API de demonstração tem 64 clientes e diz isso na resposta, então a lista da demonstração abre nos primeiros 25, com os números das três páginas no pé. <PageLink href="/tasks/paginate-and-sort/">Pagine e ordene uma lista</PageLink> trata das páginas.
+- **A tabela mostra uma página do que o source lista.** O bloco pede ao source uma página de 25 registros e desenha o que volta. A API de demonstração diz na resposta quantos clientes a lista tem, 57 que não estão bloqueados, então a lista da demonstração abre nos primeiros 25, com os números das três páginas no pé. <PageLink href="/tasks/paginate-and-sort/">Pagine e ordene uma lista</PageLink> trata das páginas.
 - **Um bloco é um componente próprio.** Ele lê os próprios registros, toda vez que é desenhado, e não guarda nenhum entre duas requisições.
 - **A API é chamada com o token de quem entrou.** Nenhum source escreve o cabeçalho `Authorization`. É por isso que a página tem que exigir uma sessão.
 
@@ -117,7 +117,7 @@ A página é uma classe que estende `Page`, como a do passo 4. Nada nela diz qua
 
 ## O que uma página de lista ainda não faz
 
-- **Sem filtros.** Uma tabela tem páginas, ordenação e estado vazio, e ainda não tem filtros.
+- **Sem busca em todas as colunas.** Uma tabela tem páginas, ordenação, estado vazio e <PageLink href="/tasks/filters/">filtros</PageLink>, um texto e um select. Não existe `searchable()`.
 - **Um tipo de coluna e um tipo de bloco.** Uma coluna é `text`, e um bloco é `table`.
 - **Nenhuma página de um registro.** Uma rota ainda não pode ter `{id}`, então não há página de detalhe nem de edição.
 - **Um erro da API derruba a página.** Quando a API falha enquanto uma tabela lê, a página inteira responde com o erro, e não só a tabela.

@@ -12,7 +12,7 @@ Ao final a sua lista tem páginas, as colunas que você escolheu podem ser orden
 
 Esta é a lista de clientes da aplicação de demonstração em `/admin/customers?page=2&sort=name`, a segunda página da lista ordenada por nome:
 
-![A lista de clientes da demonstração no modo escuro, com um menu de duas entradas, Customers e Activity. O cabeçalho da coluna Name tem uma seta para cima, o de Email uma seta para baixo em cinza, e Group não tem nenhuma. A tabela tem 25 linhas, de Edsger Hopper a Linus Hopper. No pé dela, à esquerda, "Showing 26 to 50 of 64 results", e à direita uma seta para a página anterior, os números 1, 2 e 3, com o 2 destacado em verde-limão, e uma seta para a próxima página](../../../../assets/table-pages-customers.png)
+![A lista de clientes da demonstração no modo escuro, com um menu de duas entradas, Customers e Activity. O cabeçalho da coluna Name tem uma seta para cima, o de Email uma seta para baixo em cinza, e Group não tem nenhuma. Acima do cabeçalho, a linha de filtros, com "Active" selecionado em Blocked. A tabela tem 25 linhas, de Frances Johnson a Margaret Turing. No pé dela, à esquerda, "Showing 26 to 50 of 57 results", e à direita uma seta para a página anterior, os números 1, 2 e 3, com o 2 destacado em verde-limão, e uma seta para a próxima página](../../../../assets/table-pages-customers.png)
 
 ## Antes de começar
 
@@ -27,7 +27,7 @@ Não há nada para escrever. Uma tabela nunca diz que tipo de paginação ela te
 
 | A API responde | A tabela desenha |
 |---|---|
-| Um total e o número da página | Uma linha como "Showing 26 to 50 of 64 results", o número de cada página, e uma seta para a página anterior e para a próxima |
+| Um total e o número da página | Uma linha como "Showing 26 to 50 of 57 results", o número de cada página, e uma seta para a página anterior e para a próxima |
 | Onde estão a próxima página e a anterior, como dois cursores, e nenhum total | Dois botões, "Previous" e "Next", cada um só quando há uma página daquele lado |
 | Nada sobre páginas | Os registros, e nada no pé |
 
@@ -61,7 +61,7 @@ O source recebe o pedido de páginas desse tamanho, em todas as páginas da list
 
 ### 3. Deixe uma coluna ser ordenada
 
-Adicione `->sortable()` a uma coluna, e o cabeçalho dela vira um botão. Esta é a tabela dos clientes, que pode ser ordenada por nome e por email:
+Adicione `->sortable()` a uma coluna, e o cabeçalho dela vira um botão. Esta é a tabela dos clientes, que pode ser ordenada por nome e por email. O `filters()` dela é o assunto de <PageLink href="/tasks/filters/">Filtre uma lista</PageLink>:
 
 <Example file="demo/app/Customers/CustomerTable.php" />
 
@@ -220,7 +220,7 @@ Com este contrato, o painel de debug mostra a chamada como `/customers?api_key=[
 
 ## O que ainda não dá para fazer
 
-- **Sem filtros e sem busca.** Uma tabela ainda não tem filtros.
+- **Sem busca em todas as colunas.** Uma tabela tem <PageLink href="/tasks/filters/">filtros</PageLink>, e não tem `searchable()`.
 - **Sem botões no estado vazio.**
 - **Um erro da API derruba a página.** Quando a API falha enquanto uma tabela lê, a página inteira responde com o erro, e não só a tabela.
 
@@ -239,5 +239,6 @@ Com este contrato, o painel de debug mostra a chamada como `/customers?api_key=[
 
 ## Próximos passos
 
+- <PageLink href="/tasks/filters/">Filtre uma lista</PageLink>: uma linha de filtros acima da tabela, aplicados em um botão e guardados no endereço com a página e a ordenação.
 - <PageLink href="/tasks/debug-panel/">Leia o painel de debug</PageLink>: cada mudança de página e cada ordenação é uma atualização da tabela, com a própria chamada à sua API.
 - <PageLink href="/reference/screen/table/table/">Table</PageLink>, <PageLink href="/reference/screen/table/empty-state/">EmptyState</PageLink> e <PageLink href="/reference/data/api/trama-api-contract/">TramaApiContract</PageLink> na Referência: todos os métodos, com as assinaturas.

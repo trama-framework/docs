@@ -12,7 +12,7 @@ At the end your list has pages, the columns you chose can be sorted, an empty li
 
 This is the list of customers of the demo application at `/admin/customers?page=2&sort=name`, the second page of the list sorted by name:
 
-![The list of customers of the demo in dark mode, with a menu of two entries, Customers and Activity. The header of the column Name has an arrow pointing up, the header of Email an arrow pointing down in grey, and Group has none. The table has 25 rows, from Edsger Hopper to Linus Hopper. At its foot, on the left, "Showing 26 to 50 of 64 results", and on the right an arrow to the previous page, the numbers 1, 2 and 3, with 2 highlighted in lime, and an arrow to the next page](../../../assets/table-pages-customers.png)
+![The list of customers of the demo in dark mode, with a menu of two entries, Customers and Activity. The header of the column Name has an arrow pointing up, the header of Email an arrow pointing down in grey, and Group has none. Above the header, the row of filters, with "Active" selected in Blocked. The table has 25 rows, from Frances Johnson to Margaret Turing. At its foot, on the left, "Showing 26 to 50 of 57 results", and on the right an arrow to the previous page, the numbers 1, 2 and 3, with 2 highlighted in lime, and an arrow to the next page](../../../assets/table-pages-customers.png)
 
 ## Before you start
 
@@ -27,7 +27,7 @@ There is nothing to write. A table never says which kind of pagination it has. I
 
 | The API answers | The table draws |
 |---|---|
-| A total and the number of the page | A line such as "Showing 26 to 50 of 64 results", the number of each page, and an arrow to the previous and to the next page |
+| A total and the number of the page | A line such as "Showing 26 to 50 of 57 results", the number of each page, and an arrow to the previous and to the next page |
 | Where the next and the previous pages are, as two cursors, and no total | Two buttons, "Previous" and "Next", each one only when there is a page on that side |
 | Nothing about pages | The records, and nothing at their foot |
 
@@ -61,7 +61,7 @@ The source is asked for pages of that size, on every page of the list. The perso
 
 ### 3. Let a column be sorted
 
-Add `->sortable()` to a column, and its header becomes a button. This is the table of the customers, sortable by name and by email:
+Add `->sortable()` to a column, and its header becomes a button. This is the table of the customers, sortable by name and by email. Its `filters()` is the subject of <PageLink href="/tasks/filters/">Filter a list</PageLink>:
 
 <Example file="demo/app/Customers/CustomerTable.php" />
 
@@ -220,7 +220,7 @@ With this contract, the debug panel shows the call as `/customers?api_key=[hidde
 
 ## What it cannot do yet
 
-- **No filters and no search.** A table has no filters yet.
+- **No search across every column.** A table has <PageLink href="/tasks/filters/">filters</PageLink>, and no `searchable()`.
 - **No buttons in the empty state.**
 - **An error of the API takes the page down.** When the API fails while a table reads it, the whole page answers with the error, not only the table.
 
@@ -239,5 +239,6 @@ With this contract, the debug panel shows the call as `/customers?api_key=[hidde
 
 ## Next
 
+- <PageLink href="/tasks/filters/">Filter a list</PageLink>: a row of filters above the table, applied on a button and kept in the address with the page and the sort.
 - <PageLink href="/tasks/debug-panel/">Read the debug panel</PageLink>: each change of page and each sort is an update of the table, with its own call to your API.
 - <PageLink href="/reference/screen/table/table/">Table</PageLink>, <PageLink href="/reference/screen/table/empty-state/">EmptyState</PageLink> and <PageLink href="/reference/data/api/trama-api-contract/">TramaApiContract</PageLink> in the Reference: every method, with its signature.

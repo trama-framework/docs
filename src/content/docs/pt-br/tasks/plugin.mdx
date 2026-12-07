@@ -2,7 +2,7 @@
 title: Escreva um plugin
 description: Escreva um plugin, uma parte de um painel entregue por um pacote, que desenha no pé da barra lateral ou no pé da página a partir do registro da requisição, e indique o plugin em um painel.
 sidebar:
-  order: 10
+  order: 11
 ---
 
 import Example from '../../../../components/Example.astro';
@@ -82,7 +82,7 @@ O pé da barra lateral fica à vista: um menu longo rola acima dele, e uma pági
 
 Em uma tela estreita a barra lateral é um drawer, e o que o plugin desenha fica dentro dele. Esta é a demonstração na largura de um celular, com o drawer aberto:
 
-![A demonstração na largura de um celular no modo escuro, com o drawer da barra lateral aberto sobre a lista de clientes: o logo do Trama, o menu com Customers, destacado em lima, e Activity, e no pé do drawer, acima da barra listrada do painel de debug, "Need help? Quote the support code" e um código de 32 caracteres hexadecimais na linha seguinte](../../../../assets/support-code-drawer.png)
+![A demonstração na largura de um celular no modo escuro, com o drawer da barra lateral aberto sobre a lista de clientes: o logo do Trama, o menu com Customers, destacado em verde-limão, e Activity, e no pé do drawer, acima da barra listrada do painel de debug, "Need help? Quote the support code" e um código de 32 caracteres hexadecimais na linha seguinte](../../../../assets/support-code-drawer.png)
 
 **Um painel sem menu não tem barra lateral, então não desenha nada ali.** `sidebarFooter()` não é chamado em nenhuma página de um painel assim. O painel Acme da demonstração é um deles: não declara menu. Um plugin que precisa aparecer em todo painel desenha em `footer()`.
 

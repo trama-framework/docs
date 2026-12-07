@@ -2,7 +2,7 @@
 title: Leia o painel de debug
 description: Indique o painel de debug em um painel e leia, no pé de cada página, o que o Trama fez por aquela requisição, a query e os cabeçalhos dela, os blocos que rodaram, o que cada middleware respondeu, quem entrou, cada chamada à API e cada linha escrita no log.
 sidebar:
-  order: 9
+  order: 10
 ---
 
 import Example from '../../../../components/Example.astro';
@@ -12,7 +12,7 @@ Ao final cada página do seu painel tem uma barra no pé, enquanto a aplicação
 
 Esta é a lista de clientes da aplicação de demonstração em `/admin/customers?page=2&sort=name&dir=desc`, com o painel de debug aberto e a entrada da página aberta:
 
-![A lista de clientes da demonstração no modo escuro, com um menu de duas entradas, Customers e Activity, e o painel de debug aberto sobre os dois terços de baixo da página. A barra no topo dele tem listras diagonais em um vermelho apagado e, à direita, dois botões de ícone separados por uma linha vertical: um que recolhe todas as entradas, e um X. A única entrada dele, GET /admin/customers?page=2&sort=name&dir=desc, está aberta, e tem partes que se recolhem, cada uma com um pequeno triângulo. Request: o trace id, a requisição com a query, o painel App\Panels\AdminPanel, a página App\Customers\CustomerListPage, o tempo, Ended: Drawn, Ana Souza como a pessoa que entrou, com o escopo *, e quando o token acaba. Request headers, recolhida. Blocks: CustomerTable, o tempo dele, e GET /customers?order_by=name&order_dir=desc&page=2&page_size=25 200. Middleware: RequireSession declarado no painel, com a resposta Passed em verde. API calls: CustomerSource, GET, o mesmo caminho e a mesma query, status 200, uma tentativa, um span id, a resposta "25 records, 7.5 KB", recolhida, e "3 headers", recolhido. Bem embaixo a barra, com as mesmas listras: Debug, a requisição com a query, o tempo, 1 API call, e um link Gallery à direita](../../../../assets/debug-panel.png)
+![A lista de clientes da demonstração no modo escuro, com um menu de duas entradas, Customers e Activity, e o painel de debug aberto sobre os dois terços de baixo da página. A barra no topo dele tem listras diagonais em um vermelho apagado e, à direita, dois botões de ícone separados por uma linha vertical: um que recolhe todas as entradas, e um X. A única entrada dele, GET /admin/customers?page=2&sort=name&dir=desc, está aberta, e tem partes que se recolhem, cada uma com um pequeno triângulo. Request: o trace id, a requisição com a query, o painel App\Panels\AdminPanel, a página App\Customers\CustomerListPage, o tempo, Ended: Drawn, Ana Souza como a pessoa que entrou, com o escopo *, e quando o token acaba. Request headers, recolhida. Blocks: CustomerTable, o tempo dele, e GET /customers?blocked=false&order_by=name&order_dir=desc&page=2&page_size=25 200. Middleware: RequireSession declarado no painel, com a resposta Passed em verde. API calls: CustomerSource, GET, o mesmo caminho e a mesma query, status 200, uma tentativa, um span id, a resposta "25 records, 7.5 KB", recolhida, e "3 headers", recolhido. Bem embaixo a barra, com as mesmas listras: Debug, a requisição com a query, o tempo, 1 API call, e um link Gallery à direita](../../../../assets/debug-panel.png)
 
 ## Antes de começar
 
@@ -129,7 +129,7 @@ Os cabeçalhos aparecem uma vez, para a página. A atualização de um bloco div
 
 Esta é a lista de clientes em `/admin/customers?page=2`, com a entrada da página aberta, **Request headers** e os cabeçalhos da chamada abertos, e as outras partes recolhidas à mão:
 
-![O painel de debug aberto na lista de clientes, com uma entrada, GET /admin/customers?page=2. As partes Request, Blocks, Middleware e Log estão recolhidas. Request headers está aberta, uma tabela de Header e Value com três linhas: Accept, Accept-Language e User-Agent. API calls está aberta, com uma chamada de CustomerSource, GET /customers?page=2&page_size=25, status 200, a resposta "25 records, 7.5 KB" aberta em cinco linhas (Records: 25, Pagination: page 2 of 3, 25 a page, 64 in all, Fields com sete nomes, Can: create yes, e Size em bytes), e na última coluna "3 headers" aberto em três linhas: Sent Accept: application/json, Sent traceparent com o trace id e o span id, quebrado em uma segunda linha, e Answered Content-Type: application/json](../../../../assets/debug-headers.png)
+![O painel de debug aberto na lista de clientes, com uma entrada, GET /admin/customers?page=2. As partes Request, Blocks, Middleware e Log estão recolhidas. Request headers está aberta, uma tabela de Header e Value com três linhas: Accept, Accept-Language e User-Agent. API calls está aberta, com uma chamada de CustomerSource, GET /customers?blocked=false&page=2&page_size=25, status 200, a resposta "25 records, 7.5 KB" aberta em cinco linhas (Records: 25, Pagination: page 2 of 3, 25 a page, 57 in all, Fields com sete nomes, Can: create yes, e Size em bytes), e na última coluna "3 headers" aberto em três linhas: Sent Accept: application/json, Sent traceparent com o trace id e o span id, quebrado em uma segunda linha, e Answered Content-Type: application/json](../../../../assets/debug-headers.png)
 
 ### Blocks
 
@@ -139,7 +139,7 @@ Cada bloco que rodou enquanto a página abria, em ordem:
 |---|---|
 | Block | O bloco, pelo nome que as entradas das atualizações dele usam: uma tabela é a classe da tabela, como `CustomerTable` |
 | Time | Quanto tempo o bloco levou para ser colocado e desenhado |
-| API calls | As chamadas que ele fez, cada uma com o método, o caminho com a query e o status, como `GET /customers?page=2&page_size=25 200`. "None" para um bloco que não fez nenhuma chamada |
+| API calls | As chamadas que ele fez, cada uma com o método, o caminho com a query e o status, como `GET /customers?blocked=false&page=2&page_size=25 200`. "None" para um bloco que não fez nenhuma chamada |
 
 As chamadas são as mesmas que **API calls** lista, aqui debaixo do bloco que fez cada uma. Uma página sem blocos diz "This page has no block."
 
@@ -188,7 +188,7 @@ Uma linha para cada chamada feita a uma API, na ordem em que foram feitas:
 | Coluna | O que é |
 |---|---|
 | Source | A classe que fez a chamada: um source, ou o autenticador |
-| Method, Path | O método HTTP, e o caminho com a query que foi enviada: `/customers?order_by=name&order_dir=desc&page=2&page_size=25` |
+| Method, Path | O método HTTP, e o caminho com a query que foi enviada: `/customers?blocked=false&order_by=name&order_dir=desc&page=2&page_size=25` |
 | Status | O status da resposta, ou "No answer" quando a API não respondeu |
 | Time | Quanto tempo levou, contando cada tentativa e cada espera |
 | Tries | Quantas vezes a chamada foi tentada. Uma leitura que falhou é tentada de novo, então `2` quer dizer que a primeira tentativa falhou |
@@ -206,7 +206,7 @@ A query é a que o Trama escreveu para a chamada. Uma query que um source escrev
 | Linha | O que é | Exemplo |
 |---|---|---|
 | Records | Quantos registros a resposta tinha. Só para uma lista | `Records: 25` |
-| Pagination | Como a lista é cortada em páginas, em palavras. Só para uma lista | `page 2 of 3, 25 a page, 64 in all`, ou `by cursor, 20 a page, a next page, no previous page`, ou `not cut in pages` |
+| Pagination | Como a lista é cortada em páginas, em palavras. Só para uma lista | `page 2 of 3, 25 a page, 57 in all`, ou `by cursor, 20 a page, a next page, no previous page`, ou `not cut in pages` |
 | Fields | Os nomes dos campos de um registro, como a sua API escreve. Para uma lista, os do primeiro registro, e `none` para uma lista vazia | `Fields: id, name, email, blocked, billing_address, group, created_at` |
 | Can | O que a pessoa pode fazer, como a sua API disse | `Can: create yes`, ou `Can: the API does not say` |
 | Size | O tamanho do corpo como chegou | `Size: 7,693 bytes` |
@@ -244,16 +244,19 @@ O título da entrada diz o que foi pedido ao bloco: "Update of CustomerTable: go
 
 Esta é a lista de clientes da demonstração depois de um clique na segunda página. A entrada da atualização está no topo. Ela foi aberta para a imagem, e duas partes dela foram recolhidas à mão. A entrada da página está abaixo dela, recolhida:
 
-![A lista de clientes da demonstração no modo escuro, na segunda página, com o painel de debug aberto, abaixo da barra listrada do topo, com dois botões de ícone. A primeira entrada, "Update of CustomerTable: goToPage("2")", 1 API call, está aberta. Request: um trace id, a requisição POST para o endereço de atualização do Livewire, o painel App\Panels\AdminPanel, a página App\Customers\CustomerListPage, o bloco App\Customers\CustomerTable, Asked: goToPage("2"), o tempo, Ended: Drawn, e Ana Souza como a pessoa que entrou. Middleware, recolhida. API calls: uma chamada de CustomerSource, GET /customers?page=2&page_size=25, status 200, a resposta "25 records" com o tamanho, recolhida, e "3 headers", recolhido. Log, recolhida. Abaixo dela a segunda entrada, GET /admin/customers, 1 API call, recolhida em uma linha. Na barra: Debug, GET /admin/customers, o tempo, 1 API call, 1 block update](../../../../assets/debug-block-update.png)
+![A lista de clientes da demonstração no modo escuro, na segunda página, com o painel de debug aberto, abaixo da barra listrada do topo, com dois botões de ícone. A primeira entrada, "Update of CustomerTable: goToPage("2")", 1 API call, está aberta. Request: um trace id, a requisição POST para o endereço de atualização do Livewire, o painel App\Panels\AdminPanel, a página App\Customers\CustomerListPage, o bloco App\Customers\CustomerTable, Asked: goToPage("2"), o tempo, Ended: Drawn, e Ana Souza como a pessoa que entrou. Middleware, recolhida. API calls: uma chamada de CustomerSource, GET /customers?blocked=false&page=2&page_size=25, status 200, a resposta "25 records" com o tamanho, recolhida, e "3 headers", recolhido. Log, recolhida. Abaixo dela a segunda entrada, GET /admin/customers, 1 API call, recolhida em uma linha. Na barra: Debug, GET /admin/customers, o tempo, 1 API call, 1 block update](../../../../assets/debug-block-update.png)
 
 **O que "Asked" mostra** depende de quem é o método:
 
 | O método | Aparece | Exemplo |
 |---|---|---|
-| Um que o Trama define. Para uma tabela: `goToPage`, `goToCursor`, `sortBy` e `showFromAddress` | O nome e os argumentos | `sortBy("name")` |
+| Um que o Trama define. Para uma tabela: `goToPage`, `goToCursor`, `sortBy`, `showFromAddress` e `clearFilters` | O nome e os argumentos | `sortBy("name")`, `clearFilters()` |
+| `applyFilters`, o método de uma tabela que aplica os filtros dela | O nome, e `[not shown]` no lugar dos valores | `applyFilters([not shown])` |
 | Qualquer outro método, um que o seu projeto escreveu | Só o nome | `add, a method of the project: its arguments are not shown` |
 
-Cada argumento é escrito como texto, do jeito que o JSON escreve o que o navegador enviou, e cortado em 200 caracteres. Os argumentos de um método do seu projeto nunca são guardados, porque podem ser o que uma pessoa digitou.
+Cada argumento é escrito como texto, do jeito que o JSON escreve o que o navegador enviou, e cortado em 200 caracteres.
+
+**O que uma pessoa digitou em um filtro não aparece em "Asked".** A entrada diz que os filtros foram aplicados, e nunca com o quê. O que foi pedido à API por causa disso está na chamada logo abaixo, como em `/customers?name=ada&blocked=false&page=1&page_size=25`, onde um nome que o seu contrato declara escondido é trocado. <PageLink href="/tasks/filters/">Filtre uma lista</PageLink> trata dos filtros. Os argumentos de um método do seu projeto nunca são guardados, porque podem ser o que uma pessoa digitou.
 
 Uma atualização que não chamou nenhum método não tem a linha **Asked**, e o título dela é "Update of CustomerTable". Quando uma atualização chama vários métodos, o primeiro é o que aparece.
 
