@@ -12,7 +12,7 @@ At the end every page of your panel has a bar at its foot, while the application
 
 This is the list of customers of the demo application at `/admin/customers?page=2&sort=name&dir=desc`, with the debug panel open and the entry of the page unfolded:
 
-![The list of customers of the demo in dark mode, with a menu of two entries, Customers and Activity, and the debug panel open over the lower two thirds of the page. The bar at its top has faint red diagonal stripes and, at the right, two icon buttons apart by a vertical line: one that folds every entry, and an X. Its one entry, GET /admin/customers?page=2&sort=name&dir=desc, is unfolded, and has parts that fold, each with a small triangle. Request: the trace id, the request with its query, the panel App\Panels\AdminPanel, the page App\Customers\CustomerListPage, the time, Ended: Drawn, Ana Souza as the person signed in with the scope *, and when the token ends. Request headers, folded. Blocks: CustomerTable, its time, and GET /customers?order_by=name&order_dir=desc&page=2&page_size=25 200. Middleware: RequireSession declared in the panel, with the answer Passed in green. API calls: CustomerSource, GET, the same path and query, status 200, one try, a span id and "3 headers", folded. At the very bottom the bar, with the same stripes: Debug, the request with its query, the time, 1 API call, and a link Gallery at the right](../../../assets/debug-panel.png)
+![The list of customers of the demo in dark mode, with a menu of two entries, Customers and Activity, and the debug panel open over the lower two thirds of the page. The bar at its top has faint red diagonal stripes and, at the right, two icon buttons apart by a vertical line: one that folds every entry, and an X. Its one entry, GET /admin/customers?page=2&sort=name&dir=desc, is unfolded, and has parts that fold, each with a small triangle. Request: the trace id, the request with its query, the panel App\Panels\AdminPanel, the page App\Customers\CustomerListPage, the time, Ended: Drawn, Ana Souza as the person signed in with the scope *, and when the token ends. Request headers, folded. Blocks: CustomerTable, its time, and GET /customers?order_by=name&order_dir=desc&page=2&page_size=25 200. Middleware: RequireSession declared in the panel, with the answer Passed in green. API calls: CustomerSource, GET, the same path and query, status 200, one try, a span id, the answer "25 records, 7.5 KB", folded, and "3 headers", folded. At the very bottom the bar, with the same stripes: Debug, the request with its query, the time, 1 API call, and a link Gallery at the right](../../../assets/debug-panel.png)
 
 ## Before you start
 
@@ -74,10 +74,11 @@ The open panel has one entry for the page, one more for each update of a block t
 | A call to the API that failed: "No answer", or a status that is not a success. A 4xx or a 5xx always is one | Unfolded | "A call to the API failed" |
 | A middleware that answered "Refused" | Unfolded | "A middleware refused" |
 | A middleware that answered "Unknown", in a request that did not end in a redirect | Unfolded | "A middleware refused" |
-| Both a call that failed and a middleware that refused | Unfolded | Both sentences |
+| A session that ended in that request: the token expired, the token could not be renewed, or the API refused the token | Unfolded | "The session ended: the token expired", "The session ended: the token could not be renewed" or "The session ended: the API refused the token" |
+| More than one of these | Unfolded | Each sentence, one after the other |
 | None of these | Folded | No mark |
 
-**A redirect is not a problem by itself.** A request that a middleware sent to the login is born folded, and so is a login that signed the person in and sent them on. Such a request has a problem only when a call in it failed, as when your API refuses a token.
+**A redirect is not a problem by itself.** A request that a middleware sent to the login is born folded, and so is a login that signed the person in and sent them on. Such a request has a problem only when a call in it failed or a session ended in it. So a person who never signed in and is sent to the login leaves a folded entry, and one whose session expired leaves an unfolded one that says so.
 
 **An update that arrives does not move what you are reading.** It is put at the top of the list, and the entry you have in front of you stays where it is on the screen.
 
@@ -128,7 +129,7 @@ The headers are shown once, for the page. The update of a block shares them with
 
 This is the list of customers at `/admin/customers?page=2`, with the entry of the page unfolded, **Request headers** and the headers of the call unfolded, and the other parts folded by hand:
 
-![The debug panel open on the list of customers, with one entry, GET /admin/customers?page=2. The parts Request, Blocks, Middleware and Log are folded. Request headers is open, a table of Header and Value with three rows: Accept, Accept-Language and User-Agent. API calls is open, with one call of CustomerSource, GET /customers?page=2&page_size=25, status 200, and in its last column "3 headers" unfolded into three lines: Sent Accept: application/json, Sent traceparent with the trace id and the span id, wrapped onto a second line, and Answered Content-Type: application/json](../../../assets/debug-headers.png)
+![The debug panel open on the list of customers, with one entry, GET /admin/customers?page=2. The parts Request, Blocks, Middleware and Log are folded. Request headers is open, a table of Header and Value with three rows: Accept, Accept-Language and User-Agent. API calls is open, with one call of CustomerSource, GET /customers?page=2&page_size=25, status 200, the answer "25 records, 7.5 KB" unfolded into five lines (Records: 25, Pagination: page 2 of 3, 25 a page, 64 in all, Fields with seven names, Can: create yes, and Size in bytes), and in its last column "3 headers" unfolded into three lines: Sent Accept: application/json, Sent traceparent with the trace id and the span id, wrapped onto a second line, and Answered Content-Type: application/json](../../../assets/debug-headers.png)
 
 ### Blocks
 
@@ -151,6 +152,18 @@ Only a page that was drawn has this part. The update of a block is the record of
 The name, the email and the id of the person, the scopes your API gave, and when the token ends, or "The API does not say" when the session has no end known. With nobody signed in, it says "Nobody".
 
 **The token is never there.** What the debug panel reads has no token in it, so no plugin can put a token on a screen.
+
+**A session that ended is said in the same line.** "Signed in" then reads "Nobody. The session ended: the token expired". There are three reasons:
+
+| The line says | What happened |
+|---|---|
+| The session ended: the token expired | The token the panel kept was past its end |
+| The session ended: the token could not be renewed | The token was close to its end, and your API refused to exchange it, or the exchange answered another person |
+| The session ended: the API refused the token | Your API refused the token in the middle of the request. The line still names who was signed in until then, as in `Ana Souza <ana@example.com>, id 1. The session ended: the API refused the token` |
+
+A session that ended is forgotten in that same request: the next request of that person finds nobody, and no session ending again. An exchange of the token that fails for a reason that may pass, such as a 500 or no answer, ends nothing: the token works until its end.
+
+The request where a session ended answers with a redirect, so its entry is among [the ones that led here](#the-way-that-led-here), on the next page that draws.
 
 ### Middleware
 
@@ -181,11 +194,28 @@ One row for each call made to an API, in the order they were made:
 | Tries | How many times it was tried. A read that failed is tried again, so `2` means the first try failed |
 | Problem | The message the API wrote when it refused. In a call of the authenticator, what the call sent (a password, a code, a token) is replaced by `[hidden]` |
 | Span | The span id of each try |
+| Answer | A summary of what the API answered, such as "25 records, 7.5 KB". A click unfolds it. "None" for a call that has no summary |
 | Headers | How many headers were kept of the call, such as "3 headers". A click unfolds them. "Not kept" where they never are |
 
 **The query of a call is shown whole**, because it is what tells one call from another, and what you compare with what your API received. The one exception is a name your project declares hidden, such as a key your API takes in the query: it is shown as `api_key=[hidden]`. Trama does not guess which names those are. <PageLink href="/tasks/paginate-and-sort/#a-value-of-the-query-that-must-not-be-read">A value of the query that must not be read</PageLink> shows how to declare one.
 
 The query is the one Trama wrote for the call. A query a source writes inside its path, as in `/customers?active=1`, is cut from the path and not shown.
+
+**The answer of a call** is a summary, folded. In sight are how many records came and the size of the body. Unfolded, it has these lines:
+
+| Line | What it is | Example |
+|---|---|---|
+| Records | How many records the answer had. Only for a list | `Records: 25` |
+| Pagination | How the list is cut in pages, in words. Only for a list | `page 2 of 3, 25 a page, 64 in all`, or `by cursor, 20 a page, a next page, no previous page`, or `not cut in pages` |
+| Fields | The names of the fields of a record, as your API writes them. For a list, the ones of its first record, and `none` for an empty list | `Fields: id, name, email, blocked, billing_address, group, created_at` |
+| Can | What the person may do, as your API said | `Can: create yes`, or `Can: the API does not say` |
+| Size | The size of the body as it arrived | `Size: 7,693 bytes` |
+
+The records, the pagination, the fields and what the person may do are what the contract of your API read from the answer, not the raw body. So a contract that reads wrongly shows here: a list your API answered with 25 records and the panel reads as `Records: 0` is a contract that looks for them in the wrong place. The size is the one of the raw body.
+
+**It never has a value of a field, and never the body.** Only the names of the fields are there.
+
+The answer is "None" for a call that failed or was not answered, whose problem is in the column Problem, for a call of the authenticator, and in a request that led here.
 
 **The headers of a call** are of its last try, and each line says which way the header went:
 
@@ -214,7 +244,7 @@ The title of the entry says what was asked of the block: "Update of CustomerTabl
 
 This is the list of customers of the demo after a click on its second page. The entry of the update is at the top. It was unfolded for the picture, and two of its parts were folded by hand. The entry of the page is under it, folded:
 
-![The list of customers of the demo in dark mode, on its second page, with the debug panel open, under its striped top bar with two icon buttons. Its first entry, "Update of CustomerTable: goToPage("2")", 1 API call, is unfolded. Request: a trace id, the request POST to the update address of Livewire, the panel App\Panels\AdminPanel, the page App\Customers\CustomerListPage, the block App\Customers\CustomerTable, Asked: goToPage("2"), the time, Ended: Drawn, and Ana Souza as the person signed in. Middleware, folded. API calls: one call of CustomerSource, GET /customers?page=2&page_size=25, status 200, and "3 headers", folded. Log, folded. Under it the second entry, GET /admin/customers, 1 API call, folded into one line. In the bar: Debug, GET /admin/customers, the time, 1 API call, 1 block update](../../../assets/debug-block-update.png)
+![The list of customers of the demo in dark mode, on its second page, with the debug panel open, under its striped top bar with two icon buttons. Its first entry, "Update of CustomerTable: goToPage("2")", 1 API call, is unfolded. Request: a trace id, the request POST to the update address of Livewire, the panel App\Panels\AdminPanel, the page App\Customers\CustomerListPage, the block App\Customers\CustomerTable, Asked: goToPage("2"), the time, Ended: Drawn, and Ana Souza as the person signed in. Middleware, folded. API calls: one call of CustomerSource, GET /customers?page=2&page_size=25, status 200, the answer "25 records" with its size, folded, and "3 headers", folded. Log, folded. Under it the second entry, GET /admin/customers, 1 API call, folded into one line. In the bar: Debug, GET /admin/customers, the time, 1 API call, 1 block update](../../../assets/debug-block-update.png)
 
 **What "Asked" shows** depends on whose method it is:
 
@@ -241,7 +271,7 @@ A request that ends in a redirect is never drawn. So the record of such a reques
 
 This is the list of customers after a visit with no session. `RequireSession` sent the person to the login, the login called the API and sent the person back here, and both requests are under the entry of the page: the login, and under it the first request. None of the three has a problem, so the three are born folded and the panel opens as three lines. For the picture, the login and the first request were unfolded by hand, and some of their parts were folded.
 
-![The debug panel open on the list of customers, with three entries. The first, GET /admin/customers, 1 API call, is the page, folded into one line. The two under it are marked with an amber line at their left. The second: POST /admin/login, with no query, Ended: Sent to /admin/customers by the login, the part Middleware folded, and one API call, AdminAuthenticator, POST /auth/login, status 200, with "Not kept" in the column Headers. The third, the oldest: GET /admin/customers, Ended: Sent to /admin/login by the middleware RequireSession, nobody signed in, and RequireSession declared in the panel with the answer "Redirected to /admin/login" in amber. No title has a warning triangle. Neither of the two has the parts Request headers and Blocks. In the bar, in amber, "Led here by a redirect"](../../../assets/debug-led-here.png)
+![The debug panel open on the list of customers, with three entries. The first, GET /admin/customers, 1 API call, is the page, folded into one line. The two under it are marked with an amber line at their left. The second: POST /admin/login, with no query, Ended: Sent to /admin/customers by the login, the part Middleware folded, and one API call, AdminAuthenticator, POST /auth/login, status 200, with "None" in the column Answer and "Not kept" in the column Headers. The third, the oldest: GET /admin/customers, Ended: Sent to /admin/login by the middleware RequireSession, nobody signed in, and RequireSession declared in the panel with the answer "Redirected to /admin/login" in amber. No title has a warning triangle. Neither of the two has the parts Request headers and Blocks. In the bar, in amber, "Led here by a redirect"](../../../assets/debug-led-here.png)
 
 Only the redirects that led to the page are kept, the last five at most, and they are forgotten once shown. It is not a history. The update of a block that a middleware sent away is kept in the same way, and shown on the page the browser went to.
 
@@ -260,6 +290,8 @@ A query can carry a code or a token, as the return of a login made somewhere els
 | A request that [led here](#the-way-that-led-here), whatever it was | Never | Never | Never: "Not kept" |
 
 The last row holds for a page too. A page that a middleware answered with a redirect was asked for with a query, and its entry shows its path only, because its record waited in the session, and nothing of the kind is ever kept in a session. Such an entry has no **Blocks** either.
+
+The same holds for the column Answer: it says "None" for a call of the login and for every call of a request that led here.
 
 What is not shown was never kept. It is not in the record of the request, so it is not in the page, in the session, or in what a plugin receives.
 
@@ -291,7 +323,10 @@ Filament has no debug panel of its own. This one shows what Trama did for the re
 | No bar at the foot of the page | The application is not in debug mode, `TRAMA_DEBUG_PANEL` is `false`, or the panel does not name `DebugPlugin` | Check `APP_DEBUG` and `TRAMA_DEBUG_PANEL` in `.env`, and `plugins()` of the panel |
 | No bar on the login page | The login page draws no plugin | Open a page of the panel |
 | `The panel [...] lists the plugin [...] twice in plugins(). Name each plugin once.` | The same plugin is in `plugins()` twice. It appears when the routes of the panel are registered | Take one of the two away |
-| A red triangle after the title of an entry | A call to the API failed in that request, or a middleware refused it. The tooltip of the triangle says which | Read **API calls** and **Middleware** of the entry, which is already unfolded |
+| A red triangle after the title of an entry | A call to the API failed in that request, a middleware refused it, or a session ended in it. The tooltip of the triangle says which | Read **API calls**, **Middleware** and the line "Signed in" of the entry, which is already unfolded |
+| A person is sent to the login in the middle of their work | Their session ended | Sign in again and open the debug panel: the entry of the request that led here says "The session ended" and why. "the token could not be renewed" and "the API refused the token" are answers of your API to check there |
+| The answer of a call says `Records: 0`, or misses fields, and your API did answer them | The contract of the API reads the answer in another format than the one your API writes | Compare the body your API answers with what the contract reads. The size in the answer tells whether a body arrived |
+| The answer of a call is "None" | The call failed, it is a call of the login, or the request led here by a redirect | For a call that failed, read the columns Status and Problem |
 | A middleware is "Unknown" | The router ran it next to another one you declared, and one of the two answered | Read [Why "Unknown" happens](#middleware). The other middleware of the list still say what they did |
 | A call has the status "No answer" | The API did not answer within the timeout, or could not be reached | Check that the API answers from where the application runs |
 | A key of your API can be read in the path of a call | Your contract puts it in the query, and does not declare its name hidden | Return the name in `hiddenQueryNames()` of the contract. See <PageLink href="/tasks/paginate-and-sort/#a-value-of-the-query-that-must-not-be-read">A value of the query that must not be read</PageLink> |

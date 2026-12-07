@@ -12,7 +12,7 @@ Ao final cada página do seu painel tem uma barra no pé, enquanto a aplicação
 
 Esta é a lista de clientes da aplicação de demonstração em `/admin/customers?page=2&sort=name&dir=desc`, com o painel de debug aberto e a entrada da página aberta:
 
-![A lista de clientes da demonstração no modo escuro, com um menu de duas entradas, Customers e Activity, e o painel de debug aberto sobre os dois terços de baixo da página. A barra no topo dele tem listras diagonais em um vermelho apagado e, à direita, dois botões de ícone separados por uma linha vertical: um que recolhe todas as entradas, e um X. A única entrada dele, GET /admin/customers?page=2&sort=name&dir=desc, está aberta, e tem partes que se recolhem, cada uma com um pequeno triângulo. Request: o trace id, a requisição com a query, o painel App\Panels\AdminPanel, a página App\Customers\CustomerListPage, o tempo, Ended: Drawn, Ana Souza como a pessoa que entrou, com o escopo *, e quando o token acaba. Request headers, recolhida. Blocks: CustomerTable, o tempo dele, e GET /customers?order_by=name&order_dir=desc&page=2&page_size=25 200. Middleware: RequireSession declarado no painel, com a resposta Passed em verde. API calls: CustomerSource, GET, o mesmo caminho e a mesma query, status 200, uma tentativa, um span id e "3 headers", recolhido. Bem embaixo a barra, com as mesmas listras: Debug, a requisição com a query, o tempo, 1 API call, e um link Gallery à direita](../../../../assets/debug-panel.png)
+![A lista de clientes da demonstração no modo escuro, com um menu de duas entradas, Customers e Activity, e o painel de debug aberto sobre os dois terços de baixo da página. A barra no topo dele tem listras diagonais em um vermelho apagado e, à direita, dois botões de ícone separados por uma linha vertical: um que recolhe todas as entradas, e um X. A única entrada dele, GET /admin/customers?page=2&sort=name&dir=desc, está aberta, e tem partes que se recolhem, cada uma com um pequeno triângulo. Request: o trace id, a requisição com a query, o painel App\Panels\AdminPanel, a página App\Customers\CustomerListPage, o tempo, Ended: Drawn, Ana Souza como a pessoa que entrou, com o escopo *, e quando o token acaba. Request headers, recolhida. Blocks: CustomerTable, o tempo dele, e GET /customers?order_by=name&order_dir=desc&page=2&page_size=25 200. Middleware: RequireSession declarado no painel, com a resposta Passed em verde. API calls: CustomerSource, GET, o mesmo caminho e a mesma query, status 200, uma tentativa, um span id, a resposta "25 records, 7.5 KB", recolhida, e "3 headers", recolhido. Bem embaixo a barra, com as mesmas listras: Debug, a requisição com a query, o tempo, 1 API call, e um link Gallery à direita](../../../../assets/debug-panel.png)
 
 ## Antes de começar
 
@@ -74,10 +74,11 @@ O painel aberto tem uma entrada para a página, mais uma para cada atualização
 | Uma chamada à API que falhou: "No answer", ou um status que não é de sucesso. Um 4xx ou um 5xx sempre é | Aberta | "A call to the API failed" |
 | Um middleware que respondeu "Refused" | Aberta | "A middleware refused" |
 | Um middleware que respondeu "Unknown", em uma requisição que não terminou em um redirecionamento | Aberta | "A middleware refused" |
-| Uma chamada que falhou e também um middleware que recusou | Aberta | As duas frases |
+| Uma sessão que terminou naquela requisição: o token expirou, o token não pôde ser renovado, ou a API recusou o token | Aberta | "The session ended: the token expired", "The session ended: the token could not be renewed" ou "The session ended: the API refused the token" |
+| Mais de um desses | Aberta | Cada frase, uma depois da outra |
 | Nada disso | Recolhida | Sem marca |
 
-**Um redirecionamento sozinho não é um problema.** Uma requisição que um middleware mandou para o login nasce recolhida, e um login que fez a pessoa entrar e a mandou adiante também. Uma requisição assim só tem problema quando uma chamada nela falhou, como quando a sua API recusa um token.
+**Um redirecionamento sozinho não é um problema.** Uma requisição que um middleware mandou para o login nasce recolhida, e um login que fez a pessoa entrar e a mandou adiante também. Uma requisição assim só tem problema quando uma chamada nela falhou ou uma sessão terminou nela. Então uma pessoa que nunca entrou e é mandada para o login deixa uma entrada recolhida, e uma pessoa cuja sessão expirou deixa uma entrada aberta que diz isso.
 
 **Uma atualização que chega não move o que você está lendo.** Ela é colocada no topo da lista, e a entrada que você tem na frente fica onde estava na tela.
 
@@ -128,7 +129,7 @@ Os cabeçalhos aparecem uma vez, para a página. A atualização de um bloco div
 
 Esta é a lista de clientes em `/admin/customers?page=2`, com a entrada da página aberta, **Request headers** e os cabeçalhos da chamada abertos, e as outras partes recolhidas à mão:
 
-![O painel de debug aberto na lista de clientes, com uma entrada, GET /admin/customers?page=2. As partes Request, Blocks, Middleware e Log estão recolhidas. Request headers está aberta, uma tabela de Header e Value com três linhas: Accept, Accept-Language e User-Agent. API calls está aberta, com uma chamada de CustomerSource, GET /customers?page=2&page_size=25, status 200, e na última coluna "3 headers" aberto em três linhas: Sent Accept: application/json, Sent traceparent com o trace id e o span id, quebrado em uma segunda linha, e Answered Content-Type: application/json](../../../../assets/debug-headers.png)
+![O painel de debug aberto na lista de clientes, com uma entrada, GET /admin/customers?page=2. As partes Request, Blocks, Middleware e Log estão recolhidas. Request headers está aberta, uma tabela de Header e Value com três linhas: Accept, Accept-Language e User-Agent. API calls está aberta, com uma chamada de CustomerSource, GET /customers?page=2&page_size=25, status 200, a resposta "25 records, 7.5 KB" aberta em cinco linhas (Records: 25, Pagination: page 2 of 3, 25 a page, 64 in all, Fields com sete nomes, Can: create yes, e Size em bytes), e na última coluna "3 headers" aberto em três linhas: Sent Accept: application/json, Sent traceparent com o trace id e o span id, quebrado em uma segunda linha, e Answered Content-Type: application/json](../../../../assets/debug-headers.png)
 
 ### Blocks
 
@@ -151,6 +152,18 @@ Só uma página que foi desenhada tem esta parte. A atualização de um bloco é
 O nome, o email e o id da pessoa, os escopos que a sua API deu, e quando o token acaba, ou "The API does not say" quando a sessão não tem fim conhecido. Sem ninguém dentro, ele diz "Nobody".
 
 **O token nunca está lá.** O que o painel de debug lê não tem token, então nenhum plugin consegue colocar um token na tela.
+
+**Uma sessão que terminou aparece na mesma linha.** "Signed in" passa a dizer "Nobody. The session ended: the token expired". São três motivos:
+
+| A linha diz | O que aconteceu |
+|---|---|
+| The session ended: the token expired | O token que o painel guardava já tinha passado do fim |
+| The session ended: the token could not be renewed | O token estava perto do fim, e a sua API recusou a troca, ou a troca respondeu outra pessoa |
+| The session ended: the API refused the token | A sua API recusou o token no meio da requisição. A linha continua dizendo quem estava dentro até ali, como em `Ana Souza <ana@example.com>, id 1. The session ended: the API refused the token` |
+
+Uma sessão que terminou é esquecida nessa mesma requisição: a próxima requisição daquela pessoa não encontra ninguém, e nenhuma sessão terminando de novo. Uma troca do token que falha por um motivo que pode passar, como um 500 ou nenhuma resposta, não termina nada: o token funciona até o fim dele.
+
+A requisição em que uma sessão terminou responde com um redirecionamento, então a entrada dela fica entre [as que levaram até aqui](#o-caminho-que-levou-até-aqui), na próxima página que desenha.
 
 ### Middleware
 
@@ -181,11 +194,28 @@ Uma linha para cada chamada feita a uma API, na ordem em que foram feitas:
 | Tries | Quantas vezes a chamada foi tentada. Uma leitura que falhou é tentada de novo, então `2` quer dizer que a primeira tentativa falhou |
 | Problem | A mensagem que a API escreveu quando recusou. Em uma chamada do autenticador, o que a chamada enviou (uma senha, um código, um token) é trocado por `[hidden]` |
 | Span | O span id de cada tentativa |
+| Answer | Um resumo do que a API respondeu, como "25 records, 7.5 KB". Um clique abre o resumo. "None" para uma chamada que não tem resumo |
 | Headers | Quantos cabeçalhos da chamada foram guardados, como "3 headers". Um clique abre a lista. "Not kept" onde eles nunca são guardados |
 
 **A query de uma chamada aparece inteira**, porque é ela que distingue uma chamada da outra, e é ela que você compara com o que a sua API recebeu. A única exceção é um nome que o seu projeto declara escondido, como uma chave que a sua API recebe na query: ele aparece como `api_key=[hidden]`. O Trama não adivinha quais são esses nomes. <PageLink href="/tasks/paginate-and-sort/#um-valor-da-query-que-não-pode-ser-lido">Um valor da query que não pode ser lido</PageLink> mostra como declarar um.
 
 A query é a que o Trama escreveu para a chamada. Uma query que um source escreve dentro do caminho, como em `/customers?active=1`, é cortada do caminho e não aparece.
+
+**A resposta de uma chamada** é um resumo, recolhido. À vista ficam quantos registros vieram e o tamanho do corpo. Aberto, ele tem estas linhas:
+
+| Linha | O que é | Exemplo |
+|---|---|---|
+| Records | Quantos registros a resposta tinha. Só para uma lista | `Records: 25` |
+| Pagination | Como a lista é cortada em páginas, em palavras. Só para uma lista | `page 2 of 3, 25 a page, 64 in all`, ou `by cursor, 20 a page, a next page, no previous page`, ou `not cut in pages` |
+| Fields | Os nomes dos campos de um registro, como a sua API escreve. Para uma lista, os do primeiro registro, e `none` para uma lista vazia | `Fields: id, name, email, blocked, billing_address, group, created_at` |
+| Can | O que a pessoa pode fazer, como a sua API disse | `Can: create yes`, ou `Can: the API does not say` |
+| Size | O tamanho do corpo como chegou | `Size: 7,693 bytes` |
+
+Os registros, a paginação, os campos e o que a pessoa pode fazer são o que o contrato da sua API leu na resposta, não o corpo bruto. Então um contrato que lê errado aparece aqui: uma lista que a sua API respondeu com 25 registros e o painel lê como `Records: 0` é um contrato que procura os registros no lugar errado. O tamanho é o do corpo bruto.
+
+**Ela nunca tem o valor de um campo, e nunca o corpo.** Só os nomes dos campos estão lá.
+
+A resposta é "None" para uma chamada que falhou ou não foi respondida, cujo problema está na coluna Problem, para uma chamada do autenticador, e em uma requisição que levou até aqui.
 
 **Os cabeçalhos de uma chamada** são os da última tentativa, e cada linha diz para que lado o cabeçalho foi:
 
@@ -214,7 +244,7 @@ O título da entrada diz o que foi pedido ao bloco: "Update of CustomerTable: go
 
 Esta é a lista de clientes da demonstração depois de um clique na segunda página. A entrada da atualização está no topo. Ela foi aberta para a imagem, e duas partes dela foram recolhidas à mão. A entrada da página está abaixo dela, recolhida:
 
-![A lista de clientes da demonstração no modo escuro, na segunda página, com o painel de debug aberto, abaixo da barra listrada do topo, com dois botões de ícone. A primeira entrada, "Update of CustomerTable: goToPage("2")", 1 API call, está aberta. Request: um trace id, a requisição POST para o endereço de atualização do Livewire, o painel App\Panels\AdminPanel, a página App\Customers\CustomerListPage, o bloco App\Customers\CustomerTable, Asked: goToPage("2"), o tempo, Ended: Drawn, e Ana Souza como a pessoa que entrou. Middleware, recolhida. API calls: uma chamada de CustomerSource, GET /customers?page=2&page_size=25, status 200, e "3 headers", recolhido. Log, recolhida. Abaixo dela a segunda entrada, GET /admin/customers, 1 API call, recolhida em uma linha. Na barra: Debug, GET /admin/customers, o tempo, 1 API call, 1 block update](../../../../assets/debug-block-update.png)
+![A lista de clientes da demonstração no modo escuro, na segunda página, com o painel de debug aberto, abaixo da barra listrada do topo, com dois botões de ícone. A primeira entrada, "Update of CustomerTable: goToPage("2")", 1 API call, está aberta. Request: um trace id, a requisição POST para o endereço de atualização do Livewire, o painel App\Panels\AdminPanel, a página App\Customers\CustomerListPage, o bloco App\Customers\CustomerTable, Asked: goToPage("2"), o tempo, Ended: Drawn, e Ana Souza como a pessoa que entrou. Middleware, recolhida. API calls: uma chamada de CustomerSource, GET /customers?page=2&page_size=25, status 200, a resposta "25 records" com o tamanho, recolhida, e "3 headers", recolhido. Log, recolhida. Abaixo dela a segunda entrada, GET /admin/customers, 1 API call, recolhida em uma linha. Na barra: Debug, GET /admin/customers, o tempo, 1 API call, 1 block update](../../../../assets/debug-block-update.png)
 
 **O que "Asked" mostra** depende de quem é o método:
 
@@ -241,7 +271,7 @@ Uma requisição que termina em um redirecionamento nunca é desenhada. Então o
 
 Esta é a lista de clientes depois de uma visita sem sessão. O `RequireSession` mandou a pessoa para o login, o login chamou a API e mandou a pessoa de volta para cá, e as duas requisições ficam abaixo da entrada da página: o login, e abaixo dele a primeira requisição. Nenhuma das três tem problema, então as três nascem recolhidas e o painel abre com três linhas. Para a imagem, o login e a primeira requisição foram abertos à mão, e algumas partes deles foram recolhidas.
 
-![O painel de debug aberto na lista de clientes, com três entradas. A primeira, GET /admin/customers, 1 API call, é a página, recolhida em uma linha. As duas abaixo dela estão marcadas com uma linha âmbar à esquerda. A segunda: POST /admin/login, sem query, Ended: Sent to /admin/customers by the login, a parte Middleware recolhida, e uma chamada à API, AdminAuthenticator, POST /auth/login, status 200, com "Not kept" na coluna Headers. A terceira, a mais antiga: GET /admin/customers, Ended: Sent to /admin/login by the middleware RequireSession, ninguém dentro, e RequireSession declarado no painel com a resposta "Redirected to /admin/login" em âmbar. Nenhum título tem triângulo de aviso. Nenhuma das duas tem as partes Request headers e Blocks. Na barra, em âmbar, "Led here by a redirect"](../../../../assets/debug-led-here.png)
+![O painel de debug aberto na lista de clientes, com três entradas. A primeira, GET /admin/customers, 1 API call, é a página, recolhida em uma linha. As duas abaixo dela estão marcadas com uma linha âmbar à esquerda. A segunda: POST /admin/login, sem query, Ended: Sent to /admin/customers by the login, a parte Middleware recolhida, e uma chamada à API, AdminAuthenticator, POST /auth/login, status 200, com "None" na coluna Answer e "Not kept" na coluna Headers. A terceira, a mais antiga: GET /admin/customers, Ended: Sent to /admin/login by the middleware RequireSession, ninguém dentro, e RequireSession declarado no painel com a resposta "Redirected to /admin/login" em âmbar. Nenhum título tem triângulo de aviso. Nenhuma das duas tem as partes Request headers e Blocks. Na barra, em âmbar, "Led here by a redirect"](../../../../assets/debug-led-here.png)
 
 Só os redirecionamentos que levaram à página são guardados, os cinco últimos no máximo, e eles são esquecidos depois de mostrados. Não é um histórico. A atualização de um bloco que um middleware mandou embora é guardada do mesmo jeito, e mostrada na página para onde o navegador foi.
 
@@ -260,6 +290,8 @@ Uma query pode levar um código ou um token, como leva a volta de um login feito
 | Uma requisição que [levou até aqui](#o-caminho-que-levou-até-aqui), seja qual for | Nunca | Nunca | Nunca: "Not kept" |
 
 A última linha vale para uma página também. Uma página que um middleware respondeu com um redirecionamento foi pedida com uma query, e a entrada dela mostra só o caminho, porque o registro dela esperou na sessão, e nada desse tipo é guardado em uma sessão. Uma entrada assim também não tem **Blocks**.
+
+O mesmo vale para a coluna Answer: ela diz "None" para uma chamada do login e para toda chamada de uma requisição que levou até aqui.
 
 O que não aparece nunca foi guardado. Não está no registro da requisição, então não está na página, na sessão, nem no que um plugin recebe.
 
@@ -291,7 +323,10 @@ O Filament não tem um painel de debug próprio. Este mostra o que o Trama fez p
 | Nenhuma barra no pé da página | A aplicação não está no modo debug, `TRAMA_DEBUG_PANEL` é `false`, ou o painel não indica o `DebugPlugin` | Confira `APP_DEBUG` e `TRAMA_DEBUG_PANEL` no `.env`, e `plugins()` do painel |
 | Nenhuma barra na página de login | A página de login não desenha plugins | Abra uma página do painel |
 | `The panel [...] lists the plugin [...] twice in plugins(). Name each plugin once.` | O mesmo plugin está duas vezes em `plugins()`. A mensagem aparece quando as rotas do painel são registradas | Tire um dos dois |
-| Um triângulo vermelho depois do título de uma entrada | Uma chamada à API falhou naquela requisição, ou um middleware a recusou. A dica do triângulo diz qual dos dois | Leia **API calls** e **Middleware** da entrada, que já está aberta |
+| Um triângulo vermelho depois do título de uma entrada | Uma chamada à API falhou naquela requisição, um middleware a recusou, ou uma sessão terminou nela. A dica do triângulo diz qual | Leia **API calls**, **Middleware** e a linha "Signed in" da entrada, que já está aberta |
+| Uma pessoa é mandada para o login no meio do trabalho | A sessão dela terminou | Entre de novo e abra o painel de debug: a entrada da requisição que levou até aqui diz "The session ended" e por quê. "the token could not be renewed" e "the API refused the token" são respostas da sua API para conferir lá |
+| A resposta de uma chamada diz `Records: 0`, ou faltam campos, e a sua API respondeu esses dados | O contrato da API lê a resposta em um formato diferente do que a sua API escreve | Compare o corpo que a sua API responde com o que o contrato lê. O tamanho na resposta diz se chegou um corpo |
+| A resposta de uma chamada é "None" | A chamada falhou, é uma chamada do login, ou a requisição levou até aqui por um redirecionamento | Para uma chamada que falhou, leia as colunas Status e Problem |
 | Um middleware aparece como "Unknown" | O roteador rodou esse middleware ao lado de outro que você declarou, e um dos dois respondeu | Leia [Por que aparece "Unknown"](#middleware). Os outros middleware da lista continuam dizendo o que fizeram |
 | Uma chamada tem o status "No answer" | A API não respondeu dentro do timeout, ou não pôde ser alcançada | Confira se a API responde de onde a aplicação roda |
 | Uma chave da sua API pode ser lida no caminho de uma chamada | O seu contrato coloca a chave na query, e não declara o nome dela como escondido | Devolva o nome em `hiddenQueryNames()` do contrato. Veja <PageLink href="/tasks/paginate-and-sort/#um-valor-da-query-que-não-pode-ser-lido">Um valor da query que não pode ser lido</PageLink> |
