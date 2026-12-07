@@ -147,6 +147,51 @@ Uma lista ordenada é pedida com mais dois parâmetros: `order_by`, o nome da co
 
 Uma resposta sem `_meta.pagination` é uma lista que não é cortada em páginas: a tabela desenha todos os registros que vieram, e nada no pé.
 
+## Um valor da query que não pode ser lido
+
+A query de uma lista é escrita pelo contrato da API, em `listQuery()`. O `TramaApiContract` é o contrato que todo source usa quando não diz outro, e ele escreve os nomes acima.
+
+Uma API que precisa de outra coisa na query, como uma chave, ganha um contrato próprio: uma classe que estende `TramaApiContract` e escreve só o que é diferente. Um source diz qual é o contrato da API dele sobrescrevendo `apiContract(): string`, que devolve o nome da classe.
+
+O <PageLink href="/tasks/debug-panel/#api-calls">painel de debug</PageLink> mostra a query de cada chamada inteira. Então um contrato que coloca um segredo na query também diz o nome dele, em `hiddenQueryNames()`. Este contrato é para uma API da Acme que recebe uma chave em `api_key`:
+
+```php title="app/Api/AcmeApiContract.php (trecho)"
+<?php
+
+declare(strict_types=1);
+
+namespace App\Api;
+
+use Trama\Data\Api\TramaApiContract;
+use Trama\Data\Criteria;
+
+final class AcmeApiContract extends TramaApiContract
+{
+    public function listQuery(Criteria $criteria): array
+    {
+        return [
+            'api_key' => $this->environment->string('ACME_API_KEY'),
+            ...parent::listQuery($criteria),
+        ];
+    }
+
+    public function hiddenQueryNames(): array
+    {
+        return ['api_key'];
+    }
+}
+```
+
+`$this->environment->string()` lê uma variável de ambiente, e para com um erro que diz o nome da variável quando ela não está definida.
+
+Com este contrato, o painel de debug mostra a chamada como `/customers?api_key=[hidden]&page=2&page_size=25`. A sua API recebe a chave como antes. O valor é trocado quando o Trama escreve o registro da requisição, então ele não está na página, na sessão, nem no que um plugin recebe.
+
+- **Um nome é comparado inteiro, como está escrito.** `api_key` não esconde `api_key_kind`.
+- **O `TramaApiContract` não esconde nenhum nome.** Nele `hiddenQueryNames()` devolve uma lista vazia, porque nada do que esse contrato escreve em uma query é um segredo.
+- **O Trama não adivinha.** Um valor que o seu contrato coloca na query com um nome que ele não declara aparece no painel de debug. Dizer quais nomes levam um segredo cabe ao seu projeto.
+
+<PageLink href="/reference/data/api/api-contract/">ApiContract</PageLink> na Referência tem todos os métodos de um contrato.
+
 ## O que acabou de acontecer
 
 - **A resposta decide o que é desenhado.** Números e um total, ou anterior e próxima, vêm do que a sua API disse sobre aquela lista, então a mesma classe de tabela funciona sobre uma API que conta e sobre uma que não conta.
@@ -175,7 +220,7 @@ Uma resposta sem `_meta.pagination` é uma lista que não é cortada em páginas
 | O que você vê | Causa | O que fazer |
 |---|---|---|
 | `The page [...] has two tables that would keep their page and their sort under the same names in its address, [...page] and the others: [...] and another one of the same name. Only the first table of a page may share its name with another one.` | Duas tabelas depois da primeira da página têm o mesmo prefixo: a mesma classe colocada duas vezes, ou duas classes com o mesmo nome em namespaces diferentes. Aparece quando a página é aberta | Dê a uma das duas uma classe com outro nome |
-| Nada no pé da tabela | A API não respondeu `_meta.pagination`, ou a lista não tem página para onde ir: nenhum registro, ou, por cursor, nenhum cursor de nenhum dos lados | Confira a resposta da sua API à chamada, no <PageLink href="/tasks/debug-panel/">painel de debug</PageLink> e na própria API |
+| Nada no pé da tabela | A API não respondeu `_meta.pagination`, ou a lista não tem página para onde ir: nenhum registro, ou, por cursor, nenhum cursor de nenhum dos lados | Abra o <PageLink href="/tasks/debug-panel/">painel de debug</PageLink> e abra a entrada da página, ou a da atualização da tabela, para ler a chamada em **API calls**. Depois confira o que a sua API respondeu a ela, na própria API |
 | "Previous" e "Next" onde você esperava números | O `_meta.pagination` da resposta tem um cursor e nenhum `page`, então ela foi lida como uma lista por cursor. Ou a tabela tem menos de 34rem de largura, e o total está acima dos dois botões | Responda `total`, `page`, `page_size` e `total_pages`. Em uma tabela estreita, é assim que os números são desenhados |
 | Uma página tem um número de registros diferente do que `pageSize()` diz | A sua API não lê `page_size`, ou tem um limite próprio | Leia `page_size` na API |
 | Um clique em um cabeçalho muda a seta e não a ordem | A sua API ignora `order_by` | Ordene na API, ou tire o `->sortable()` da coluna |

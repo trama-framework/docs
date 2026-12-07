@@ -61,7 +61,7 @@ Abra http://127.0.0.1:4320. Ele manda você para o painel em `/admin`, que pede 
 
 Essas duas pessoas só existem na API de demonstração, que é onde elas estão escritas. São valores de demonstração, os mesmos em qualquer máquina, e nada no Trama conhece essas pessoas.
 
-Depois de entrar você está em `/admin`, na página de boas-vindas do painel. O menu tem duas entradas: **Customers**, que abre a lista da imagem acima, e **Activity**, uma lista do que aconteceu com os clientes. A barra no pé de cada página é o [painel de debug](#o-painel-de-debug).
+Depois de entrar você está em `/admin`, na página de boas-vindas do painel. O menu tem duas entradas: **Customers**, que abre a lista da imagem acima, e **Activity**, uma lista do que aconteceu com os clientes. A barra no pé de cada página é o [painel de debug](#o-painel-de-debug), e a linha no pé da barra lateral, abaixo do menu, é o código de suporte da requisição, desenhado por um plugin da demonstração.
 
 A página de login para onde você foi mandado tem o endereço `/admin/login?redirectTo=%2Fadmin`: o endereço que você pediu vai junto em `redirectTo`, e é nele que você chega depois de entrar. Abra `/admin/customers` sem sessão e você chega nos clientes.
 
@@ -91,7 +91,8 @@ A aplicação de demonstração tem dois painéis, cada um uma classe em `demo/a
 | Pede para você entrar | Sim, em todas as páginas e na galeria | Não. Ele não tem página de login |
 | Mostra | A página de login, a página de boas-vindas, a lista de clientes, a lista Activity | A página de boas-vindas |
 | Menu | Customers, Activity | Nenhum, então ele não tem barra lateral |
-| No pé de cada página | O painel de debug, e o código de suporte da requisição | O painel de debug |
+| No pé de cada página | O painel de debug | O painel de debug |
+| No pé da barra lateral | O código de suporte da requisição | Nada: ele não tem barra lateral |
 | Aparência | Os padrões do Trama com o logo do Trama, sempre escuro | Outro tema: índigo, IBM Plex Sans, cantos pequenos, sem sombras, sempre claro |
 | Classe | `demo/app/Panels/AdminPanel.php` | `demo/app/Panels/AcmePanel.php` |
 
@@ -108,7 +109,7 @@ Cada método do painel é uma das coisas que você viu:
 | `resources()` | Os resources do painel | A lista de clientes, em `/admin/customers`, e a lista Activity, em `/admin/activity` |
 | `pages()` | As páginas que não são de nenhum resource. `WelcomePage` está em `/` | A página de boas-vindas, em `/admin` |
 | `menu()` | As entradas do menu | "Customers" e "Activity", cada uma com o ícone dela |
-| `plugins()` | Os plugins do painel. `DebugPlugin` é o painel de debug, e `SupportCodePlugin`, um plugin da demonstração, escreve o código da requisição | A barra no pé de cada página, e a linha "Need help? Quote the support code" abaixo da página |
+| `plugins()` | Os plugins do painel. `DebugPlugin` é o painel de debug, e `SupportCodePlugin`, um plugin da demonstração, escreve o código da requisição | A barra no pé de cada página, e a linha "Need help? Quote the support code" no pé da barra lateral, com o código abaixo dela |
 | `theme()` | A aparência | O logo e o modo escuro |
 
 A lista de clientes mostra o nome, o email e o grupo dos 64 clientes que a API tem, em páginas de 25, com os números das páginas no pé. Um clique no cabeçalho de Name ou de Email ordena a lista.
@@ -169,7 +170,7 @@ O tema:
 
 Um segundo painel na mesma aplicação, para mostrar que cada painel tem uma aparência própria. Ele não indica um autenticador, então não tem login e qualquer pessoa pode abrir:
 
-![A página de boas-vindas do painel Acme no modo claro: o logo da Acme no topo e nenhum menu, a frase "The loom is set." e abaixo dela "This panel is running. Weave your first page, and this screen steps aside.", um botão índigo "Documentation" e um botão branco "Component gallery". No pé, a barra escura do painel de debug: Debug, GET /acme, 10.4 ms, 0 API calls, e um link Gallery](../../../../assets/demo-acme-welcome.png)
+![A página de boas-vindas do painel Acme no modo claro: o logo da Acme no topo e nenhum menu, a frase "The loom is set." e abaixo dela "This panel is running. Weave your first page, and this screen steps aside.", um botão índigo "Documentation" e um botão branco "Component gallery". No pé, a barra do painel de debug, escura com listras diagonais em um vermelho apagado: Debug, GET /acme, o tempo, 0 API calls, e um link Gallery](../../../../assets/demo-acme-welcome.png)
 
 <Example file="demo/app/Panels/AcmePanel.php" />
 
@@ -199,9 +200,9 @@ Ele devolve todos os registros aos dados iniciais e encerra todas as sessões, e
 
 ## O painel de debug
 
-Os dois painéis indicam o painel de debug em `plugins()`, e a demonstração roda no modo debug, então toda página tem uma barra no pé. Clique em **Debug** nela: ela mostra o que o Trama fez pela página, o que cada middleware respondeu, quem entrou, cada chamada à API de demonstração e cada linha escrita no log. <PageLink href="/tasks/debug-panel/">Leia o painel de debug</PageLink> passa por ele.
+Os dois painéis indicam o painel de debug em `plugins()`, e a demonstração roda no modo debug, então toda página tem uma barra no pé. Clique em **Debug** nela, depois na linha da requisição, para abrir a entrada: ela mostra o que o Trama fez pela página, o que cada middleware respondeu, quem entrou, cada chamada à API de demonstração e cada linha escrita no log. <PageLink href="/tasks/debug-panel/">Leia o painel de debug</PageLink> passa por ele.
 
-Para ver o caminho que levou a uma página, saia, abra http://127.0.0.1:4320/admin/customers e entre: o painel de debug da lista de clientes mostra, acima da entrada dela, a requisição que o `RequireSession` mandou para o login, e o próprio login, com a chamada dele à API de demonstração.
+Para ver o caminho que levou a uma página, saia, abra http://127.0.0.1:4320/admin/customers e entre: o painel de debug da lista de clientes mostra, abaixo da entrada dela, o login, e abaixo dele a requisição que o `RequireSession` mandou para o login. Clique na linha do login para abrir a entrada e ver a chamada dele à API de demonstração.
 
 ## A galeria
 

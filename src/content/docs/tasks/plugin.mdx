@@ -1,6 +1,6 @@
 ---
 title: Write a plugin
-description: Write a plugin, a part of a panel delivered by a package, that draws at the foot of every page from the record of the request, and name it in a panel.
+description: Write a plugin, a part of a panel delivered by a package, that draws at the foot of the sidebar or at the foot of the page from the record of the request, and name it in a panel.
 sidebar:
   order: 10
 ---
@@ -8,9 +8,9 @@ sidebar:
 import Example from '../../../components/Example.astro';
 import PageLink from '../../../components/PageLink.astro';
 
-At the end you have a plugin that writes, at the foot of every page of a panel, the code of the request, so a person can quote it to support. This is the foot of the list of customers of the demo application, which has it:
+At the end you have a plugin that writes, at the foot of the sidebar of a panel, the code of the request, so a person can quote it to support. This is the lower left corner of the list of customers of the demo application, which has it:
 
-![The foot of the list of customers of the demo in dark mode: the last row of the table, Dennis Hopper, and under the table, in small grey letters, "Need help? Quote the support code" followed by a code of 32 hexadecimal characters. Under it, the bar of the debug panel](../../../assets/support-code.png)
+![The lower left corner of the list of customers of the demo in dark mode, enlarged: the foot of the sidebar, apart from the menu above it by a thin line, with "Need help? Quote the support code" in small grey letters and, on the next line, a code of 32 hexadecimal characters in white. Beside it two rows of the table. Under both, the striped bar of the debug panel](../../../assets/support-code.png)
 
 ## What a plugin is
 
@@ -35,17 +35,24 @@ A piece needs no plugin. A theme from a package is a class that extends `TramaTh
 
 ### 1. Write the plugin
 
-A plugin is a class that extends `Plugin`. Each thing a plugin can add is a method of `Plugin`, with an empty default, and the plugin overrides the ones it uses. For now there is one: `footer(RequestRecord $record): ?PluginView`, what the plugin shows at the foot of the page.
+A plugin is a class that extends `Plugin`. Each thing a plugin can add is a method of `Plugin`, with an empty default, and the plugin overrides the ones it uses. There are two, one for each point of the shell a plugin can draw at:
 
-This is the plugin of the demo application. It lives in the application, in `app/Plugins`. In a package, the class is the same, with the namespace of the package:
+| Method | Draws | Use it for |
+|---|---|---|
+| `sidebarFooter(RequestRecord $record): ?PluginView` | At the foot of the sidebar, under the menu | Something about the page that stays in view while the person works: a support code, the environment, a link to help |
+| `footer(RequestRecord $record): ?PluginView` | At the foot of the page, across its whole width | Something about each request, the updates of blocks too, or something for a panel with no menu. The debug panel draws here |
+
+[The two points](#the-two-points) has what each one is called for.
+
+This is the plugin of the demo application, which uses `sidebarFooter()`. It lives in the application, in `app/Plugins`. In a package, the class is the same, with the namespace of the package:
 
 <Example file="demo/app/Plugins/SupportCodePlugin.php" />
 
-`footer()` is called once for each request of the panel that draws: the opening of a page, and each update of a block. `$record->block` is `null` on the opening of a page and the class of the block on an update, so this plugin returns `null` for an update and draws nothing then. What a plugin returns for an update is added at the foot of the page, after what it drew for the page. The plugin writes no script for that.
+`sidebarFooter()` is called once, when a page opens. The sidebar is not drawn again when a block is updated, so the method is not called for an update, and the code in the sidebar stays the one of the request that opened the page.
 
 ### 2. Give the view its data
 
-`footer()` returns a `PluginView`: the name of a view, and one object with everything the view shows. The object is prepared in the plugin, and the view decides nothing:
+Both methods return a `PluginView`: the name of a view, and one object with everything the view shows. The object is prepared in the plugin, and the view decides nothing:
 
 <Example file="demo/app/Plugins/SupportCodeViewData.php" />
 
@@ -57,7 +64,7 @@ The view receives the object as `$data`:
 
 The plugin names it `plugins.support-code`: it is `resources/views/plugins/support-code.blade.php` of the application. A package keeps its views in a folder of its own and registers that folder under a namespace, in its service provider, with `loadViewsFrom()`, as any package of Laravel does. Its plugin then names the view with the namespace, as in `acme::support-code`.
 
-The view writes its few styles in a `style` attribute, with the colours of the theme of the panel, because a plugin cannot bring a stylesheet yet.
+The view writes its few styles in a `style` element of its own, with the colours of the theme of the panel, one for each scheme, because a plugin cannot bring a stylesheet yet. The sidebar is narrow and the code is long, so the code takes a line of its own.
 
 ### 4. Name the plugin in the panel
 
@@ -65,24 +72,56 @@ A panel names its plugins in `plugins()`. This is the panel of the demo applicat
 
 <Example file="demo/app/Panels/AdminPanel.php" />
 
-Add your class to the list. **The order of the list is the order they draw in**, one under the other, at the foot of the page.
+Add your class to the list. **The order of the list is the order they draw in**, one under the other, at each of the two points.
 
 ### 5. Open a page of the panel
 
-The code of the request is at the foot of the page, as in the picture at the top. It is there in every environment: unlike the debug panel, this plugin does not look at debug mode. It is the trace id of the request, the same one that is on the lines Trama wrote to the log for it, so whoever reads the log finds the request the person quoted.
+The code of the request is at the foot of the sidebar, under the menu, as in the picture at the top. It is there in every environment: unlike the debug panel, this plugin does not look at debug mode. It is the trace id of the request, the same one that is on the lines Trama wrote to the log for it, so whoever reads the log finds the request the person quoted.
+
+The foot of the sidebar stays in view: a long menu scrolls above it, and a long page scrolls beside it.
+
+On a narrow screen the sidebar is a drawer, and what the plugin draws is inside it. This is the demo at the width of a phone, with the drawer open:
+
+![The demo at the width of a phone in dark mode, with the drawer of the sidebar open over the list of customers: the Trama logo, the menu with Customers, highlighted in lime, and Activity, and at the foot of the drawer, above the striped bar of the debug panel, "Need help? Quote the support code" and a code of 32 hexadecimal characters on the next line](../../../assets/support-code-drawer.png)
+
+**A panel with no menu has no sidebar, so it draws nothing there.** `sidebarFooter()` is not called on any page of such a panel. The Acme panel of the demo is one: it declares no menu. A plugin that has to show on every panel draws in `footer()`.
+
+## The two points
+
+| | `sidebarFooter()` | `footer()` |
+|---|---|---|
+| Where it draws | At the foot of the sidebar, under the menu | At the foot of the page |
+| Called for the opening of a page | Once | Once |
+| Called for the update of a block | Never | Once for each. What it returns is added at the foot of the page, after what the plugin drew for the page. The plugin writes no script for that |
+| The record it receives | The one of the opening of the page, whole | The one of the request: of the page, or of the update, where `$record->block` is the class of the block |
+| A panel that declares no menu | Not called: there is no sidebar | Called |
+| The gallery | Not called: it has no sidebar | Called |
+| The login page | Not called | Not called: it draws no plugin |
+| The welcome page of a panel with a menu | Called | Called |
+| On a narrow screen | Inside the drawer of the sidebar | At the foot of the page |
+
+A plugin may override both. Each returns `null` to draw nothing, which is the default.
+
+The page and the sidebar leave at their foot the room the <PageLink href="/tasks/debug-panel/">debug panel</PageLink> takes, so what a plugin draws is never behind it.
+
+The demo application has no plugin of its own that draws in `footer()`. The debug panel is the one that does.
 
 ## The record of a request
 
-`footer()` receives a `RequestRecord`: what Trama did for that request, read-only. It is the same record the log is written from.
+`sidebarFooter()` and `footer()` receive a `RequestRecord`: what Trama did for that request, read-only. It is the same record the log is written from.
 
 | Property | What it is |
 |---|---|
 | `traceId` | The code of the request, 32 hexadecimal characters. The same on every line of the log and on every call to an API |
 | `method` | The HTTP method |
 | `address` | The path that was asked for, without its query |
+| `query` | The query of the request as text, as it is in the address: `page=2&sort=name`. Only for a page that is drawn. Empty when there was none, on the update of a block, and where it is never kept |
+| `headers` | The headers of the request, by name, of a written list only: `Accept`, `Accept-Language`, `Content-Type`, `User-Agent`, `Referer` with its path only, `X-Livewire`. Only for a page that is drawn. Empty on the update of a block, which shares the ones of its page, and where they are never kept |
 | `panelClass` | The class of the panel |
 | `pageClass` | The class of the page, or `null` on a screen that is not a page, such as the gallery |
 | `block` | The class of the block, on the update of a block. `null` on the opening of a page |
+| `asked` | A `BlockCall`: on the update of a block, the method that was asked of it. `null` on the opening of a page, and on an update that called no method |
+| `blocks` | A list of `BlockRun`: each block that ran while the page opened, in order. Empty on the update of a block, which is the record of that block alone |
 | `durationMs` | How long the request took, up to the moment the record was read |
 | `middleware` | A list of `MiddlewareStep`: each middleware declared for the page and what it answered |
 | `signedIn` | A `SignedIn`: who is signed in, or `null` for nobody |
@@ -98,11 +137,19 @@ The pieces of the record:
 | `MiddlewareStep` | `name`, the middleware as it was declared. `declaredIn`, a `MiddlewarePlace`: `Panel`, `Resource` or `Route`. `answer`, a `MiddlewareAnswer` |
 | `MiddlewareAnswer` | The parent of five classes, each with only what that answer has: `Passed`, `Redirected` (with `to`, the path), `Refused` (with `status`), `NotReached` and `Unknown` |
 | `SignedIn` | `user`, a `User` with `id`, `name` and `email`. `scopes`. `expiresAt`, or `null` when the API does not say. Never the token |
-| `ApiCall` | `source`, `method`, `path`, `status` (`0` when the API did not answer), `durationMs`, `tries`, `problem` (the message the API wrote when it refused, or `null`) and `spanIds`, one for each try |
+| `ApiCall` | `source`, `method`, `path` (without its query), `status` (`0` when the API did not answer), `durationMs`, `tries`, `problem` (the message the API wrote when it refused, or `null`) and `spanIds`, one for each try. Also `query`, the query that was sent, as text, with the value of each name the contract of the API declares hidden replaced by `[hidden]`. `sentHeaders`, what Trama itself set in the last try: `Accept`, `Content-Type`, `traceparent`. `answerHeaders`, of the last answer: `Content-Type`, `Retry-After`, `Link`, and the ones that tell a limit of rate. The last three are empty for a call an authenticator makes |
+| `BlockCall` | The parent of two classes, both with `method`, the name of the method that was called. `TramaMethodCall`, a method Trama itself defines, also has `arguments`: each argument as text, the way JSON writes it, cut at 200 characters. `ProjectMethodCall`, any other method, has the name only: its arguments are never kept, because they may be what a person typed |
+| `BlockRun` | `block`, the block by the name its updates give it: a table is the class of its table. `durationMs`, how long it took to be placed and drawn. `apiCalls`, the calls it made, the same ones `apiCalls` of the record lists |
 | `LogLine` | `level`, `event` and `fields`, as the line was written |
 | `RequestEnd` | The parent of two classes: `Drawn`, and `SentElsewhere` with `to`, the path only, without the host and the query |
 
-`footer()` is only called for a request that draws, so its own record always ends in `Drawn`. `SentElsewhere` is in the records of `ledHere`. To tell who sent the person away in one of them, read its steps: a middleware that did it has a step `Redirected`. When every step is `Passed`, the page, the login or another screen of Trama did it.
+<PageLink href="/reference/record/request-record/">RequestRecord</PageLink> in the Reference has each of these classes, with every property.
+
+Both methods are only called for a request that draws, so the record they receive always ends in `Drawn`. `SentElsewhere` is in the records of `ledHere`. To tell who sent the person away in one of them, read its steps: a middleware that did it has a step `Redirected`. When every step is `Passed`, the page, the login or another screen of Trama did it.
+
+**Where a query and headers are never kept.** In every record of `ledHere`, a login and its return among them, `query`, `headers`, `asked` and `blocks` come empty, and so do `query`, `sentHeaders` and `answerHeaders` of each of its calls. The class is the same: a query can carry a code or a token, and nothing of the kind is ever kept in a session. A screen that is not a page, such as the gallery, has no `query` and no `headers` either. <PageLink href="/tasks/debug-panel/#where-a-query-and-headers-are-never-shown">Read the debug panel</PageLink> has the whole table.
+
+A name of the query of a call is hidden only when the contract of the API declares it, in `hiddenQueryNames()`. <PageLink href="/tasks/paginate-and-sort/#a-value-of-the-query-that-must-not-be-read">A value of the query that must not be read</PageLink> shows how.
 
 What each middleware answer means, and why a middleware can be "Unknown", is in <PageLink href="/tasks/debug-panel/#middleware">Read the debug panel</PageLink>.
 
@@ -113,17 +160,17 @@ What each middleware answer means, and why a middleware can be "Unknown", is in 
 - **The menu stays with the project.** A plugin adds nothing to the menu. What the menu has is what `menu()` of the panel returns.
 - **Its data is the data of the project.** A plugin brings no database of its own. What it shows comes from the record of the request, or from the API of the project.
 - **It never asks for the session.** A plugin is built by the container and may ask for services in its constructor, but not for `Session`: a plugin is built for the panel, not for one person. Who is signed in is in `$record->signedIn`, with no token.
-- **The order of `plugins()` is the order of drawing.**
+- **The order of `plugins()` is the order of drawing**, at the foot of the sidebar and at the foot of the page.
 
 ## What a plugin cannot do yet
 
-`footer()` is the only thing a plugin can add for now. A plugin has no `resources()`, `pages()` or `middleware()`, and no way to bring its own stylesheet or scripts. A view of a plugin is drawn with the styles of the panel.
+`sidebarFooter()` and `footer()` are the two things a plugin can add for now. A plugin has no `resources()`, `pages()` or `middleware()`, and no way to bring its own stylesheet or scripts. A view of a plugin is drawn with the styles of the panel.
 
 ## What just happened
 
 - **The panel says which plugins it has.** Naming the class in `plugins()` is the whole declaration. A package registers nothing in a panel by itself.
 - **The contract is small on purpose.** A plugin receives one record and returns one view, so a new version of Trama does not break it by changing a class the plugin never saw.
-- **The record carries no secret.** The token of the person is not in it, and the address has no query, so a plugin cannot put either on a screen.
+- **The record keeps a written list.** The token of the person is never in it. Of the headers, only the listed ones are kept, never `Cookie` or `Authorization`. The query is kept for a page that is drawn and for the calls of a source, with the names a contract declares hidden replaced, and never for a login or its return. So a plugin can put on a screen only what the record has.
 
 :::note[Coming from Filament]
 - A plugin does not receive the panel to change it. There is no `register(Panel $panel)` and no `boot()`: a plugin overrides methods of `Plugin`, and the panel names it.
@@ -133,14 +180,17 @@ What each middleware answer means, and why a middleware can be "Unknown", is in 
 
 ## When it goes wrong
 
-The first three stop the application when the routes of the panel are registered. The last one stops the page that draws the plugin.
+The first three stop the application when the routes of the panel are registered. The fourth stops the page that draws the plugin. The last three show no message: the plugin draws nothing.
 
-| Message | Cause | What to do |
+| Message, or what you see | Cause | What to do |
 |---|---|---|
 | `The panel [...] lists [...] in plugins(), and it does not extend Plugin.` | A class in `plugins()` is not a plugin | Name only classes that extend `Plugin`. A theme goes in `theme()`, a page in `pages()` |
 | `The panel [...] lists the plugin [...] twice in plugins(). Name each plugin once.` | The same plugin is in the list twice | Take one of the two away |
-| `The plugin [...] of the panel [...] asks for a Session in its constructor. A plugin is built for the panel, not for one person: who is signed in is in signedIn of the RequestRecord that footer() receives.` | The constructor of the plugin has a `Session` parameter | Take the parameter away and read `$record->signedIn` in `footer()` |
+| `The plugin [...] of the panel [...] asks for a Session in its constructor. A plugin is built for the panel, not for one person: who is signed in is in signedIn of the RequestRecord a plugin receives in footer() and in sidebarFooter().` | The constructor of the plugin has a `Session` parameter | Take the parameter away and read `$record->signedIn` in the method that draws, `sidebarFooter()` or `footer()` |
 | `View [plugins.support-code] not found.` | No view has the name the plugin gives in its `PluginView` | Check the name against the path of the view. In a package, register the folder of its views with `loadViewsFrom()` in its service provider |
+| A plugin that uses `sidebarFooter()` draws nothing on any page of a panel | The panel declares no menu, so it has no sidebar, and `sidebarFooter()` is never called | Give the panel a menu, in `menu()`, or draw in `footer()` |
+| It draws nothing on the gallery or on the login page | Those screens have no sidebar | Nothing: `footer()` draws on the gallery, and no plugin draws on the login page |
+| What it drew in the sidebar does not change when a block is updated | `sidebarFooter()` is called once, when the page opens | Draw in `footer()` what has to follow each update |
 
 ## Next
 

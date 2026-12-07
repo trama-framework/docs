@@ -1,6 +1,6 @@
 ---
 title: Read the debug panel
-description: Name the debug panel in a panel and read, at the foot of every page, what Trama did for that request, what each middleware answered, who is signed in, each call to the API and each line written to the log.
+description: Name the debug panel in a panel and read, at the foot of every page, what Trama did for that request, its query and its headers, the blocks that ran, what each middleware answered, who is signed in, each call to the API and each line written to the log.
 sidebar:
   order: 9
 ---
@@ -8,11 +8,11 @@ sidebar:
 import Example from '../../../components/Example.astro';
 import PageLink from '../../../components/PageLink.astro';
 
-At the end every page of your panel has a bar at its foot, while the application runs in debug mode, and a click on it shows what happened in that request: the page, what each middleware answered, who is signed in, each call to your API and each line Trama wrote to the log.
+At the end every page of your panel has a bar at its foot, while the application runs in debug mode, and a click on it shows what happened in that request: the page and its query, the blocks that ran, what each middleware answered, who is signed in, each call to your API as it was asked, and each line Trama wrote to the log.
 
-This is the list of customers of the demo application with the debug panel open:
+This is the list of customers of the demo application at `/admin/customers?page=2&sort=name&dir=desc`, with the debug panel open and the entry of the page unfolded:
 
-![The list of customers of the demo in dark mode, with a menu of two entries, Customers and Activity, and the debug panel open over the lower half of the page. It lists the trace id, the request GET /admin/customers, the panel App\Panels\AdminPanel, the page App\Customers\CustomerListPage, the time, Ended: Drawn, Ana Souza as the person signed in with the scope *, and when the token ends. Under them three tables: Middleware, with RequireSession declared in the panel and the answer Passed in green; API calls, with CustomerSource, GET, /customers, status 200, one try and a span id; and Log, with one line, info api_call, and its fields. At the very bottom the bar: Debug, GET /admin/customers, the time, 1 API call, and a link Gallery at the right](../../../assets/debug-panel.png)
+![The list of customers of the demo in dark mode, with a menu of two entries, Customers and Activity, and the debug panel open over the lower two thirds of the page. The bar at its top has faint red diagonal stripes and, at the right, two icon buttons apart by a vertical line: one that folds every entry, and an X. Its one entry, GET /admin/customers?page=2&sort=name&dir=desc, is unfolded, and has parts that fold, each with a small triangle. Request: the trace id, the request with its query, the panel App\Panels\AdminPanel, the page App\Customers\CustomerListPage, the time, Ended: Drawn, Ana Souza as the person signed in with the scope *, and when the token ends. Request headers, folded. Blocks: CustomerTable, its time, and GET /customers?order_by=name&order_dir=desc&page=2&page_size=25 200. Middleware: RequireSession declared in the panel, with the answer Passed in green. API calls: CustomerSource, GET, the same path and query, status 200, one try, a span id and "3 headers", folded. At the very bottom the bar, with the same stripes: Debug, the request with its query, the time, 1 API call, and a link Gallery at the right](../../../assets/debug-panel.png)
 
 ## Before you start
 
@@ -33,9 +33,19 @@ That one line is all there is. The Acme panel of the demo names it too, in the s
 
 Every page of the panel now has a bar at its foot. It also appears on the welcome page and in the gallery, and not on the login page.
 
-![The foot of the screen of the list of customers: two rows of the table, and under them a dark bar with a bug icon, the word Debug and an arrow, the request GET /admin/customers, the time and 1 API call, and a link Gallery at the right](../../../assets/debug-bar.png)
+![The foot of the screen of the list of customers: two rows of the table, and under them a bar of faint red diagonal stripes with a bug icon, the word Debug and an arrow, the request GET /admin/customers, the time and 1 API call, and a link Gallery at the right](../../../assets/debug-bar.png)
 
-The bar says the request, how long it took up to the moment the bar was drawn, and how many calls to the API it made. Click **Debug** to open the panel, and again to close it.
+The bar says the request, how long it took up to the moment the bar was drawn, and how many calls to the API it made.
+
+**The stripes are how you tell it apart.** The bar has a background of faint red diagonal stripes, in every theme, so it is never taken for a part of your panel. The bar at the top of the open panel has the same stripes.
+
+**A click anywhere on the bar opens the panel**, and a click on it again closes it, the same as the button **Debug**. The link **Gallery** only opens the gallery.
+
+**The open panel shows the request as one line**: what was asked, the time and the calls, such as "GET /admin/customers 17.3 ms, 1 API call". That line is an entry, folded. Click it to unfold the entry and read what is inside, and click it again to fold it.
+
+The open panel is also closed by the X at the right of its top bar, and by the key Escape.
+
+The page leaves at its foot the room the debug panel takes, closed or open. So nothing of your page stays behind it: scroll to the end and the pagination of a list is above the panel.
 
 ### 3. Turn it off
 
@@ -51,18 +61,90 @@ To take it away for good, take the line away from `plugins()`.
 
 ## What the debug panel shows
 
-The open panel has one entry for the page, and one more for each update of a block that came after it. Each entry has the same parts.
+The open panel has one entry for the page, one more for each update of a block that came after it, and one for each request that led to the page. Each entry has the same parts.
+
+**The newest entry is at the top.** The last update of a block comes first, then the updates before it, then the page, then the requests that led to it, the oldest last.
+
+**An entry is born folded.** Its title line already says what was asked, how long it took and how many calls it made. Click that line to unfold the entry. Everything the sections below describe is inside an entry, so unfold the entry first.
+
+**An entry with a problem is born unfolded**, so it is what you see when the panel opens. Its title carries a mark: a red warning triangle after the title, seen while the entry is folded too. The tooltip of the mark says which problem it is.
+
+| The entry has | Born | The mark says |
+|---|---|---|
+| A call to the API that failed: "No answer", or a status that is not a success. A 4xx or a 5xx always is one | Unfolded | "A call to the API failed" |
+| A middleware that answered "Refused" | Unfolded | "A middleware refused" |
+| A middleware that answered "Unknown", in a request that did not end in a redirect | Unfolded | "A middleware refused" |
+| Both a call that failed and a middleware that refused | Unfolded | Both sentences |
+| None of these | Folded | No mark |
+
+**A redirect is not a problem by itself.** A request that a middleware sent to the login is born folded, and so is a login that signed the person in and sent them on. Such a request has a problem only when a call in it failed, as when your API refuses a token.
+
+**An update that arrives does not move what you are reading.** It is put at the top of the list, and the entry you have in front of you stays where it is on the screen.
+
+**The panel has a height, and you change it.** Open, it starts at 70% of the height of the window, and its entries scroll inside it.
+
+| To | Do |
+|---|---|
+| Make it taller or shorter | Drag the bar at its top. It goes from a few lines to 90% of the window |
+| Change it from the keyboard | With the focus on that bar, press the up or the down arrow |
+| Put it back at 70% | Double click that bar |
+
+The browser remembers the height you left, for every page of every panel at the same address. The server never knows it.
+
+**The top bar has two buttons**, both icons, with their names as a tooltip:
+
+| Button | What it does |
+|---|---|
+| Fold every entry, or Unfold every entry | The button offers the one that does something. When every entry is folded it is "Unfold every entry", which unfolds them all. Otherwise it is "Fold every entry", which leaves only the title lines |
+| Close the debug panel | The X. Closes the panel |
+
+**The parts of an entry fold too.** Inside an unfolded entry, a click on the title of a part (**Request**, **Blocks**, **Middleware**, **API calls**, **Log**) folds that part. Every part starts open but **Request headers**.
 
 ### The request
 
 | Line | What it is |
 |---|---|
 | Trace id | The code Trama made for this request. The same code is on every line it wrote to the log and on every call it made to an API |
-| Request | The method and the path. The query is left out, because a query can carry a code or a token |
+| Request | The method, the path and the query, as they are in the address bar: `GET /admin/customers?page=2&sort=name&dir=desc`. So a change of page and a sort do not read the same. [Where the query is never shown](#where-a-query-and-headers-are-never-shown) is below |
 | Panel, Page | The classes of the panel and of the page. On the gallery, the page is `None` |
 | Block | Only on the update of a block: the class of the block |
+| Asked | Only on the update of a block: what was asked of it, such as `goToPage("2")`. See [The update of a block](#the-update-of-a-block) |
 | Time | How long the request took, up to the moment the panel was drawn |
 | Ended | "Drawn" for a request that drew, or "Sent to `/admin/customers` by the login" for one that ended in a redirect: where the person was sent, and by what (a middleware, the login, the page) |
+
+### Request headers
+
+The headers the browser sent with the request of the page. This part starts folded: unfold the entry of the page, then click **Request headers**.
+
+It is a written list, and no other header is ever shown:
+
+| Header | Shown |
+|---|---|
+| `Accept`, `Accept-Language`, `Content-Type`, `User-Agent`, `X-Livewire` | As it came, when the request has it |
+| `Referer` | Its path only, without the host and the query |
+| `Cookie`, `Authorization`, and any other header | Never |
+
+The headers are shown once, for the page. The update of a block shares them with its page, so its entry has no such part.
+
+This is the list of customers at `/admin/customers?page=2`, with the entry of the page unfolded, **Request headers** and the headers of the call unfolded, and the other parts folded by hand:
+
+![The debug panel open on the list of customers, with one entry, GET /admin/customers?page=2. The parts Request, Blocks, Middleware and Log are folded. Request headers is open, a table of Header and Value with three rows: Accept, Accept-Language and User-Agent. API calls is open, with one call of CustomerSource, GET /customers?page=2&page_size=25, status 200, and in its last column "3 headers" unfolded into three lines: Sent Accept: application/json, Sent traceparent with the trace id and the span id, wrapped onto a second line, and Answered Content-Type: application/json](../../../assets/debug-headers.png)
+
+### Blocks
+
+Each block that ran while the page opened, in order:
+
+| Column | What it is |
+|---|---|
+| Block | The block, by the name the entries of its updates give it: a table is the class of its table, such as `CustomerTable` |
+| Time | How long the block took to be placed and drawn |
+| API calls | The calls it made, each as the method, the path with its query and the status, such as `GET /customers?page=2&page_size=25 200`. "None" for a block that made no call |
+
+The calls are the same ones **API calls** lists, here under the block that made them. A page with no block says "This page has no block."
+
+It is a flat list, because a page of Trama is a flat list of blocks. It is not a stack, and the debug panel keeps no stack trace.
+
+Only a page that was drawn has this part. The update of a block is the record of that block alone, and a screen that is not a page, such as the gallery, has no blocks.
 
 ### Who is signed in
 
@@ -77,8 +159,8 @@ Every middleware declared for the page, in the order it was declared, with where
 | Answer | Means |
 |---|---|
 | Passed | It let the request through |
-| Redirected to `/admin/login` | It sent the person to that path. Only the path is kept, without the host and the query, because a query can carry a code or a token |
-| Refused with 403 | It stopped the request with that status, or with anything that is not a redirect |
+| Redirected to `/admin/login` | It sent the person to that path. The row is written in amber, not in red: a redirect is not a problem by itself. Only the path is kept, without the host and the query, because a query can carry a code or a token |
+| Refused with 403 | It stopped the request with that status, or with anything that is not a redirect. The row is written in red, and the entry carries the mark of a problem |
 | Not reached | It never ran, because one before it answered |
 | Unknown: it ran next to another one, and one of the two answered | Trama cannot tell which of the two answered. See below |
 
@@ -93,12 +175,26 @@ One row for each call made to an API, in the order they were made:
 | Column | What it is |
 |---|---|
 | Source | The class that made the call: a source, or the authenticator |
-| Method, Path | The HTTP method and the path, without the query |
+| Method, Path | The HTTP method, and the path with the query that was sent: `/customers?order_by=name&order_dir=desc&page=2&page_size=25` |
 | Status | The status of the answer, or "No answer" when the API did not answer |
 | Time | How long it took, every try and every wait counted |
 | Tries | How many times it was tried. A read that failed is tried again, so `2` means the first try failed |
 | Problem | The message the API wrote when it refused. In a call of the authenticator, what the call sent (a password, a code, a token) is replaced by `[hidden]` |
 | Span | The span id of each try |
+| Headers | How many headers were kept of the call, such as "3 headers". A click unfolds them. "Not kept" where they never are |
+
+**The query of a call is shown whole**, because it is what tells one call from another, and what you compare with what your API received. The one exception is a name your project declares hidden, such as a key your API takes in the query: it is shown as `api_key=[hidden]`. Trama does not guess which names those are. <PageLink href="/tasks/paginate-and-sort/#a-value-of-the-query-that-must-not-be-read">A value of the query that must not be read</PageLink> shows how to declare one.
+
+The query is the one Trama wrote for the call. A query a source writes inside its path, as in `/customers?active=1`, is cut from the path and not shown.
+
+**The headers of a call** are of its last try, and each line says which way the header went:
+
+| Line | Which headers |
+|---|---|
+| `Sent` | What Trama itself set: `Accept`, `traceparent`, and `Content-Type` when Trama set one. Trama sets no `Content-Type` on a read, so a read shows the first two |
+| `Answered` | `Content-Type`, `Retry-After`, `Link`, and the ones that tell a limit of rate: the names that start with `RateLimit-` or `X-RateLimit-` |
+
+`Authorization` is never shown. Neither is a header the contract of your API adds, which may be a key. When the contract changes the value of one of the headers above, the line still shows the value Trama set, not the one of the contract.
 
 Each call carries the trace id of the request to your API, in the `traceparent` header of [W3C Trace Context](https://www.w3.org/TR/trace-context/): `00-<trace id>-<span id>-01`. The span id is the one in the column, so one try of one call can be found in the logs of your API. Tools of observability that read `traceparent` follow it without configuration.
 
@@ -108,33 +204,64 @@ The trace id is always made by Trama. A `traceparent` the browser sends is not t
 
 The lines Trama wrote to the log of your application for this request: one `api_call` for each call to an API, and one `api_error` for each call that failed. Each with its level, its event and its fields, `trace_id` among them. The lines are written through the logging of your Laravel application, so they are where its other lines are.
 
-Only the lines of Trama are shown, not the whole log of the application.
+Only the lines of Trama are shown, not the whole log of the application. A line has the path of its call without the query, in the log as in the panel.
 
 ### The update of a block
 
-After the page opened, each block talks to the server by itself. A click on a page of a table, or on the header of a sortable column, is such an update. Each update of a block is a request of its own, with its own entry, "Update of CustomerTable", added under the one of the page. The bar counts them: "1 block update". An update has its own middleware, its own calls and its own log lines, and nothing of another block.
+After the page opened, each block talks to the server by itself. A click on a page of a table, or on the header of a sortable column, is such an update. Each update of a block is a request of its own, with its own entry, added folded at the top of the list, above the one of the page. The bar counts them: "1 block update". An update has its own middleware, its own calls and its own log lines, and nothing of another block.
 
-This is the list of customers of the demo after a click on its second page. The entry of the page is folded, and the one of the update is open:
+The title of the entry says what was asked of the block: "Update of CustomerTable: goToPage("2")". The same text is in the line **Asked**. So a change of page and a sort are told apart while the entry is still folded. Unfold it, and the call in **API calls** says what your API was asked for because of it.
 
-![The list of customers of the demo in dark mode, on its second page, with the debug panel open. Its first entry, GET /admin/customers, 1 API call, is folded. The second, "Update of CustomerTable", 1 API call, is open: a trace id, the request POST to the update address of Livewire, the panel App\Panels\AdminPanel, the page App\Customers\CustomerListPage, the block App\Customers\CustomerTable, the time, Ended: Drawn, Ana Souza as the person signed in, RequireSession declared in the panel with the answer Passed, one API call of CustomerSource, GET /customers, status 200, and one line of the log, api_call. In the bar: Debug, GET /admin/customers, the time, 1 API call, 1 block update](../../../assets/debug-block-update.png)
+This is the list of customers of the demo after a click on its second page. The entry of the update is at the top. It was unfolded for the picture, and two of its parts were folded by hand. The entry of the page is under it, folded:
 
-The request of an update is the one Livewire makes, a `POST` to its own address, and not the address of the page.
+![The list of customers of the demo in dark mode, on its second page, with the debug panel open, under its striped top bar with two icon buttons. Its first entry, "Update of CustomerTable: goToPage("2")", 1 API call, is unfolded. Request: a trace id, the request POST to the update address of Livewire, the panel App\Panels\AdminPanel, the page App\Customers\CustomerListPage, the block App\Customers\CustomerTable, Asked: goToPage("2"), the time, Ended: Drawn, and Ana Souza as the person signed in. Middleware, folded. API calls: one call of CustomerSource, GET /customers?page=2&page_size=25, status 200, and "3 headers", folded. Log, folded. Under it the second entry, GET /admin/customers, 1 API call, folded into one line. In the bar: Debug, GET /admin/customers, the time, 1 API call, 1 block update](../../../assets/debug-block-update.png)
 
-When a middleware refuses the update of a block, the block draws "You have no access to this." and nothing more. Its entry in the debug panel says which middleware refused it, and with which status.
+**What "Asked" shows** depends on whose method it is:
+
+| The method | Shown | Example |
+|---|---|---|
+| One Trama defines. For a table: `goToPage`, `goToCursor`, `sortBy` and `showFromAddress` | The name and the arguments | `sortBy("name")` |
+| Any other method, one your project wrote | The name only | `add, a method of the project: its arguments are not shown` |
+
+Each argument is written as text, the way JSON writes what the browser sent, and cut at 200 characters. The arguments of a method of your project are never kept, because they may be what a person typed.
+
+An update that called no method has no line **Asked**, and its title is "Update of CustomerTable". When one update calls several methods, the first is the one shown.
+
+The request of an update is the one Livewire makes, a `POST` to its own address, and not the address of the page. It has no query, and its entry has no **Request headers** and no **Blocks**: the headers are the ones of its page.
+
+**The page keeps the last fifty updates.** On a page used for long, an older entry leaves the page when a new one arrives, and the last line of the list says how many left: "4 older block updates left the page. The last 50 are kept." The bar keeps counting every update. Reloading the page starts again.
+
+When a middleware refuses the update of a block, the block draws "You have no access to this." and nothing more. Its entry in the debug panel is born unfolded, and says which middleware refused it, and with which status.
 
 Two blocks updated in one request share the trace id of that request.
 
 ### The way that led here
 
-A request that ends in a redirect is never drawn. So the record of such a request waits in the session of Laravel, whatever answered it: a middleware, the login (that succeeded or failed), the return of a login made somewhere else, or a screen of Trama. The next page of the panel that draws shows the records that waited above its own entry, oldest first, and the bar says "Led here by a redirect". That is how the call of the login to your API appears: on the first page after the login.
+A request that ends in a redirect is never drawn. So the record of such a request waits in the session of Laravel, whatever answered it: a middleware, the login (that succeeded or failed), the return of a login made somewhere else, or a screen of Trama. The next page of the panel that draws shows the records that waited under its own entry, the newest first, and the bar says "Led here by a redirect". That is how the call of the login to your API appears: on the first page after the login.
 
-This is the list of customers after a visit with no session. `RequireSession` sent the person to the login, the login called the API and sent the person back here, and both requests are above the entry of the page.
+This is the list of customers after a visit with no session. `RequireSession` sent the person to the login, the login called the API and sent the person back here, and both requests are under the entry of the page: the login, and under it the first request. None of the three has a problem, so the three are born folded and the panel opens as three lines. For the picture, the login and the first request were unfolded by hand, and some of their parts were folded.
 
-![The debug panel open on the list of customers, with two entries marked with an amber line at their left. The first: GET /admin/customers, Ended: Sent to /admin/login by the middleware RequireSession, nobody signed in, RequireSession declared in the panel with the answer "Redirected to /admin/login" in red, no call and nothing written. The second: POST /admin/login, Ended: Sent to /admin/customers by the login, no middleware declared, and one API call, AdminAuthenticator, POST /auth/login, status 200. In the bar, in amber, "Led here by a redirect"](../../../assets/debug-led-here.png)
+![The debug panel open on the list of customers, with three entries. The first, GET /admin/customers, 1 API call, is the page, folded into one line. The two under it are marked with an amber line at their left. The second: POST /admin/login, with no query, Ended: Sent to /admin/customers by the login, the part Middleware folded, and one API call, AdminAuthenticator, POST /auth/login, status 200, with "Not kept" in the column Headers. The third, the oldest: GET /admin/customers, Ended: Sent to /admin/login by the middleware RequireSession, nobody signed in, and RequireSession declared in the panel with the answer "Redirected to /admin/login" in amber. No title has a warning triangle. Neither of the two has the parts Request headers and Blocks. In the bar, in amber, "Led here by a redirect"](../../../assets/debug-led-here.png)
 
 Only the redirects that led to the page are kept, the last five at most, and they are forgotten once shown. It is not a history. The update of a block that a middleware sent away is kept in the same way, and shown on the page the browser went to.
 
 Signing out keeps nothing, and forgets what was waiting: the next page may be of another person in the same browser.
+
+### Where a query and headers are never shown
+
+A query can carry a code or a token, as the return of a login made somewhere else does. So there are requests of which the debug panel shows the path and nothing else. The last column is the query and the headers of each call the request made:
+
+| Request | Its query | Its headers | Of its calls |
+|---|---|---|---|
+| A page that is drawn | Shown | Shown, the written list | Shown |
+| The update of a block | Not kept: it is the request of Livewire | Not shown again: they are the ones of its page | Shown |
+| A screen that is not a page, such as the gallery | Never | Never | Shown |
+| The login, and the return of a login made somewhere else | Never | Never | Never: "Not kept" |
+| A request that [led here](#the-way-that-led-here), whatever it was | Never | Never | Never: "Not kept" |
+
+The last row holds for a page too. A page that a middleware answered with a redirect was asked for with a query, and its entry shows its path only, because its record waited in the session, and nothing of the kind is ever kept in a session. Such an entry has no **Blocks** either.
+
+What is not shown was never kept. It is not in the record of the request, so it is not in the page, in the session, or in what a plugin receives.
 
 ### The gallery
 
@@ -149,8 +276,9 @@ Its cost is measured by `make bench` in the framework repository, the same page 
 ## What just happened
 
 - **A plugin is named, never found.** The debug panel is there because one line of your panel says so. Nothing is registered behind your back, and a panel that names no plugin draws nothing at its foot.
-- **It reads one record.** Trama keeps a record of each request as it works: who it found signed in, each call, each line of the log. The log and the debug panel read the same record, so they never tell two stories.
-- **It is a tool for whoever builds the panel.** Its texts are in English only, and it looks the same in every theme.
+- **It reads one record.** Trama keeps a record of each request as it works: who it found signed in, each block, each call, each line of the log. The log and the debug panel read the same record, so they never tell two stories.
+- **What it shows is a written list.** The headers and the arguments are the ones named on this page, never "all but a few". The query of a call is the one thing shown whole, and your project says which of its names are hidden.
+- **It is a tool for whoever builds the panel.** Its texts are in English only, and it looks the same in every theme: dark, with striped bars, so it is told apart from the panel it sits on.
 
 :::note[Coming from Filament]
 Filament has no debug panel of its own. This one shows what Trama did for the request, and nothing about the database, the views or the whole log, because a panel of Trama has no database and its data comes from your API.
@@ -163,8 +291,15 @@ Filament has no debug panel of its own. This one shows what Trama did for the re
 | No bar at the foot of the page | The application is not in debug mode, `TRAMA_DEBUG_PANEL` is `false`, or the panel does not name `DebugPlugin` | Check `APP_DEBUG` and `TRAMA_DEBUG_PANEL` in `.env`, and `plugins()` of the panel |
 | No bar on the login page | The login page draws no plugin | Open a page of the panel |
 | `The panel [...] lists the plugin [...] twice in plugins(). Name each plugin once.` | The same plugin is in `plugins()` twice. It appears when the routes of the panel are registered | Take one of the two away |
+| A red triangle after the title of an entry | A call to the API failed in that request, or a middleware refused it. The tooltip of the triangle says which | Read **API calls** and **Middleware** of the entry, which is already unfolded |
 | A middleware is "Unknown" | The router ran it next to another one you declared, and one of the two answered | Read [Why "Unknown" happens](#middleware). The other middleware of the list still say what they did |
 | A call has the status "No answer" | The API did not answer within the timeout, or could not be reached | Check that the API answers from where the application runs |
+| A key of your API can be read in the path of a call | Your contract puts it in the query, and does not declare its name hidden | Return the name in `hiddenQueryNames()` of the contract. See <PageLink href="/tasks/paginate-and-sort/#a-value-of-the-query-that-must-not-be-read">A value of the query that must not be read</PageLink> |
+| A call has "Not kept" in the column Headers | It is a call of the login, or of a request that led here by a redirect | Nothing: its query and its headers are never kept |
+| A header your API answers is not in the list | Only the headers named in [API calls](#api-calls) are kept | Nothing: the list is fixed. The span id of the call finds it in the logs of your API |
+| The panel opens too short or too tall | The browser remembers the height you left it at | Double click the bar at the top of the open panel: it goes back to 70% of the window |
+| The open panel shows one line for each request and nothing else | Every entry is born folded, unless it has a problem | Click the line, or the button "Unfold every entry" at the top of the panel |
+| The last line of the list says "older block updates left the page" | The page had more than fifty updates of blocks | Reload the page to start again |
 
 ## Next
 

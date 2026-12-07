@@ -222,8 +222,17 @@ A term that Brazilian developers use in English stays in English. These are the 
 | back button | botão de voltar |
 | history (of the browser) | histórico |
 | story (of the gallery) | história |
+| fold, unfold (an entry or a part of the debug panel) | recolher, abrir |
+| hidden (a name of the query) | escondido |
+| stripes (of the bars of the debug panel), striped | listras, listrada |
+| tooltip (of a button) | dica do botão |
+| sidebar, foot of the sidebar | barra lateral, pé da barra lateral |
+| point (of the shell, where a plugin draws) | ponto |
+| drag, double click | arrastar, clique duplo |
+| header (of a request, of a call) | cabeçalho |
+| limit of rate | limite de requisições |
 
-Kept in English: plugin, trace id, span id, timeout, stack trace, resource, source (the class that reads records), label (of a `Ref`), enum, framework, build, middleware, front-end, service provider, panel provider, namespace, migration, model, debug, link, card, cache, favicon, API, login, token, cookie, driver, guard, view, hook, container, single sign-on, cursor, snake case, select (the control), state (the text that goes out with a login made somewhere else and comes back).
+Kept in English: plugin, trace id, span id, timeout, stack trace, resource, source (the class that reads records), label (of a `Ref`), enum, framework, build, middleware, front-end, service provider, panel provider, namespace, migration, model, debug, link, card, cache, favicon, API, login, token, cookie, driver, guard, view, hook, container, single sign-on, cursor, snake case, query, drawer (the sidebar on a narrow screen), select (the control), state (the text that goes out with a login made somewhere else and comes back).
 
 The titles of the parts of a task page:
 

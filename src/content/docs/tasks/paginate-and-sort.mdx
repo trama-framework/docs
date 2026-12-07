@@ -147,6 +147,51 @@ A list that is sorted is asked with two more parameters: `order_by`, the name of
 
 An answer with no `_meta.pagination` is a list that is not cut in pages: the table draws every record that came, and nothing at its foot.
 
+## A value of the query that must not be read
+
+The query of a list is written by the contract of the API, in `listQuery()`. `TramaApiContract` is the contract every source uses unless it says otherwise, and it writes the names above.
+
+An API that needs something else in the query, such as a key, gets a contract of its own: a class that extends `TramaApiContract` and writes only what differs. A source says which contract its API has by overriding `apiContract(): string`, which returns the name of the class.
+
+The <PageLink href="/tasks/debug-panel/#api-calls">debug panel</PageLink> shows the query of each call whole. So a contract that puts a secret in the query also says its name, in `hiddenQueryNames()`. This contract is for an API of Acme that takes a key in `api_key`:
+
+```php title="app/Api/AcmeApiContract.php (fragment)"
+<?php
+
+declare(strict_types=1);
+
+namespace App\Api;
+
+use Trama\Data\Api\TramaApiContract;
+use Trama\Data\Criteria;
+
+final class AcmeApiContract extends TramaApiContract
+{
+    public function listQuery(Criteria $criteria): array
+    {
+        return [
+            'api_key' => $this->environment->string('ACME_API_KEY'),
+            ...parent::listQuery($criteria),
+        ];
+    }
+
+    public function hiddenQueryNames(): array
+    {
+        return ['api_key'];
+    }
+}
+```
+
+`$this->environment->string()` reads a variable of the environment, and stops with an error that names the variable when it is not set.
+
+With this contract, the debug panel shows the call as `/customers?api_key=[hidden]&page=2&page_size=25`. Your API receives the key as before. The value is replaced when Trama writes its record of the request, so it is not in the page, in the session, or in what a plugin receives.
+
+- **A name is matched whole, as it is written.** `api_key` does not hide `api_key_kind`.
+- **`TramaApiContract` hides no name.** `hiddenQueryNames()` returns an empty list there, because nothing that contract writes in a query is a secret.
+- **Trama does not guess.** A value your contract puts in the query under a name it does not declare is shown in the debug panel. Which names carry a secret is for your project to say.
+
+<PageLink href="/reference/data/api/api-contract/">ApiContract</PageLink> in the Reference has every method of a contract.
+
 ## What just happened
 
 - **The answer decides what is drawn.** Numbers and a total, or previous and next, come from what your API said about that list, so the same table class works over an API that counts and over one that does not.
@@ -175,7 +220,7 @@ An answer with no `_meta.pagination` is a list that is not cut in pages: the tab
 | What you see | Cause | What to do |
 |---|---|---|
 | `The page [...] has two tables that would keep their page and their sort under the same names in its address, [...page] and the others: [...] and another one of the same name. Only the first table of a page may share its name with another one.` | Two tables after the first one of the page have the same prefix: the same class placed twice, or two classes with the same name in different namespaces. It appears when the page is opened | Give one of the two a class with another name |
-| Nothing at the foot of the table | The API answered no `_meta.pagination`, or the list has no page to go to: no record at all, or, by cursor, no cursor on either side | Check the answer of your API to the call, in the <PageLink href="/tasks/debug-panel/">debug panel</PageLink> and in the API itself |
+| Nothing at the foot of the table | The API answered no `_meta.pagination`, or the list has no page to go to: no record at all, or, by cursor, no cursor on either side | Open the <PageLink href="/tasks/debug-panel/">debug panel</PageLink> and unfold the entry of the page, or of the update of the table, to read the call in **API calls**. Then check what your API answered to it, in the API itself |
 | "Previous" and "Next" where you expected numbers | `_meta.pagination` of the answer has a cursor and no `page`, so it was read as a list by cursor. Or the table has less than 34rem of width, and the total is above the two buttons | Answer `total`, `page`, `page_size` and `total_pages`. On a narrow table it is how the numbers are drawn |
 | A page has another number of records than `pageSize()` says | Your API does not read `page_size`, or has a limit of its own | Read `page_size` in the API |
 | A click on a header changes the arrow and not the order | Your API ignores `order_by` | Sort in the API, or take `->sortable()` away from the column |
