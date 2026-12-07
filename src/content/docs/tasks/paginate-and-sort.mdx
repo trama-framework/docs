@@ -141,7 +141,16 @@ A source that extends `ApiSource` reads the pagination from `_meta.pagination` o
 
 A cursor is a text only your API understands. The table sends it back as it came, and never reads it.
 
-The first page of every list is asked with no cursor, and may arrive with `page=1`, because the table does not know yet which kind the list is. An API that paginates by cursor answers its first page to that, and ignores `page`.
+### The first page is asked with `page=1`
+
+The first page of every list is asked with no cursor and with `page=1`, because the table does not know which kind the list is before its first answer. **An API that paginates by cursor answers its first page to that request, and ignores `page`.** From the second page on, the request carries the cursor and no `page`.
+
+These are the two requests of the list Activity of the demo, as the <PageLink href="/tasks/debug-panel/#api-calls">debug panel</PageLink> shows them: the opening of the page, then a click on "Next".
+
+| Request | What the API was asked |
+|---|---|
+| The first page | `GET /events?page=1&page_size=20` |
+| The next page | `GET /events?cursor=eyJzaWRlIjoib2xkZXIiLCJpZCI6MTYxfQ&page_size=20` |
 
 A list that is sorted is asked with two more parameters: `order_by`, the name of the column in snake case, and `order_dir`, `asc` or `desc`.
 
@@ -151,7 +160,7 @@ An answer with no `_meta.pagination` is a list that is not cut in pages: the tab
 
 The query of a list is written by the contract of the API, in `listQuery()`. `TramaApiContract` is the contract every source uses unless it says otherwise, and it writes the names above.
 
-An API that needs something else in the query, such as a key, gets a contract of its own: a class that extends `TramaApiContract` and writes only what differs. A source says which contract its API has by overriding `apiContract(): string`, which returns the name of the class.
+An API that needs something else in the query, such as a key, gets a contract of its own: a class that extends `TramaApiContract` and writes only what differs. A source says which contract its API has by overriding `apiContract(): string`, which returns the name of the class. An API that paginates by cursor and cannot ignore `page` on [the first page](#the-first-page-is-asked-with-page1) gets its own `listQuery()` in the same way.
 
 The <PageLink href="/tasks/debug-panel/#api-calls">debug panel</PageLink> shows the query of each call whole. So a contract that puts a secret in the query also says its name, in `hiddenQueryNames()`. This contract is for an API of Acme that takes a key in `api_key`:
 
