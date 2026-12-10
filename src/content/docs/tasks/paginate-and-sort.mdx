@@ -59,11 +59,12 @@ A page has 25 records. To have another size, write it in `config()` of the table
 
 The source is asked for pages of that size, on every page of the list.
 
-**`config()` is how a table takes a choice.** It receives the configuration with every default set, changes what it wants different, and returns it. The choices are grouped by what they are about: `$config->pagination` and `$config->filters`. Each method of a group returns the group, so `$config->pagination->size(10)->withoutControls()` writes two choices of the pagination. A table that does not write `config()` keeps every default.
+**`config()` is how a table takes a choice.** It receives the configuration with every default set, changes what it wants different, and returns it. The choices are grouped by what they are about: `$config->request`, what the table puts in the call to its source; `$config->pagination`, what the person sees of the pages; and `$config->filters`. Each method of a group returns the group, so `$config->request->pageSize(10)->sortBy('name')` writes two choices of the request. A table that does not write `config()` keeps every default.
 
 | Choice | Default | What it does |
 |---|---|---|
-| `$config->pagination->size(int $records)` | 25 | How many records a page has |
+| `$config->request->pageSize(int $records)` | 25 | How many records a page has |
+| `$config->request->sortBy(string $field, SortDirection $direction)` | The order of the source | The order the list starts in, until the person sorts by a column. See [The order a list starts in](#the-order-a-list-starts-in) |
 | `$config->pagination->sizes(array $records)` | None | The sizes the person may choose. See [step 5](#5-let-the-person-choose-the-size-of-a-page) |
 | `$config->pagination->withoutControls()` | The controls are shown | The first page and no way to another. See [step 6](#6-show-one-page-and-no-way-to-another) |
 | `$config->filters->applyOnButton()` | This one | <PageLink href="/tasks/filters/#apply-as-a-field-changes">Filter a list</PageLink> |
@@ -80,7 +81,23 @@ Add `->sortable()` to a column, and its header becomes a button. This is the tab
 
 A sort has three states, and a click on the header goes from one to the next: ascending, descending, and none, which is the order your API gives. Each click takes the list back to its first page. The arrow of the header says the direction of the column the list is sorted by.
 
-**The API sorts, not the table.** The click sends the name of the column and the direction to your API, and the table draws the records in the order they come back. So mark as sortable only a column your API can sort by. A list nobody sorted is in the order of your API: the table has no default sort.
+**The API sorts, not the table.** The click sends the name of the column and the direction to your API, and the table draws the records in the order they come back. So mark as sortable only a column your API can sort by. A list nobody sorted is in the order the table says, or its source says, or else in the order of your API.
+
+#### The order a list starts in
+
+`$config->request->sortBy('pushedAt', SortDirection::Descending)` says the order a list starts in, until the person sorts by a column. The list of repositories of the panel of the demo over GitHub starts with the ones pushed to last:
+
+<Example file="demo/app/GitHub/Repositories/RepositoryTable.php" />
+
+The field is a field of the model, and it travels with the name the API takes for it: converted to snake case, or the word the source or its contract gives in `$config->model->sortableAs()`. A source may say the order too, in its own `config()`, for every table that reads it; the table wins. <PageLink href="/tasks/api-contract/#one-endpoint-its-own-choices">One endpoint, its own choices</PageLink> shows a source that does.
+
+When the field of that order is a column marked `->sortable()`, the column shows its arrow, as if the person had chosen it, from the skeleton on. The address stays without a sort while the list is in the order it starts in.
+
+- **A click on that column turns the order the other way**, and writes it in the address.
+- **A second click brings back the order the list starts in**, with the address clean again.
+- **A sort taken off any other column** brings the list back to the order it starts in, never to an order the screen does not show.
+
+`SortDirection` is in `Trama\Data`.
 
 ### 4. Say what an empty list shows
 
@@ -108,12 +125,12 @@ An empty state has no buttons yet.
 
 ![The foot of a table of the gallery of the demo in dark mode: "Per page" with a select that shows 5, then "Showing 1 to 5 of 47 results", and at the right the numbers of the pages 1, 2, 3, ..., 9, 10 and an arrow to the next page](../../../assets/gallery-table-sizes.png)
 
-- **The size given by `size()` is one of `sizes()`.** It is the one the list opens with. A table whose size is not among them stops with an error that names it.
-- **No size is above what the API answers in one page.** That is `$config->pagination->largestSize()` of the contract of the source, 100 when it says nothing. A larger size stops the table with an error that names it.
+- **The size given by `pageSize()` is one of `sizes()`.** It is the one the list opens with. A table whose size is not among them stops with an error that names it.
+- **A size is sent, never checked.** Trama asks your API for the size chosen. An API that answers fewer records, or refuses the size, is answering, and its error is shown as any other.
 - **Changing the size goes back to the first page**, and keeps the sort and the filters. It is one step of the history of the browser.
-- **The size chosen is in the address**, as `size=50`. The size given by `size()` is not written.
+- **The size chosen is in the address**, as `size=50`. The size given by `pageSize()` is not written.
 
-Without `sizes()` no select is drawn, and the size is the one of `size()`.
+Without `sizes()` no select is drawn, and the size is the one of `pageSize()`.
 
 ### 6. Show one page and no way to another
 
@@ -135,7 +152,7 @@ The page and the sort of a table are written in the address of its page, each ti
 | `cursor` | The cursor of the page, of a list paginated by cursor, as the API gave it | It is the first page |
 | `sort` | The name of the column the list is sorted by | Nobody sorted the list |
 | `dir` | `desc`, for the descending direction | The direction is ascending |
-| `size` | The size of a page the person chose, of a table with `sizes()` | It is the size of `size()` |
+| `size` | The size of a page the person chose, of a table with `sizes()` | It is the size of `pageSize()` |
 
 So `/admin/customers?sort=name&dir=desc&page=2` is the second page of the customers sorted by name, from the last to the first. Three things follow:
 
@@ -157,7 +174,7 @@ What is in an address is whatever somebody typed there, so the table checks each
 | `dir=desc` with no `sort` | In the order of the API |
 | `cursor=...`, a cursor your API refuses | On the first page. The table asks once more, without the cursor |
 | `page=99`, in a list with three numbered pages | On the last page there is, the third |
-| `size=7`, a size that is not one of `sizes()`, or any `size` in a table without `sizes()` | With the size of `size()` |
+| `size=7`, a size that is not one of `sizes()`, or any `size` in a table without `sizes()` | With the size of `pageSize()` |
 
 ### A page with more than one table
 
@@ -209,8 +226,8 @@ Everything above is what `TramaApiContract` asks and reads, the contract every s
 
 :::note[Coming from Filament]
 - There is no `paginated()` and no `paginationMode()`. The kind of pagination is the one your API answers with.
-- `paginationPageOptions()` is `$config->pagination->sizes()`, and `defaultPaginationPageOption()` is `$config->pagination->size()`. A table takes its choices in `config()`.
-- There is no `defaultSort()`. The order of a list nobody sorted is the one of your API.
+- `paginationPageOptions()` is `$config->pagination->sizes()`, and `defaultPaginationPageOption()` is `$config->request->pageSize()`. A table takes its choices in `config()`.
+- `defaultSort()` is `$config->request->sortBy()`.
 - `->sortable()` takes no columns and no query. It shows the control, and the API sorts.
 - There is no `searchable()`.
 - `emptyStateHeading()`, `emptyStateDescription()` and `emptyStateIcon()` are the title, the description and the icon of what `emptyState()` of the table returns.
@@ -229,10 +246,9 @@ Everything above is what `TramaApiContract` asks and reads, the contract every s
 | `The page [...] has two tables that would keep their page and their sort under the same names in its address, [...page] and the others: [...] and another one of the same name. Only the first table of a page may share its name with another one.` | Two tables after the first one of the page have the same prefix: the same class placed twice, or two classes with the same name in different namespaces. It appears when the page is opened | Give one of the two a class with another name |
 | Nothing at the foot of the table | The API answered no `_meta.pagination`, or the list has no page to go to: no record at all, or, by cursor, no cursor on either side | Open the <PageLink href="/tasks/debug-panel/">debug panel</PageLink> and unfold the entry of the page, or of the update of the table, and unfold the answer of the call in **API calls**. It says how many records came and the pagination the contract read: "not cut in pages" means no `_meta.pagination` was read, and "by cursor" with "no next page" and "no previous page" means a cursor on neither side. The body itself is not in the panel: to see what your API wrote, ask the API itself |
 | "Previous" and "Next" where you expected numbers | `_meta.pagination` of the answer has a cursor and no `page`, so it was read as a list by cursor. Or the table has less than 34rem of width, and the total is above the two buttons | Answer `total`, `page`, `page_size` and `total_pages`. On a narrow table it is how the numbers are drawn |
-| A page has another number of records than `size()` says | Your API does not read `page_size`, or has a limit of its own | Read `page_size` in the API |
-| `The table [...] has pageSize(). The size of a page is written in config(): $config->pagination->size(...).` | The table still writes `pageSize()`, which Trama no longer calls | Write the size in `config()`, as in [step 2](#2-choose-the-size-of-a-page) |
-| `The table [...] has a page of [...] records, which is not one of the sizes a person may choose ([...]). [...]` | `size()` is not among `sizes()` | Write it among them |
-| `The table [...] lets the person choose a page of [...] records, and its API answers at most [...] in one page.` | A size of `sizes()` is above the largest page of the contract of the source | Take it away, or write the largest page in the contract, if your API answers more |
+| A page has another number of records than `pageSize()` says | Your API does not read `page_size`, or has a limit of its own | Read `page_size` in the API |
+| `The table [...] has pageSize(). The size of a page is written in config(): $config->request->pageSize(...).` | The table still writes `pageSize()`, which Trama no longer calls | Write the size in `config()`, as in [step 2](#2-choose-the-size-of-a-page) |
+| `The table [...] has a page of [...] records, which is not one of the sizes a person may choose ([...]). [...]` | `pageSize()` is not among `sizes()` | Write it among them |
 | `The table [...] wrote a choice that makes no sense in config(): [...]` | A choice was given a value such as `size(0)` or `sizes([])` | Read the rest of the message: it says which choice, and what it was given |
 | A click on a header changes the arrow and not the order | Your API ignores `order_by` | Sort in the API, or take `->sortable()` away from the column |
 | An address with `cursor` opens the first page of the list | The cursor is not one your API gave for that list, and the API refused it. The demo API answers `400` to it, and the table asked once more without it | Nothing. A cursor is only good for the list that gave it |

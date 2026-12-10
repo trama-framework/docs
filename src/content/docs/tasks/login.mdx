@@ -258,7 +258,7 @@ When `readError()` returns `null`, the login page shows the message of Trama, "S
 
 | Choice | Default | What it does |
 |---|---|---|
-| `$config->calls->timeout(int $seconds)` | 10 | How many seconds a call to the API of the login waits for an answer before it fails |
+| `$config->request->timeout(int $seconds)` | 10 | How many seconds a call to the API of the login waits for an answer before it fails |
 | `$config->session->refreshWhenSecondsLeft(int $seconds)` | 300, or `TRAMA_REFRESH_WHEN_SECONDS_LEFT` | How close to its end a token is exchanged for a new one |
 | `$config->form->requiredFields(string ...$names)` | `email` and `password` | The fields of the login page that have to be filled before the API is asked. Only of a `FormAuthenticator` |
 
@@ -267,7 +267,7 @@ No authenticator of the demo changes a choice, so this is typed by hand:
 ```php title="The choices of an authenticator (fragment)"
 public function config(AuthenticatorConfig $config): AuthenticatorConfig
 {
-    $config->calls->timeout(20);
+    $config->request->timeout(20);
     $config->session->refreshWhenSecondsLeft(600);
 
     return $config;
@@ -417,7 +417,7 @@ The first five stop the page with an error. The others are messages on the login
 | "Something went wrong on the service. Try again in a moment." | The API answered a failure with no `detail` and no `title`, or answered a success that is not a session: `token`, `expires_at` or `user` is missing. An answer that redirects to another address is not followed and ends here too | Compare the answer of your API with the session in [Before you start](#before-you-start), and check `path()` |
 | "Enter your email and your password." | One of the two fields arrived empty. The API was not called | In a login page of your own, check that the fields are named `email` and `password`. When the page asks for other fields, name them in `$config->form->requiredFields()` |
 | "Fill in every field." | A field named in `$config->form->requiredFields()` arrived empty. The API was not called | Check that the fields of your login page have the names written there |
-| `The authenticator [...] has timeoutInSeconds(), which Trama no longer calls. Write the choice in config(AuthenticatorConfig $config): $config->calls->timeout(...).` | The authenticator still writes a method of a choice. The same message names `refreshWhenSecondsLeft()` and `requiredFields()` | Write the choice in `config()` and take the method away |
+| `The authenticator [...] has timeoutInSeconds(), which Trama no longer calls. Write the choice in config(AuthenticatorConfig $config): $config->request->timeout(...).` | The authenticator still writes a method of a choice. The same message names `refreshWhenSecondsLeft()` and `requiredFields()` | Write the choice in `config()` and take the method away |
 | `The authenticator [...] says which fields of a form are required, and its login is made somewhere else, with no form. [...]` | A `RedirectAuthenticator` writes `$config->form->requiredFields()` | Take it out of its `config()` |
 | "This sign in could not be confirmed. Try again." | In a login made somewhere else, the person came back without the state that went out with them: the return was opened a second time, or in another browser, or the session of the visitor ended while they were away | Start again from the login page. When it happens every time, check that `redirectTo()` sends the state on and that the other service gives it back in `state` |
 | "Too many attempts. Try again in 42 seconds." | Five attempts for that email, or twenty from that IP address, within a minute. In a login made somewhere else, twenty returns from that IP address | Wait the seconds the message says |

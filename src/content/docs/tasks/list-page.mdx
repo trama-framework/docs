@@ -45,7 +45,9 @@ A source is where records come from. One that reads an API extends `ApiSource` a
 
 <Example file="demo/app/Customers/CustomerSource.php" />
 
-`path()` is written under the address in `TRAMA_API_URL`, so this source reads `/customers` of the API.
+`path()` is written under the address in `TRAMA_API_URL`, so this source reads `/customers` of the API. It receives the context of the screen and the criteria of the list: the filters, the page and the order asked. A source whose address depends on a filter reads it there, with `$criteria?->filter('owner')`; the criteria are `null` when one record is read. <PageLink href="/tasks/api-contract/#one-endpoint-its-own-choices">One endpoint, its own choices</PageLink> shows one.
+
+The names of the model are converted to snake case on the way out and back on the way in: a property `createdAt` is `created_at` for the API. An API that uses the names of the model writes `$config->model->withoutSnakeCase()` in `config()` of the source, or of its contract.
 
 `toModel()` receives a `Payload`, one record as the API answered it, and reads each value with the method of its type: `string()`, `int()`, `bool()`, `dateTime()`, `ref()` and the others, each with a `nullable` twin for a value that may be missing. A value that is missing, or that is not of the type asked, stops the page with an error that names it, so a change in the API is never read as an empty cell.
 

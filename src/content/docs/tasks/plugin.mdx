@@ -152,7 +152,7 @@ Both methods are only called for a request that draws, so the record they receiv
 
 **Where a query and headers are never kept.** In every record of `ledHere`, a login and its return among them, `query`, `headers`, `asked` and `blocks` come empty, and so do `query`, `sentHeaders` and `answerHeaders` of each of its calls, whose `answer` is `null`. `sessionEnded` is kept there: it is a reason, and says nothing of a person. The class is the same: a query can carry a code or a token, and nothing of the kind is ever kept in a session. A screen that is not a page, such as the gallery, has no `query` and no `headers` either. <PageLink href="/tasks/debug-panel/#where-a-query-and-headers-are-never-shown">Read the debug panel</PageLink> has the whole table.
 
-A name of the query of a call is hidden only when the contract of the API declares it, in `config()`, with `$config->query->hide()`. <PageLink href="/tasks/api-contract/#a-value-of-the-query-that-must-not-be-read">A value of the query that must not be read</PageLink> shows how.
+A name of the query of a call is hidden only when the contract of the API declares it, in `config()`, with `$config->request->url->hideKeys()`. <PageLink href="/tasks/api-contract/#a-value-of-the-query-that-must-not-be-read">A value of the query that must not be read</PageLink> shows how.
 
 What each middleware answer means, and why a middleware can be "Unknown", is in <PageLink href="/tasks/debug-panel/#middleware">Read the debug panel</PageLink>.
 

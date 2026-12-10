@@ -4,7 +4,7 @@ import { docsLoader, i18nLoader } from '@astrojs/starlight/loaders';
 import { docsSchema, i18nSchema } from '@astrojs/starlight/schema';
 
 // The texts of the parts of the site that are written here and not by Starlight.
-// Each one is in src/content/i18n/en.json and in src/content/i18n/pt-BR.json.
+// Each one is in src/content/i18n/en.json.
 const words = z.object({
   'trama.website': z.string(),
   'trama.websiteAddress': z.string(),

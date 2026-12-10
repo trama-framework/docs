@@ -6,24 +6,15 @@ import { address } from '../lib/address.mjs';
 import { firstSentence, grouped, pageOf, readReference } from '../lib/reference.mjs';
 
 const groups = grouped(readReference());
-const locale = Astro.currentLocale === 'pt-BR' ? 'pt-br' : undefined;
-const portuguese = locale === 'pt-br';
 ---
 
 <StarlightPage
   frontmatter={{
-    title: portuguese ? 'Referência' : 'Reference',
+    title: 'Reference',
     description: 'Every public class of Trama, generated from its code.',
     tableOfContents: false,
   }}
 >
-  {
-    portuguese && (
-      <p class="reference-note">
-        A referência existe só em inglês: ela é gerada do código do framework, que é escrito em inglês.
-      </p>
-    )
-  }
   <p>
     Every class a project can use, with its properties and its methods. These pages are generated from the code of the
     framework each time the documentation is built, so they say what the code says. A task page teaches one path. This
@@ -38,7 +29,7 @@ const portuguese = locale === 'pt-br';
             {classes.map((one) => (
               <tr>
                 <td>
-                  <a href={address(pageOf(one.name), import.meta.env.BASE_URL, locale)}>
+                  <a href={address(pageOf(one.name), import.meta.env.BASE_URL)}>
                     <code>{one.shortName}</code>
                   </a>
                 </td>

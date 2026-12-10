@@ -47,9 +47,9 @@ $field->select('repository')
 
 `format()` is only for a select with `optionsFrom()`: a list written with `options()` is written as it is to be shown.
 
-**The source is asked once, for its first page, when the screen is built.** The page asks for as many records as the API answers in one page: what the contract of the source says in `$config->pagination->largestSize()`, 100 when it says nothing, and 100 for a source that does not read an API. The select never follows the next pages: that would be a number of calls nobody chose.
+**The source is asked once, for its first page, when the screen is built.** It is asked with no size, so the call carries the `$config->request->pageSize()` its source or the contract of its source says, or no size at all, and then your API answers its own default. The contract of GitHub in the demo asks for 100. The select never follows the next pages: that would be a number of calls nobody chose.
 
-When the source says there are more records than came, the select shows the first ones, and its (i) says so: "Shows the first 100."
+When the source says there are more records than came, the select shows the first ones, and its (i) says how many: "Shows the first 100." in the demo.
 
 ![A select of the gallery of the demo in dark mode, with options from a source: the label City, an (i) next to it, and Porto chosen. Over the (i), a tooltip with two lines: the hint "The cities where Acme has a loom." and the line of Trama "Shows the first 6."](../../../assets/gallery-select-hint.png)
 
@@ -116,7 +116,7 @@ The width of a select does not depend on what is chosen in it. The chosen value 
 | `The table [...] lists the select [...] with format() and its options written with options(). [...]` | `format()` on a select with a fixed list | Write the labels in `options()` as they are to be shown, or take the options from a source |
 | `The select [...] has a format whose function answered something that is not a text or null: a [...].` | The function of `format()` answered something else | Answer a string, or `null` |
 | `A select takes its options from [...], and a record of it, a [...], has no [...] that is a text, a number or a reference.` | The name given as `value` or `label` is not a property of the record, or is of another type | Give the name of a property of the model, as it is written in the class |
-| The (i) says "Shows the first 100." | The source has more records than the API answers in one page | Nothing, for a list that is read whole. Narrow what the source lists, or wait for a select that searches the source |
+| The (i) says "Shows the first 100." | The source has more records than came in its first page | Nothing, for a list that is read whole. Give the source a larger `$config->request->pageSize()`, narrow what it lists, or wait for a select that searches the source |
 | The (i) says "The list could not be read." | The call of the source failed | Open the <PageLink href="/tasks/debug-panel/">debug panel</PageLink>: the call and its status are in the entry of the table |
 | An option written in `selected()` does not come chosen | It is not among the records the source answered | Nothing fails. Check the value against what the source answers |
 

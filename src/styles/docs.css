@@ -579,12 +579,6 @@ h1#_top {
   font-size: 0.9rem;
 }
 
-.reference-note {
-  border-left: 2px solid var(--sl-color-accent);
-  padding-left: 0.875rem;
-  color: var(--sl-color-gray-2);
-}
-
 .reference-facts {
   display: grid;
   grid-template-columns: max-content 1fr;
