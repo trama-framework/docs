@@ -27,7 +27,7 @@ Um dashboard é uma classe que estende `Page`, como uma página de lista. `block
 
 <Example file="demo/app/GitHub/Dashboard/DashboardPage.php" />
 
-Ele tem três coisas no topo da lista: um display da conta, depois duas linhas de duas seções cada. O painel indica a página em `/` em `pages()`, como qualquer página.
+Ele tem três coisas na lista: um display da conta, organizado em duas seções lado a lado, depois duas linhas de duas seções cada. O painel indica a página em `/` em `pages()`, como qualquer página.
 
 Os blocos são construídos com `$block`, o `BlockFactory`:
 
@@ -35,10 +35,10 @@ Os blocos são construídos com `$block`, o `BlockFactory`:
 |---|---|
 | `$block->table(TableClass::class)` | Uma tabela: uma lista de registros |
 | `$block->display(fn (...) => [...])` | Um display: os valores de um registro |
-| `$block->columns([...])` | Blocos lado a lado |
-| `$block->section('Title', [...])` | Blocos em uma caixa com título |
+| `$block->columns([...])` | Blocos lado a lado, ou valores de um display lado a lado |
+| `$block->section('Title', [...])` | Blocos, ou valores de um display, em uma caixa com título |
 
-Colunas e seções guardam blocos, e se encaixam umas nas outras: uma seção pode ficar em uma coluna, e colunas em uma seção.
+Colunas e seções guardam o que o lugar delas guarda: blocos em uma página ou em uma seção da página, e valores dentro da função de um display. Elas se encaixam em qualquer profundidade: uma seção pode ficar em uma coluna, e colunas em uma seção, cada uma com o próprio `widths()`.
 
 ### 2. Coloque blocos lado a lado
 
@@ -50,19 +50,42 @@ Colunas e seções guardam blocos, e se encaixam umas nas outras: uma seção po
 
 Em uma tela estreita as colunas ficam empilhadas, uma abaixo da outra, na ordem em que foram escritas.
 
+**Colunas de uma altura só.** Por padrão cada coluna tem a altura do que ela guarda. `->stretch()` dá a cada coluna a altura da mais alta da linha dela. O que cresce é o que tem moldura: uma seção, uma tabela, um display. Isso vale só para aquelas colunas: as colunas dentro delas escolhem por si. Em uma tela estreita, em que as colunas ficam empilhadas, não faz nada. O display da conta no dashboard acima escreve isso, então as duas seções dele têm a mesma altura.
+
+![Duas seções lado a lado no modo escuro, como a galeria da demonstração desenha em "Columns that stretch": Order, com um valor, e Shipping, com três; a seção Order tem a altura da seção Shipping, e o valor dela fica no topo](../../../../assets/gallery-layout-stretch.png)
+
+**Onde um container esticado coloca o que guarda.** `->verticalAlignment(VerticalAlignment::Center)` coloca o que uma seção, um display ou uma tabela guarda na altura que sobra: `Top`, o padrão, `Center` ou `Bottom`. Um container sem altura sobrando não mostra diferença, e não é recusado, porque o mesmo container pode estar esticado em uma tela larga e empilhado em um celular. `VerticalAlignment` é um enum do Trama, em `Trama\Screen`. Nenhum bloco da demonstração escreve isso, então isto foi digitado à mão:
+
+```php title="Uma seção que coloca o bloco dela no meio (trecho)"
+$block->columns([
+    $block->section('Open', [$block->table(OpenOrderTable::class)]),
+    $block->section('Totals', [$block->table(TotalTable::class)])->verticalAlignment(VerticalAlignment::Center),
+])->stretch(),
+```
+
+![Quatro seções de uma altura só no modo escuro, como a galeria da demonstração desenha: At the top, com o valor no topo; In the middle, com o valor no meio; At the bottom, com o valor embaixo; e The tallest, cujos três valores dão a altura da linha](../../../../assets/gallery-layout-vertical.png)
+
 ### 3. Coloque blocos em uma caixa com título
 
 `$block->section('Title', [...])` coloca os blocos dela um abaixo do outro, em uma caixa com título. Uma seção tem pelo menos um bloco.
 
-`->flush()` tira o espaçamento interno da caixa, e o bloco dentro dela não desenha moldura própria: ele preenche a caixa de ponta a ponta. Toda seção do dashboard é assim, porque uma tabela e um display têm moldura própria, e uma moldura dentro de uma moldura é uma a mais. Com mais de um bloco em uma seção assim, uma linha separa os blocos.
+`->flush()` tira o espaçamento interno da caixa, e o bloco dentro dela não desenha moldura própria: ele preenche a caixa de ponta a ponta. Toda seção do dashboard é assim, porque uma tabela e um display têm moldura própria, e uma moldura dentro de uma moldura é uma a mais. Com mais de um bloco em uma seção assim, uma linha separa os blocos. Uma seção dentro de um display guarda valores, que não têm moldura, então ela nunca é escrita `flush()`.
 
 ![Uma seção no modo escuro, como a galeria da demonstração desenha em "A flush section with a table": uma caixa com o título "Cities" e, abaixo do título, de ponta a ponta da caixa, uma tabela com as colunas City e In an address e cinco linhas, Lisbon, London, Manchester, New York e Porto](../../../../assets/gallery-layout-flush-table.png)
 
 ### 4. Mostre os valores de um registro
 
-Um display mostra os valores de um registro, cada um com o rótulo acima. O primeiro item de `blocks()` no dashboard acima é um display da conta de quem entrou: o nome com o avatar, o login, e os números dela.
+Um display mostra os valores de um registro, cada um com o rótulo acima. O primeiro item de `blocks()` no dashboard acima é um display da conta de quem entrou.
 
-A função recebe a fábrica de valores e o registro, e devolve os valores na ordem em que são desenhados.
+A função recebe a fábrica de valores e o registro, e devolve os valores na ordem em que são desenhados, **organizados, quando ela quer, com os mesmos `$block->columns()` e `$block->section()` da página**. A função é escrita dentro de `blocks()`, onde `$block` está à mão. O display da conta devolve duas seções lado a lado, "Account" e "Numbers", em colunas de `widths([2, 3])` que se esticam; a seção "Account" guarda colunas próprias de três valores, `widths([2, 1, 1])`.
+
+**Continua sendo um bloco só**: uma chamada para o registro, um esqueleto, um indicador de ocupado, e ele falha inteiro. Um display que guarda uma seção não desenha moldura própria: as seções são os cards dele. Um display só com valores, ou só com colunas de valores, mantém a moldura.
+
+![Um display no modo escuro, como a galeria da demonstração desenha em "Values in sections, side by side": dois cards, Account, com Signed in as "Ada Lovelace" grande e em negrito e Login "ada", e Numbers, com Public repositories 12, Followers 1,204 e Following 38 grandes](../../../../assets/gallery-display-sections.png)
+
+![Um display no modo escuro, como a galeria da demonstração desenha em "Values in columns": Signed in as "Ada Augusta King, Countess of Lovelace" grande e em negrito, com o dobro do espaço de Login "ada" ao lado, e Followers "1,204" abaixo deles](../../../../assets/gallery-display-columns.png)
+
+Um valor fora de um display, um bloco dentro da função de um display, e uma seção vazia param a página com um erro que diz o nome dela.
 
 **`record()` diz qual registro o display mostra**: o source, e o id. O display pede esse registro ao source, com `find()`. Este é o source da conta, que tem um registro só, o de quem entrou, seja qual for o id:
 
@@ -81,19 +104,25 @@ O que um valor pode dizer de como é desenhado:
 | `size(Size $size)` | `Size::Medium` | `Small`, `Medium`, `Large` ou `ExtraLarge` |
 | `weight(Weight $weight)` | `Weight::Normal` | `Normal`, `Medium` ou `Bold` |
 | `color(Color $color)` | `Color::Default` | `Default`, `Muted`, `Primary`, `Success`, `Warning`, `Danger` ou `Info`: um significado, cujo tom o tema do painel dá |
-| `wide()` | Um espaço | O valor ocupa o espaço de dois, para um texto que precisa, como um nome |
+| `horizontalAlignment(HorizontalAlignment $alignment)` | `HorizontalAlignment::Left` | Onde o valor fica no espaço dele, o rótulo e o texto juntos: `Left`, `Center` ou `Right`. É só do valor: um container não dá padrão aos valores dele |
 | `avatar(?string $url, Shape $shape = Shape::Circle)` | Sem avatar | Uma imagem antes do texto, no tamanho dele |
 | `badge(Color $color)` | Sem badge | O texto em uma pequena etiqueta arredondada, sobre um fundo da cor |
 
-`Size`, `Weight`, `Color` e `Shape` são enums do Trama, no namespace `Trama\Screen`.
+`Size`, `Weight`, `Color`, `Shape` e `HorizontalAlignment` são enums do Trama, no namespace `Trama\Screen`.
+
+Um valor não tem `wide()`: um valor que precisa de mais espaço ganha esse espaço em colunas, com `widths()`, como faz o nome da conta.
 
 ![Os quatro tamanhos de um valor no modo escuro, como a galeria da demonstração desenha em "Each size": o mesmo número, 1,204, abaixo dos rótulos Small, Medium, the default, Large e Extra large, cada um maior que o anterior](../../../../assets/gallery-display-sizes.png)
 
 ![As sete cores de um valor no modo escuro, como a galeria da demonstração desenha em "Each colour": Default "Active" em branco, Muted "Archived" em cinza, Primary "Team plan" em verde-limão, Success "Paid" em verde, Warning "Due in 3 days" em âmbar, Danger "Overdue" em vermelho e Info "In review" em azul](../../../../assets/gallery-display-colours.png)
 
-![Um display com um valor largo no modo escuro, como a galeria da demonstração desenha: "Signed in as" com o nome longo "Ada Augusta King, Countess of Lovelace" grande e em negrito no espaço de dois valores, depois Login "ada" e Followers "1,204"](../../../../assets/gallery-display-wide.png)
+![Valores de um display no modo escuro, como a galeria da demonstração desenha: At the left, In the center e At the right, cada um com o rótulo e o texto Acme Loom onde o nome dele diz; abaixo deles, um nome longo no centro, quebrado em duas linhas, com o avatar ao lado](../../../../assets/gallery-display-alignment.png)
 
 **Um avatar** é desenhado antes do texto, no tamanho desse texto. O Trama não guarda imagem nem busca nenhuma: o navegador da pessoa carrega a imagem do endereço que o seu projeto dá. Sem endereço, ou com uma imagem que não carrega, as iniciais do texto são desenhadas no lugar dela. A imagem é decoração: um leitor de tela lê o texto ao lado.
+
+**O avatar e o texto dele são duas colunas.** Um texto que quebra fica na coluna dele e nunca vai para baixo do avatar. O avatar não tem alinhamento próprio: ele segue o container em que está, ao lado da primeira linha do texto no topo, no meio do texto, ou ao lado da última linha embaixo.
+
+![Três seções no modo escuro, como a galeria da demonstração desenha em "A long name with its avatar": At the top, In the middle e At the bottom, cada uma com Signed in as e um nome longo quebrado em quatro linhas ao lado de um avatar com as iniciais AA; o avatar fica ao lado da primeira linha, no meio, e ao lado da última linha](../../../../assets/gallery-display-avatar-text.png)
 
 | `Shape` | A imagem |
 |---|---|
@@ -126,7 +155,9 @@ Não há nada para escrever. **Todo bloco carrega quando é visto.** A página a
 
 ![O esqueleto de uma tabela no modo escuro, como a galeria da demonstração desenha em "Loading apart": o cabeçalho com Name, Email e City, e abaixo dele cinco linhas de barras cinza e uma barra cinza no pé, onde vão ficar os registros e a paginação](../../../../assets/gallery-loading-table.png)
 
-O que não depende dos registros já está lá: o cabeçalho de uma tabela, os rótulos de um display, o título de uma seção. Nada se mexe quando os registros chegam.
+O que não depende dos registros já está lá: o cabeçalho de uma tabela, os rótulos de um display, o título de uma seção, e as colunas e seções em que um display é organizado. Nada se mexe quando os registros chegam.
+
+![O esqueleto de um display com seções no modo escuro, como a galeria da demonstração desenha: dois cards com os títulos, City e Record, e abaixo de cada rótulo uma barra cinza onde vai ficar o valor](../../../../assets/gallery-loading-display-sections.png)
 
 Então uma página com vários blocos é vista antes que a chamada mais lenta dela volte, e uma API com um limite de requisições não é chamada pelo que ninguém olha.
 
@@ -188,9 +219,14 @@ Os erros abaixo param a página quando ela abre, com uma mensagem que diz o nome
 |---|---|---|
 | `The page [...] has a display with no record(). A page has no record of its own yet: write ->record(SourceClass::class, $id) on the display, to say which record it shows.` | O display não diz qual registro mostra | Escreva `->record()` no display |
 | `The page [...] has a display whose function does not take null for its record. [...]` | A função de um display declara o registro como não anulável | Declare o registro como `?Account` e leia com `?->`, ou escreva `->withPage()` no display |
-| `A display of the page [...] answered something that is not a list of values. [...]` | A função devolveu outra coisa | Devolva `[$display->value(...), ...]` |
+| `A display of the page [...] answered something that is not a list of values. [...]` | A função devolveu outra coisa | Devolva `[$display->value(...), ...]`, organizados em `$block->columns()` e `$block->section()` quando quiser |
+| `A display of the page [...] holds a [...]. Inside a display, columns and sections hold values, $display->value(...), and no block: [...]` | Uma tabela ou um display está dentro da função de um display | Coloque na página, ao lado do display |
+| `The page [...] has the value [...] outside a display. [...]` | `$display->value()` está em `blocks()`, fora da função de um display | Coloque o valor na função de um display |
+| `A display of the page [...] has the section [...] written flush(). [...]` | Uma seção dentro de um display é escrita `flush()` | Tire o `flush()`: um valor não tem moldura para tirar |
+| `A display of the page [...] has the section [...] with no value. [...]` | Uma seção dentro de um display tem uma lista vazia | Dê a ela pelo menos um valor |
+| `The value [...] of a display is written wide(), which is gone. [...]` | Um valor ainda escreve `wide()` | Dê mais espaço ao valor em colunas, com `widths([2, 1])` |
 | `The page [...] has the section [...] with no block. [...]` | `$block->section()` recebeu uma lista vazia | Dê à seção pelo menos um bloco |
-| `The page [...] has columns of [...] blocks with [...] widths. [...]` | `widths()` não tem uma proporção por bloco | Escreva uma proporção para cada bloco, na ordem deles |
+| `The page [...] has columns of [...] with [...] widths. [...]` | `widths()` não tem uma proporção para cada bloco, ou cada valor | Escreva uma proporção para cada um, na ordem deles |
 | `The page [...] has columns with the width [...]. A width is a proportion of 1 or more: [...]` | Uma proporção é menor que 1 | Escreva proporções de 1 ou mais: `widths([2, 1])` |
 | Um bloco mostra "Something went wrong." e um código | A API dele falhou com um status que ninguém espera, ou não respondeu | Procure o código no log, ou abra o <PageLink href="/tasks/debug-panel/">painel de debug</PageLink>: a entrada daquele bloco tem a chamada e o status dela |
 | Um bloco mostra uma mensagem da sua API e "Try again" | A sua API recusou a chamada com `403`, `404`, `409` ou `422` | É a resposta da sua API. Leia a chamada no painel de debug |

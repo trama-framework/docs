@@ -133,7 +133,7 @@ Esta é a lista de clientes em `/admin/customers?page=2`. A entrada da página e
 
 ### Blocks
 
-Cada bloco que veio pronto com a página, em ordem. **Um bloco que carrega quando é visto não aparece aqui**: ele roda em uma requisição própria, com uma entrada própria, "Update of CustomerTable: load()". Então uma página em que todo bloco carrega à parte, como a lista de clientes da demonstração, diz "This page has no block." Só um bloco escrito `->withPage()` roda enquanto a página abre:
+Cada bloco que veio pronto com a página, em ordem. **Um bloco que carrega quando é visto não aparece aqui**: ele roda em uma requisição própria, com uma entrada própria, "Update of CustomerTable: load()". Esta parte diz quantos blocos da página carregam à parte: na lista de clientes da demonstração, "The block of this page loads apart, when it is seen: it has an entry of its own, an update of the block." Só um bloco escrito `->withPage()` roda enquanto a página abre, e aparece aqui:
 
 | Coluna | O que é |
 |---|---|
@@ -141,7 +141,7 @@ Cada bloco que veio pronto com a página, em ordem. **Um bloco que carrega quand
 | Time | Quanto tempo o bloco levou para ser colocado e desenhado |
 | API calls | As chamadas que ele fez, cada uma com o método, o caminho com a query e o status, como `GET /customers?blocked=false&page=2&page_size=25 200`. "None" para um bloco que não fez nenhuma chamada |
 
-As chamadas são as mesmas que **API calls** lista, aqui debaixo do bloco que fez cada uma.
+As chamadas são as mesmas que **API calls** lista, aqui debaixo do bloco que fez cada uma. Uma página sem bloco nenhum diz "This page has no block."
 
 É uma lista plana, porque uma página do Trama é uma lista plana de blocos. Não é uma pilha, e o painel de debug não guarda stack trace.
 
@@ -339,7 +339,7 @@ O Filament não tem um painel de debug próprio. Este mostra o que o Trama fez p
 | Uma chamada tem "Not kept" na coluna Headers | É uma chamada do login, ou de uma requisição que levou até aqui por um redirecionamento | Nada: a query e os cabeçalhos dela nunca são guardados |
 | Um cabeçalho que a sua API responde não está na lista | Só os cabeçalhos nomeados em [API calls](#api-calls) são guardados | Nada: a lista é fixa. O span id da chamada encontra a chamada nos logs da sua API |
 | O painel abre baixo demais ou alto demais | O navegador lembra a altura em que você deixou o painel | Dê um clique duplo na barra do topo do painel aberto: ele volta a 70% da janela |
-| A entrada da página diz "This page has no block." e "No call was made." | Os blocos dela carregam quando são vistos, cada um em uma requisição própria | Leia as entradas acima dela: "Update of ...: load()" tem as chamadas de cada bloco |
+| A entrada da página diz que os blocos dela carregam à parte, e "No call was made." | Os blocos dela carregam quando são vistos, cada um em uma requisição própria | Leia as entradas acima dela: "Update of ...: load()" tem as chamadas de cada bloco |
 | O painel aberto mostra uma linha para cada requisição e mais nada | Toda entrada nasce recolhida, a não ser que tenha um problema | Clique na linha, ou no botão "Unfold every entry" no topo do painel |
 | A última linha da lista diz "older block updates left the page" | A página teve mais de cinquenta atualizações de blocos | Recarregue a página para começar de novo |
 

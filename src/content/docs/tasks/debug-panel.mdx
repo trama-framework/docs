@@ -133,7 +133,7 @@ This is the list of customers at `/admin/customers?page=2`. The entry of the pag
 
 ### Blocks
 
-Each block that came ready with its page, in order. **A block that loads when it is seen is not listed here**: it runs in a request of its own, with an entry of its own, "Update of CustomerTable: load()". So a page whose every block loads apart, as the list of customers of the demo, says "This page has no block." Only a block written `->withPage()` runs while the page opens:
+Each block that came ready with its page, in order. **A block that loads when it is seen is not listed here**: it runs in a request of its own, with an entry of its own, "Update of CustomerTable: load()". This part says how many blocks of the page load apart: on the list of customers of the demo, "The block of this page loads apart, when it is seen: it has an entry of its own, an update of the block." Only a block written `->withPage()` runs while the page opens, and is listed here:
 
 | Column | What it is |
 |---|---|
@@ -141,7 +141,7 @@ Each block that came ready with its page, in order. **A block that loads when it
 | Time | How long the block took to be placed and drawn |
 | API calls | The calls it made, each as the method, the path with its query and the status, such as `GET /customers?blocked=false&page=2&page_size=25 200`. "None" for a block that made no call |
 
-The calls are the same ones **API calls** lists, here under the block that made them.
+The calls are the same ones **API calls** lists, here under the block that made them. A page with no block at all says "This page has no block."
 
 It is a flat list, because a page of Trama is a flat list of blocks. It is not a stack, and the debug panel keeps no stack trace.
 
@@ -339,7 +339,7 @@ Filament has no debug panel of its own. This one shows what Trama did for the re
 | A call has "Not kept" in the column Headers | It is a call of the login, or of a request that led here by a redirect | Nothing: its query and its headers are never kept |
 | A header your API answers is not in the list | Only the headers named in [API calls](#api-calls) are kept | Nothing: the list is fixed. The span id of the call finds it in the logs of your API |
 | The panel opens too short or too tall | The browser remembers the height you left it at | Double click the bar at the top of the open panel: it goes back to 70% of the window |
-| The entry of the page says "This page has no block." and "No call was made." | Its blocks load when they are seen, each in a request of its own | Read the entries above it: "Update of ...: load()" has the calls of each block |
+| The entry of the page says that its blocks load apart, and "No call was made." | Its blocks load when they are seen, each in a request of its own | Read the entries above it: "Update of ...: load()" has the calls of each block |
 | The open panel shows one line for each request and nothing else | Every entry is born folded, unless it has a problem | Click the line, or the button "Unfold every entry" at the top of the panel |
 | The last line of the list says "older block updates left the page" | The page had more than fifty updates of blocks | Reload the page to start again |
 

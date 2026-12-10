@@ -61,7 +61,7 @@ O cabeçalho de uma coluna é escrito a partir do nome dela: `name` vira "Name".
 
 `->sortable()` coloca no cabeçalho o controle para ordenar por aquela coluna. <PageLink href="/tasks/paginate-and-sort/">Pagine e ordene uma lista</PageLink> trata disso.
 
-Uma coluna de texto pode dizer mais três coisas de como o texto dela é desenhado. [Mais de uma coluna](#mais-de-uma-coluna), abaixo, trata delas.
+Uma coluna de texto pode dizer mais de como o texto dela é desenhado. [Mais de uma coluna](#mais-de-uma-coluna), abaixo, trata disso.
 
 ### 4. Escreva a página
 
@@ -111,23 +111,33 @@ Abra `/admin/customers`.
 
 ## Mais de uma coluna
 
-Uma coluna de texto tem mais três métodos. Nenhuma das tabelas dos clientes usa esses métodos; as tabelas do painel da demonstração sobre o GitHub usam.
+Uma coluna de texto tem mais métodos. Nenhuma das tabelas dos clientes usa esses métodos; as tabelas do painel da demonstração sobre o GitHub usam.
 
 | Método | O que faz |
 |---|---|
+| `format(Closure $format)` | Escreve o texto de cada linha a partir da linha: um corte, uma junção de duas propriedades, uma tradução |
 | `wrap()` | O texto quebra em linhas onde precisa, em vez de ficar em uma linha e alargar a tabela: para um título ou uma mensagem |
 | `badge(Color\|Closure $color)` | O texto de cada linha em uma pequena etiqueta arredondada, sobre um fundo da cor dela, para um estado ser lido de relance |
 | `avatar(string $property, Shape\|Closure $shape = Shape::Circle)` | Uma imagem antes do texto de cada linha, no endereço que a propriedade da linha dá |
+| `verticalAlignment(VerticalAlignment\|Closure $alignment)` | Onde o texto fica na altura da linha dele: `Top`, o padrão, `Center` ou `Bottom` |
 
-Esta é a tabela dos pull requests do dashboard da demonstração, com os três:
+Esta é a tabela dos commits do dashboard da demonstração, com `format()`, `wrap()` e `avatar()`:
 
-<Example file="demo/app/GitHub/PullRequests/PullRequestTable.php" />
+<Example file="demo/app/GitHub/Commits/CommitTable.php" />
 
-**`wrap()`** é para um texto longo, como o título de um pull request. Sem ele, um texto fica em uma linha.
+**`format()`** recebe a linha e responde o texto, ou `null` para um valor que falta, desenhado como um traço curto. A coluna dos commits corta uma mensagem longa em mais ou menos uma linha, com o `Str::limit()` do Laravel. Toda mudança do que é mostrado é escrita assim: um corte, uma junção de duas propriedades, uma tradução, com a linha em mãos. O texto é escapado como qualquer valor.
+
+Ele só muda o que é mostrado. A ordenação e os filtros chamam a sua API pelo nome da coluna, não pelo texto. Um badge mostra o texto formatado, e a cor dele continua vindo da própria função. Um avatar não muda.
+
+![Uma tabela da galeria da demonstração no modo escuro com as colunas Name, Note e State: os nomes vêm juntos com a cidade, "Ada Lovelace (London)"; a nota da primeira linha é cortada e termina em três pontos; a segunda linha tem um traço curto para uma nota que falta; os estados são badges](../../../../assets/gallery-table-format.png)
+
+**`wrap()`** é para um texto longo, como a mensagem de um commit. Sem ele, um texto fica em uma linha.
 
 ![Uma tabela da galeria da demonstração no modo escuro com as colunas Title e State: o primeiro título, longo, quebra em duas linhas dentro da coluna dele](../../../../assets/gallery-table-wrap.png)
 
 **`badge()`** recebe uma cor para todas as linhas, ou uma função que recebe a linha e responde a cor dela. A cor é um significado, `Color::Success`, `Color::Danger` e as outras, e o tema do painel dá os tons dela. O texto do badge é o texto da coluna, escrito pelo seu projeto. Um valor que falta não desenha badge, e um traço curto toma o lugar dele.
+
+A tabela dos pull requests do dashboard, em `demo/app/GitHub/PullRequests/PullRequestTable.php`, dá a cada estado a cor dele com uma função da linha.
 
 ![Uma tabela da galeria da demonstração no modo escuro com as colunas Title e State, em que cada estado é um badge da cor dele: Open em verde, Draft em cinza, Closed em vermelho, Due soon em âmbar, In review em azul, Pinned em verde-limão, Imported em cinza, e um traço curto para uma linha sem estado](../../../../assets/gallery-badge-column.png)
 
@@ -136,6 +146,16 @@ Esta é a tabela dos pull requests do dashboard da demonstração, com os três:
 ![Uma tabela da galeria da demonstração no modo escuro com as colunas Owner e Name: o dono acme com uma imagem quadrada de cantos arredondados, e acme-ana e acme-rui com as iniciais em um círculo, cada um antes do nome](../../../../assets/gallery-avatar-column.png)
 
 A imagem é desenhada no tamanho do texto. O Trama não guarda imagem nem busca nenhuma: o navegador da pessoa carrega a imagem. Sem endereço, ou com uma imagem que não carrega, as iniciais do texto são desenhadas no lugar dela. A imagem é decoração: um leitor de tela lê o texto.
+
+O avatar e o texto dele são duas colunas: um texto que quebra fica ao lado do avatar, e nunca vai para baixo dele.
+
+**`verticalAlignment()`** coloca o texto, e o avatar dele, na altura da linha, que é a altura da célula mais alta. Toda célula fica no topo, a não ser que uma coluna diga outra coisa. Ele recebe um alinhamento para todas as linhas, ou uma função que recebe a linha e responde o alinhamento dela. `VerticalAlignment` é um enum do Trama, em `Trama\Screen`. Nenhuma coluna da demonstração escreve isso, então isto foi digitado à mão:
+
+```php title="Uma coluna no meio da linha (trecho)"
+$column->text('owner')
+    ->avatar('ownerAvatarUrl')
+    ->verticalAlignment(VerticalAlignment::Center),
+```
 
 ## Uma página que não é de nenhum resource
 
@@ -166,6 +186,8 @@ Todos, menos o último, param a aplicação com um erro. Os que falam de uma rot
 | `The route [...] of [...] is an address the panel uses itself. Give the page another one.` | O caminho é `login`, `login/redirect`, `login/callback` ou `logout`, ou começa com `_trama` | Escolha outro caminho |
 | `The route [...] of [...] has a marker. A page of one record cannot be opened yet: only pages without {id} and {parentId} can be registered.` | Uma rota de um resource tem `{id}` ou `{parentId}` | Deixe a rota de fora. Veja [O que uma página de lista ainda não faz](#o-que-uma-página-de-lista-ainda-não-faz) |
 | `The route [...] in pages() of [...] has {id} or {parentId}. Only a resource loads a record: register this page in routes() of a resource.` | Uma rota em `pages()` do painel tem um dos dois marcadores | Uma página que não é de nenhum resource não recebe registro |
+| `The column [...] has a format whose function answered something that is not a text or null: a [...].` | A função de `format()` respondeu um número, um array ou um objeto | Responda uma string, ou `null` |
+| `The column [...] has a vertical alignment whose function answered something that is not a VerticalAlignment: a [...].` | A função de `verticalAlignment()` respondeu outra coisa | Responda um caso de `VerticalAlignment` |
 | `The table block was given [...], and it does not extend Table.` | `$block->table(...)` recebeu uma classe que não é uma tabela | Passe uma classe que estende `Table` |
 | `[...] is not a source. A source extends ApiSource, or Source when its records do not come from an API.` | `source()` da tabela devolve uma classe que não é um source | Devolva a classe de um source |
 | O endereço da página responde 404 | O resource não está em `resources()` do painel, ou o caminho não é o que você abriu | Indique o resource no painel, como no passo 6 |

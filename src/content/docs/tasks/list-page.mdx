@@ -61,7 +61,7 @@ The header of a column is written from its name: `name` becomes "Name". To write
 
 `->sortable()` puts in the header the control to sort by that column. <PageLink href="/tasks/paginate-and-sort/">Paginate and sort a list</PageLink> covers it.
 
-A text column can say three more things of how its text is drawn. [More of a column](#more-of-a-column), below, covers them.
+A text column can say more of how its text is drawn. [More of a column](#more-of-a-column), below, covers it.
 
 ### 4. Write the page
 
@@ -111,23 +111,33 @@ Open `/admin/customers`.
 
 ## More of a column
 
-A text column has three more methods. None of the tables of the customers uses them; the tables of the panel of the demo over GitHub do.
+A text column has more methods. None of the tables of the customers uses them; the tables of the panel of the demo over GitHub do.
 
 | Method | What it does |
 |---|---|
+| `format(Closure $format)` | Writes the text of each row from the row: a cut, a join of two properties, a translation |
 | `wrap()` | The text breaks in lines where it needs to, instead of staying on one line and widening the table: for a title or a message |
 | `badge(Color\|Closure $color)` | The text of each row in a small rounded label, on a background of its colour, so a state reads at a glance |
 | `avatar(string $property, Shape\|Closure $shape = Shape::Circle)` | A picture before the text of each row, at the address the property of the row gives |
+| `verticalAlignment(VerticalAlignment\|Closure $alignment)` | Where the text stands in the height of its row: `Top`, the default, `Center` or `Bottom` |
 
-This is the table of the pull requests of the dashboard of the demo, with the three:
+This is the table of the commits of the dashboard of the demo, with `format()`, `wrap()` and `avatar()`:
 
-<Example file="demo/app/GitHub/PullRequests/PullRequestTable.php" />
+<Example file="demo/app/GitHub/Commits/CommitTable.php" />
 
-**`wrap()`** is for a long text, such as the title of a pull request. Without it, a text stays on one line.
+**`format()`** receives the row and answers the text, or `null` for a missing value, drawn as a short dash. The column of the commits cuts a long message to about one line, with `Str::limit()` of Laravel. Any change of what is shown is written so: a cut, a join of two properties, a translation, with the row in hand. The text is escaped as any value.
+
+It changes only what is shown. The sort and the filters ask your API by the name of the column, not by the text. A badge shows the formatted text, and its colour still comes from its own function. An avatar is not changed.
+
+![A table of the gallery of the demo in dark mode with the columns Name, Note and State: the names are joined with their city, "Ada Lovelace (London)"; the note of the first row is cut and ends in three dots; the second row has a short dash for a missing note; the states are badges](../../../assets/gallery-table-format.png)
+
+**`wrap()`** is for a long text, such as the message of a commit. Without it, a text stays on one line.
 
 ![A table of the gallery of the demo in dark mode with the columns Title and State: the first title, long, breaks in two lines inside its column](../../../assets/gallery-table-wrap.png)
 
 **`badge()`** takes a colour for every row, or a function that receives the row and answers its colour. The colour is a meaning, `Color::Success`, `Color::Danger` and the others, and the theme of the panel gives its shades. The text of the badge is the text of the column, written by your project. A missing value draws no badge, and a short dash takes its place.
+
+The table of the pull requests of the dashboard, in `demo/app/GitHub/PullRequests/PullRequestTable.php`, gives each state its colour with a function of the row.
 
 ![A table of the gallery of the demo in dark mode with the columns Title and State, where each state is a badge of its colour: Open in green, Draft in grey, Closed in red, Due soon in amber, In review in blue, Pinned in lime, Imported in grey, and a short dash for a row with no state](../../../assets/gallery-badge-column.png)
 
@@ -136,6 +146,16 @@ This is the table of the pull requests of the dashboard of the demo, with the th
 ![A table of the gallery of the demo in dark mode with the columns Owner and Name: the owner acme with a square picture with rounded corners, and acme-ana and acme-rui with their initials in a circle, each before its name](../../../assets/gallery-avatar-column.png)
 
 The picture is drawn at the size of the text. Trama keeps no picture and fetches none: the browser of the person loads it. With no address, or a picture that does not load, the initials of the text are drawn in its place. The picture is decoration: a screen reader reads the text.
+
+The avatar and its text are two columns: a text that breaks stays beside the avatar, and never goes under it.
+
+**`verticalAlignment()`** places the text, and its avatar, in the height of the row, which is the height of its tallest cell. Every cell is at the top unless a column says otherwise. It takes one alignment for every row, or a function that receives the row and answers its alignment. `VerticalAlignment` is an enum of Trama, in `Trama\Screen`. No column of the demo writes it, so this is typed by hand:
+
+```php title="A column in the middle of its row (fragment)"
+$column->text('owner')
+    ->avatar('ownerAvatarUrl')
+    ->verticalAlignment(VerticalAlignment::Center),
+```
 
 ## A page that belongs to no resource
 
@@ -166,6 +186,8 @@ All but the last stop the application with an error. The ones about a route, a r
 | `The route [...] of [...] is an address the panel uses itself. Give the page another one.` | The path is `login`, `login/redirect`, `login/callback` or `logout`, or starts with `_trama` | Choose another path |
 | `The route [...] of [...] has a marker. A page of one record cannot be opened yet: only pages without {id} and {parentId} can be registered.` | A route of a resource has `{id}` or `{parentId}` | Leave the route out. See [What a list page cannot do yet](#what-a-list-page-cannot-do-yet) |
 | `The route [...] in pages() of [...] has {id} or {parentId}. Only a resource loads a record: register this page in routes() of a resource.` | A route in `pages()` of the panel has one of the two markers | A page of no resource receives no record |
+| `The column [...] has a format whose function answered something that is not a text or null: a [...].` | The function of `format()` answered a number, an array or an object | Answer a string, or `null` |
+| `The column [...] has a vertical alignment whose function answered something that is not a VerticalAlignment: a [...].` | The function of `verticalAlignment()` answered something else | Answer a case of `VerticalAlignment` |
 | `The table block was given [...], and it does not extend Table.` | `$block->table(...)` received a class that is not a table | Give it a class that extends `Table` |
 | `[...] is not a source. A source extends ApiSource, or Source when its records do not come from an API.` | `source()` of the table returns a class that is not a source | Return the class of a source |
 | The address of the page answers 404 | The resource is not in `resources()` of the panel, or the path is not the one you opened | Name the resource in the panel, as in step 6 |

@@ -35,6 +35,18 @@ Os commits do dashboard da demonstração, no painel sobre o GitHub, são de um 
 
 Os dois são iguais aqui: um repositório é escolhido pelo nome completo, `acme/loom`. Eles podem ser diferentes. O filtro do dono da lista de repositórios do painel, em `demo/app/GitHub/Repositories/RepositoryTable.php`, é escrito `->optionsFrom(OwnerSource::class, 'id', 'login')`: o id é enviado, e o login é lido.
 
+**O rótulo de uma opção pode ser escrito a partir do registro.** `->format(fn (Repository $repository): string => "{$repository->fullName} ({$repository->visibility})")` responde o texto de cada opção a partir do registro dela. É o rótulo na lista e o texto da opção escolhida na caixa, e o `searchable()` procura nele. O valor enviado à sua API e guardado no endereço continua sendo o que `optionsFrom()` indica. Nenhum select da demonstração escreve isso:
+
+```php title="Um select cujos rótulos são escritos a partir do registro (trecho)"
+$field->select('repository')
+    ->optionsFrom(RepositorySource::class, 'fullName', 'fullName')
+    ->format(fn (Repository $repository): string => "{$repository->fullName} ({$repository->visibility})"),
+```
+
+![Uma linha de filtros da galeria da demonstração no modo escuro com o select City, cuja opção escolhida diz "Lisbon (lisbon)", escrito pelo format() a partir do registro, e os botões Apply e Clear](../../../../assets/gallery-select-format.png)
+
+`format()` é só para um select com `optionsFrom()`: uma lista escrita com `options()` já é escrita do jeito que vai ser mostrada.
+
 **O source é chamado uma vez, pela primeira página, quando a tela é montada.** A página pede tantos registros quanto a API responde em uma página: o que o contrato do source diz em `$config->pagination->largestSize()`, 100 quando ele não diz nada, e 100 para um source que não lê uma API. O select nunca segue as próximas páginas: isso seria um número de chamadas que ninguém escolheu.
 
 Quando o source diz que há mais registros do que vieram, o select mostra os primeiros, e o (i) dele diz isso: "Shows the first 100."
@@ -101,6 +113,8 @@ A largura de um select não depende do que está escolhido nele. O valor escolhi
 | `The table [...] lists the select [...] in filters() with both options() and optionsFrom(). A select has one list: [...]` | O select tem uma lista fixa e um source | Mantenha um dos dois |
 | `The table [...] lists the select [...] in filters() with neither options() nor optionsFrom(). [...]` | O select não tem lista | Escreva `options()` ou `optionsFrom()` |
 | `The table [...] says both selected() and selectedFirst() in the filter [...]. One option comes selected, at most.` | Duas opções foram pedidas para vir escolhidas | Mantenha um dos dois |
+| `The table [...] lists the select [...] with format() and its options written with options(). [...]` | `format()` em um select com uma lista fixa | Escreva os rótulos em `options()` do jeito que vão ser mostrados, ou tire as opções de um source |
+| `The select [...] has a format whose function answered something that is not a text or null: a [...].` | A função de `format()` respondeu outra coisa | Responda uma string, ou `null` |
 | `A select takes its options from [...], and a record of it, a [...], has no [...] that is a text, a number or a reference.` | O nome dado como `value` ou `label` não é uma propriedade do registro, ou é de outro tipo | Dê o nome de uma propriedade do model, como está escrito na classe |
 | O (i) diz "Shows the first 100." | O source tem mais registros do que a API responde em uma página | Nada, para uma lista que é lida inteira. Estreite o que o source lista, ou espere um select que busca no source |
 | O (i) diz "The list could not be read." | A chamada do source falhou | Abra o <PageLink href="/tasks/debug-panel/">painel de debug</PageLink>: a chamada e o status dela estão na entrada da tabela |
