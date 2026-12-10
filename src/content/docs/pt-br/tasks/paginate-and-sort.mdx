@@ -1,6 +1,6 @@
 ---
 title: Pagine e ordene uma lista
-description: Uma tabela corta a lista em páginas pelo que a sua API responde, ordena pelas colunas que você marca, diz o que mostra quando não há registros, e guarda a página e a ordenação no endereço da página.
+description: Uma tabela corta a lista em páginas pelo que a sua API responde, ordena pelas colunas que você marca, deixa a pessoa escolher o tamanho de uma página, diz o que mostra quando não há registros, e guarda tudo isso no endereço da página.
 sidebar:
   order: 6
 ---
@@ -53,11 +53,24 @@ Uma lista com páginas numeradas sempre mostra o total. Como o resto é desenhad
 
 ### 2. Escolha o tamanho de uma página
 
-Uma página tem 25 registros. Para ter outro tamanho, escreva `pageSize()` na tabela. A tabela da lista "Activity" pede páginas de 20:
+Uma página tem 25 registros. Para ter outro tamanho, escreva o tamanho no `config()` da tabela. A tabela da lista "Activity" pede páginas de 20:
 
 <Example file="demo/app/Events/EventTable.php" />
 
-O source recebe o pedido de páginas desse tamanho, em todas as páginas da lista. A pessoa não muda isso na tela.
+O source recebe o pedido de páginas desse tamanho, em todas as páginas da lista.
+
+**`config()` é como uma tabela recebe uma escolha.** Ele recebe a configuração com todos os padrões definidos, muda o que quer diferente, e devolve a configuração. As escolhas são agrupadas pelo assunto: `$config->pagination` e `$config->filters`. Cada método de um grupo devolve o grupo, então `$config->pagination->size(10)->withoutControls()` escreve duas escolhas da paginação. Uma tabela que não escreve `config()` mantém todos os padrões.
+
+| Escolha | Padrão | O que faz |
+|---|---|---|
+| `$config->pagination->size(int $records)` | 25 | Quantos registros uma página tem |
+| `$config->pagination->sizes(array $records)` | Nenhum | Os tamanhos que a pessoa pode escolher. Veja o [passo 5](#5-deixe-a-pessoa-escolher-o-tamanho-de-uma-página) |
+| `$config->pagination->withoutControls()` | Os controles aparecem | A primeira página e nenhum caminho para outra. Veja o [passo 6](#6-mostre-uma-página-e-nenhum-caminho-para-outra) |
+| `$config->filters->applyOnButton()` | Este | <PageLink href="/tasks/filters/#aplique-quando-um-campo-muda">Filtre uma lista</PageLink> |
+| `$config->filters->applyOnChange()` | | <PageLink href="/tasks/filters/#aplique-quando-um-campo-muda">Filtre uma lista</PageLink> |
+| `$config->filters->labelsInside()` | Rótulos acima dos campos | <PageLink href="/tasks/filters/#rótulos-dentro-dos-campos">Filtre uma lista</PageLink> |
+
+Uma escolha com um valor que não faz sentido, como uma página de 0 registros, para a página com um erro que diz o nome da tabela.
 
 ### 3. Deixe uma coluna ser ordenada
 
@@ -87,6 +100,31 @@ A lista "Activity" da demonstração sempre tem registros, então o estado vazio
 
 Um estado vazio ainda não tem botões.
 
+### 5. Deixe a pessoa escolher o tamanho de uma página
+
+`$config->pagination->sizes([...])` desenha um select no pé da tabela, antes da linha que diz o que está sendo mostrado. A lista de issues do painel da demonstração sobre o GitHub deixa a pessoa escolher entre quatro tamanhos:
+
+<Example file="demo/app/GitHub/Issues/IssueTable.php" />
+
+![O pé de uma tabela da galeria da demonstração no modo escuro: "Per page" com um select que mostra 5, depois "Showing 1 to 5 of 47 results", e à direita os números das páginas 1, 2, 3, ..., 9, 10 e uma seta para a próxima página](../../../../assets/gallery-table-sizes.png)
+
+- **O tamanho dado por `size()` é um dos de `sizes()`.** É com ele que a lista abre. Uma tabela cujo tamanho não está entre eles para com um erro que diz o nome dela.
+- **Nenhum tamanho passa do que a API responde em uma página.** Isso é o `$config->pagination->largestSize()` do contrato do source, 100 quando ele não diz nada. Um tamanho maior para a tabela com um erro que diz o nome dela.
+- **Mudar o tamanho volta para a primeira página**, e mantém a ordenação e os filtros. É um passo do histórico do navegador.
+- **O tamanho escolhido fica no endereço**, como `size=50`. O tamanho dado por `size()` não é escrito.
+
+Sem `sizes()` nenhum select é desenhado, e o tamanho é o de `size()`.
+
+### 6. Mostre uma página e nenhum caminho para outra
+
+Uma lista curta em uma página que não é sobre ela não precisa de números nem de setas. `$config->pagination->withoutControls()` mostra a primeira página e nada no pé dela: nem números, nem anterior e próxima, nem total, nem o select do tamanho. Nada de uma página é lido do endereço nem escrito nele.
+
+O dashboard do painel da demonstração sobre o GitHub mostra assim os seis repositórios que receberam push por último:
+
+<Example file="demo/app/GitHub/Repositories/RecentRepositoryTable.php" />
+
+![Uma tabela da galeria da demonstração no modo escuro com três linhas e nada abaixo delas: nem total, nem números, nem setas](../../../../assets/gallery-table-without-controls.png)
+
 ## O endereço de uma lista
 
 A página e a ordenação de uma tabela são escritas no endereço da página, cada vez que a pessoa muda uma das duas:
@@ -97,6 +135,7 @@ A página e a ordenação de uma tabela são escritas no endereço da página, c
 | `cursor` | O cursor da página, de uma lista paginada por cursor, como a API entregou | É a primeira página |
 | `sort` | O nome da coluna pela qual a lista está ordenada | Ninguém ordenou a lista |
 | `dir` | `desc`, para a direção descendente | A direção é ascendente |
+| `size` | O tamanho de uma página que a pessoa escolheu, de uma tabela com `sizes()` | É o tamanho de `size()` |
 
 Então `/admin/customers?sort=name&dir=desc&page=2` é a segunda página dos clientes ordenados por nome, do último para o primeiro. Disso saem três coisas:
 
@@ -104,7 +143,7 @@ Então `/admin/customers?sort=name&dir=desc&page=2` é a segunda página dos cli
 - **O botão de voltar do navegador volta um passo da lista.** Cada clique em uma página ou em um cabeçalho é um passo do histórico do navegador, e uma ordenação que também volta para a primeira página é um passo, não dois.
 - **Um link pode ser compartilhado.** Quem abre o link, e pode abrir a página, cai na mesma página da lista, ordenada do mesmo jeito.
 
-O tamanho de uma página não está no endereço. Ele é o que `pageSize()` diz.
+Os filtros também ficam no endereço. <PageLink href="/tasks/filters/#os-filtros-no-endereço">Os filtros no endereço</PageLink> trata deles.
 
 ### Um valor que não é válido é ignorado
 
@@ -118,10 +157,11 @@ O que está em um endereço é o que alguém digitou ali, então a tabela confer
 | `dir=desc` sem `sort` | Na ordem da API |
 | `cursor=...`, um cursor que a sua API recusa | Na primeira página. A tabela pede mais uma vez, sem o cursor |
 | `page=99`, em uma lista com três páginas numeradas | Na última página que existe, a terceira |
+| `size=7`, um tamanho que não é um dos de `sizes()`, ou qualquer `size` em uma tabela sem `sizes()` | Com o tamanho de `size()` |
 
 ### Uma página com mais de uma tabela
 
-A primeira tabela de uma página usa os nomes puros: `page`, `cursor`, `sort` e `dir`. Todas as outras tabelas da mesma página usam esses nomes depois de um prefixo: o nome da classe da tabela, sem `Table` e em snake case. A segunda tabela de uma página, da classe `OrderItemTable`, guarda o estado dela em `order_item_page`, `order_item_cursor`, `order_item_sort` e `order_item_dir`.
+A primeira tabela de uma página usa os nomes puros: `page`, `cursor`, `sort`, `dir` e `size`. Todas as outras tabelas da mesma página usam esses nomes depois de um prefixo: o nome da classe da tabela, sem `Table` e em snake case. A segunda tabela de uma página, da classe `OrderItemTable`, guarda o estado dela em `order_item_page`, `order_item_cursor`, `order_item_sort`, `order_item_dir` e `order_item_size`.
 
 Um clique em uma tabela muda os nomes dela no endereço e pede à API só aquela tabela.
 
@@ -156,50 +196,9 @@ Uma lista ordenada é pedida com mais dois parâmetros: `order_by`, o nome da co
 
 Uma resposta sem `_meta.pagination` é uma lista que não é cortada em páginas: a tabela desenha todos os registros que vieram, e nada no pé.
 
-## Um valor da query que não pode ser lido
+## Uma API que responde de outro jeito
 
-A query de uma lista é escrita pelo contrato da API, em `listQuery()`. O `TramaApiContract` é o contrato que todo source usa quando não diz outro, e ele escreve os nomes acima.
-
-Uma API que precisa de outra coisa na query, como uma chave, ganha um contrato próprio: uma classe que estende `TramaApiContract` e escreve só o que é diferente. Um source diz qual é o contrato da API dele sobrescrevendo `apiContract(): string`, que devolve o nome da classe. Uma API que pagina por cursor e não consegue ignorar `page` na [primeira página](#a-primeira-página-é-pedida-com-page1) ganha o próprio `listQuery()` do mesmo jeito.
-
-O <PageLink href="/tasks/debug-panel/#api-calls">painel de debug</PageLink> mostra a query de cada chamada inteira. Então um contrato que coloca um segredo na query também diz o nome dele, em `hiddenQueryNames()`. Este contrato é para uma API da Acme que recebe uma chave em `api_key`:
-
-```php title="app/Api/AcmeApiContract.php (trecho)"
-<?php
-
-declare(strict_types=1);
-
-namespace App\Api;
-
-use Trama\Data\Api\TramaApiContract;
-use Trama\Data\Criteria;
-
-final class AcmeApiContract extends TramaApiContract
-{
-    public function listQuery(Criteria $criteria): array
-    {
-        return [
-            'api_key' => $this->environment->string('ACME_API_KEY'),
-            ...parent::listQuery($criteria),
-        ];
-    }
-
-    public function hiddenQueryNames(): array
-    {
-        return ['api_key'];
-    }
-}
-```
-
-`$this->environment->string()` lê uma variável de ambiente, e para com um erro que diz o nome da variável quando ela não está definida.
-
-Com este contrato, o painel de debug mostra a chamada como `/customers?api_key=[hidden]&page=2&page_size=25`. A sua API recebe a chave como antes. O valor é trocado quando o Trama escreve o registro da requisição, então ele não está na página, na sessão, nem no que um plugin recebe.
-
-- **Um nome é comparado inteiro, como está escrito.** `api_key` não esconde `api_key_kind`.
-- **O `TramaApiContract` não esconde nenhum nome.** Nele `hiddenQueryNames()` devolve uma lista vazia, porque nada do que esse contrato escreve em uma query é um segredo.
-- **O Trama não adivinha.** Um valor que o seu contrato coloca na query com um nome que ele não declara aparece no painel de debug. Dizer quais nomes levam um segredo cabe ao seu projeto.
-
-<PageLink href="/reference/data/api/api-contract/">ApiContract</PageLink> na Referência tem todos os métodos de um contrato.
+Tudo o que está acima é o que o `TramaApiContract` pede e lê, o contrato que todo source usa quando não diz outro. Uma API que dá outros nomes aos parâmetros, diz as páginas em um cabeçalho, ou não consegue ignorar `page` na [primeira página](#a-primeira-página-é-pedida-com-page1) ganha um contrato próprio. <PageLink href="/tasks/api-contract/">Use uma API que você não pode mudar</PageLink> escreve um, sobre a API do GitHub, e trata de um valor da query que não pode ser lido.
 
 ## O que acabou de acontecer
 
@@ -210,7 +209,7 @@ Com este contrato, o painel de debug mostra a chamada como `/customers?api_key=[
 
 :::note[Vindo do Filament]
 - Não existe `paginated()` nem `paginationMode()`. O tipo de paginação é aquele com que a sua API responde.
-- Não existe `paginationPageOptions()` nem um select de registros por página na tela. O tamanho de uma página é o `pageSize()` da tabela.
+- `paginationPageOptions()` é `$config->pagination->sizes()`, e `defaultPaginationPageOption()` é `$config->pagination->size()`. Uma tabela recebe as escolhas dela em `config()`.
 - Não existe `defaultSort()`. A ordem de uma lista que ninguém ordenou é a da sua API.
 - `->sortable()` não recebe colunas nem uma query. Ele mostra o controle, e a API ordena.
 - Não existe `searchable()`.
@@ -222,7 +221,6 @@ Com este contrato, o painel de debug mostra a chamada como `/customers?api_key=[
 
 - **Sem busca em todas as colunas.** Uma tabela tem <PageLink href="/tasks/filters/">filtros</PageLink>, e não tem `searchable()`.
 - **Sem botões no estado vazio.**
-- **Um erro da API derruba a página.** Quando a API falha enquanto uma tabela lê, a página inteira responde com o erro, e não só a tabela.
 
 ## Quando dá errado
 
@@ -231,7 +229,11 @@ Com este contrato, o painel de debug mostra a chamada como `/customers?api_key=[
 | `The page [...] has two tables that would keep their page and their sort under the same names in its address, [...page] and the others: [...] and another one of the same name. Only the first table of a page may share its name with another one.` | Duas tabelas depois da primeira da página têm o mesmo prefixo: a mesma classe colocada duas vezes, ou duas classes com o mesmo nome em namespaces diferentes. Aparece quando a página é aberta | Dê a uma das duas uma classe com outro nome |
 | Nada no pé da tabela | A API não respondeu `_meta.pagination`, ou a lista não tem página para onde ir: nenhum registro, ou, por cursor, nenhum cursor de nenhum dos lados | Abra o <PageLink href="/tasks/debug-panel/">painel de debug</PageLink> e abra a entrada da página, ou a da atualização da tabela, e abra a resposta da chamada em **API calls**. Ela diz quantos registros vieram e a paginação que o contrato leu: "not cut in pages" quer dizer que nenhum `_meta.pagination` foi lido, e "by cursor" com "no next page" e "no previous page" quer dizer que não há cursor de nenhum dos lados. O corpo em si não está no painel: para ver o que a sua API escreveu, pergunte à própria API |
 | "Previous" e "Next" onde você esperava números | O `_meta.pagination` da resposta tem um cursor e nenhum `page`, então ela foi lida como uma lista por cursor. Ou a tabela tem menos de 34rem de largura, e o total está acima dos dois botões | Responda `total`, `page`, `page_size` e `total_pages`. Em uma tabela estreita, é assim que os números são desenhados |
-| Uma página tem um número de registros diferente do que `pageSize()` diz | A sua API não lê `page_size`, ou tem um limite próprio | Leia `page_size` na API |
+| Uma página tem um número de registros diferente do que `size()` diz | A sua API não lê `page_size`, ou tem um limite próprio | Leia `page_size` na API |
+| `The table [...] has pageSize(). The size of a page is written in config(): $config->pagination->size(...).` | A tabela ainda escreve `pageSize()`, que o Trama não chama mais | Escreva o tamanho em `config()`, como no [passo 2](#2-escolha-o-tamanho-de-uma-página) |
+| `The table [...] has a page of [...] records, which is not one of the sizes a person may choose ([...]). [...]` | `size()` não está entre os `sizes()` | Escreva o tamanho entre eles |
+| `The table [...] lets the person choose a page of [...] records, and its API answers at most [...] in one page.` | Um tamanho de `sizes()` passa da maior página do contrato do source | Tire esse tamanho, ou escreva a maior página no contrato, se a sua API responde mais |
+| `The table [...] wrote a choice that makes no sense in config(): [...]` | Uma escolha recebeu um valor como `size(0)` ou `sizes([])` | Leia o resto da mensagem: ela diz qual escolha, e o que ela recebeu |
 | Um clique em um cabeçalho muda a seta e não a ordem | A sua API ignora `order_by` | Ordene na API, ou tire o `->sortable()` da coluna |
 | Um endereço com `cursor` abre a primeira página da lista | O cursor não é um que a sua API entregou para aquela lista, e a API recusou. A API de demonstração responde `400` a ele, e a tabela pediu mais uma vez sem ele | Nada. Um cursor só serve para a lista que o entregou |
 | Um erro da API depois de um clique em um cabeçalho | A sua API recusou ordenar por aquela coluna. A API de demonstração responde `400` a uma coluna pela qual ela não ordena | Marque como ordenável só uma coluna pela qual a API ordena |

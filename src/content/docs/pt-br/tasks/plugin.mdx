@@ -2,7 +2,7 @@
 title: Escreva um plugin
 description: Escreva um plugin, uma parte de um painel entregue por um pacote, que desenha no pé da barra lateral ou no pé da página a partir do registro da requisição, e indique o plugin em um painel.
 sidebar:
-  order: 11
+  order: 14
 ---
 
 import Example from '../../../../components/Example.astro';
@@ -121,7 +121,7 @@ A aplicação de demonstração não tem um plugin próprio que desenha em `foot
 | `pageClass` | A classe da página, ou `null` em uma tela que não é uma página, como a galeria |
 | `block` | A classe do bloco, na atualização de um bloco. `null` na abertura de uma página |
 | `asked` | Um `BlockCall`: na atualização de um bloco, o método que foi pedido a ele. `null` na abertura de uma página, e em uma atualização que não chamou nenhum método |
-| `blocks` | Uma lista de `BlockRun`: cada bloco que rodou enquanto a página abria, em ordem. Vazia na atualização de um bloco, que é o registro daquele bloco e de mais nenhum |
+| `blocks` | Uma lista de `BlockRun`: cada bloco que rodou enquanto a página abria, em ordem. Só um bloco escrito `->withPage()` roda assim: um bloco que carrega quando é visto tem um registro próprio, como uma atualização. Vazia na atualização de um bloco, que é o registro daquele bloco e de mais nenhum |
 | `durationMs` | Quanto tempo a requisição levou, até o momento em que o registro foi lido |
 | `middleware` | Uma lista de `MiddlewareStep`: cada middleware declarado para a página e o que ele respondeu |
 | `signedIn` | Um `SignedIn`: quem entrou, ou `null` para ninguém |
@@ -152,7 +152,7 @@ Os dois métodos só são chamados para uma requisição que desenha, então o r
 
 **Onde uma query e os cabeçalhos nunca são guardados.** Em todo registro de `ledHere`, entre eles um login e a volta dele, `query`, `headers`, `asked` e `blocks` vêm vazios, e também `query`, `sentHeaders` e `answerHeaders` de cada chamada dele, cujo `answer` é `null`. `sessionEnded` é guardado ali: é um motivo, e não diz nada sobre uma pessoa. A classe é a mesma: uma query pode levar um código ou um token, e nada desse tipo é guardado em uma sessão. Uma tela que não é uma página, como a galeria, também não tem `query` nem `headers`. <PageLink href="/tasks/debug-panel/#onde-uma-query-e-os-cabeçalhos-nunca-aparecem">Leia o painel de debug</PageLink> tem a tabela inteira.
 
-Um nome da query de uma chamada só é escondido quando o contrato da API declara esse nome, em `hiddenQueryNames()`. <PageLink href="/tasks/paginate-and-sort/#um-valor-da-query-que-não-pode-ser-lido">Um valor da query que não pode ser lido</PageLink> mostra como.
+Um nome da query de uma chamada só é escondido quando o contrato da API declara esse nome, em `config()`, com `$config->query->hide()`. <PageLink href="/tasks/api-contract/#um-valor-da-query-que-não-pode-ser-lido">Um valor da query que não pode ser lido</PageLink> mostra como.
 
 O que cada resposta de middleware quer dizer, e por que um middleware pode ser "Unknown", está em <PageLink href="/tasks/debug-panel/#middleware">Leia o painel de debug</PageLink>.
 

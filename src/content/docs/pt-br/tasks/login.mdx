@@ -113,7 +113,7 @@ A barra superior agora tem um botão com as iniciais da pessoa. Ele abre um menu
 - **Toda chamada do login fica no log.** Entrar, trocar o token e sair são uma linha do log cada, com o trace id da requisição, e nenhuma tem a senha ou o token. Veja [Chamadas que um autenticador faz](#chamadas-que-um-autenticador-faz).
 - **Sem `authenticator()` o painel não tem login.** Esse é o padrão: o painel não tem página de login, o endereço `login` dele responde 404, e `RequireSession` é recusado nele com um erro, porque não teria para onde mandar as pessoas.
 
-Para mudar os 300 segundos em todos os autenticadores, defina `TRAMA_REFRESH_WHEN_SECONDS_LEFT` no ambiente. Para mudar em um só, sobrescreva `refreshWhenSecondsLeft()`.
+Para mudar os 300 segundos em todos os autenticadores, defina `TRAMA_REFRESH_WHEN_SECONDS_LEFT` no ambiente. Para mudar em um só, escreva isso no `config()` daquele autenticador: [As escolhas de um autenticador](#as-escolhas-de-um-autenticador), abaixo.
 
 :::note[Vindo do Filament]
 - Não há model `User`, nem guard, nem `config/auth.php` envolvidos. O `auth()->user()` não sabe nada sobre quem entrou em um painel.
@@ -208,11 +208,9 @@ Esse é o jeito de encaixar uma API com outro formato: não há hooks, você sob
 |---|---|---|
 | `path(): string` | Obrigatório | O endereço das chamadas de autenticação |
 | `baseUrl(): string` | `TRAMA_API_URL` | O endereço da API |
-| `timeoutInSeconds(): int` | `10` | Quanto tempo uma chamada espera por uma resposta |
-| `api(): PendingRequest` | Apontado para `baseUrl()`, com `timeoutInSeconds()` | O cliente HTTP para uma chamada que o próprio autenticador faz. Veja [Chamadas que um autenticador faz](#chamadas-que-um-autenticador-faz) |
+| `config(AuthenticatorConfig $config): AuthenticatorConfig` | Todas as escolhas no padrão | Quanto tempo uma chamada espera, quando um token é trocado, e quais campos do formulário são obrigatórios. Veja [As escolhas de um autenticador](#as-escolhas-de-um-autenticador) |
+| `api(): PendingRequest` | Apontado para `baseUrl()`, com o timeout de `config()` | O cliente HTTP para uma chamada que o próprio autenticador faz. Veja [Chamadas que um autenticador faz](#chamadas-que-um-autenticador-faz) |
 | `loginView(): string` | `'trama::auth.login'` | A view da página de login |
-| `requiredFields(): array` | `['email', 'password']` | Os campos da página de login que precisam estar preenchidos antes de a API ser chamada |
-| `refreshWhenSecondsLeft(): int` | `300`, ou `TRAMA_REFRESH_WHEN_SECONDS_LEFT` | Quão perto do fim um token é trocado |
 | `login(Credentials $credentials): Session` | `POST` em `path()` mais `/login` | Faz uma pessoa entrar |
 | `current(string $token): Session` | `GET` em `path()` mais `/me` | Confirma um token e diz quem é a pessoa |
 | `refresh(Session $session): Session` | `POST` em `path()` mais `/refresh` | Troca o token por um novo |
@@ -254,9 +252,33 @@ final class AcmeAuthenticator extends FormAuthenticator
 
 Quando `readError()` devolve `null`, a página de login mostra a mensagem do Trama, "Something went wrong on the service. Try again in a moment." ("Algo deu errado no serviço. Tente de novo em instantes.").
 
+### As escolhas de um autenticador
+
+`config()` é como um autenticador recebe uma escolha. Ele recebe a configuração com todos os padrões definidos, muda o que quer diferente, e devolve a configuração:
+
+| Escolha | Padrão | O que faz |
+|---|---|---|
+| `$config->calls->timeout(int $seconds)` | 10 | Quantos segundos uma chamada à API do login espera uma resposta antes de falhar |
+| `$config->session->refreshWhenSecondsLeft(int $seconds)` | 300, ou `TRAMA_REFRESH_WHEN_SECONDS_LEFT` | Quão perto do fim um token é trocado por um novo |
+| `$config->form->requiredFields(string ...$names)` | `email` e `password` | Os campos da página de login que precisam estar preenchidos antes de a API ser chamada. Só de um `FormAuthenticator` |
+
+Nenhum autenticador da demonstração muda uma escolha, então isto foi digitado à mão:
+
+```php title="As escolhas de um autenticador (trecho)"
+public function config(AuthenticatorConfig $config): AuthenticatorConfig
+{
+    $config->calls->timeout(20);
+    $config->session->refreshWhenSecondsLeft(600);
+
+    return $config;
+}
+```
+
+`AuthenticatorConfig` fica em `Trama\Screen\Auth`. Uma escolha com um valor que não faz sentido é recusada com um erro que diz o nome do autenticador, assim que o painel usa esse autenticador.
+
 ## Um formulário com outros campos
 
-Uma página de login sua pode pedir algo que não é um email e uma senha, como um token que a pessoa já tem. O autenticador diz quais campos precisam estar preenchidos em `requiredFields()`, e sobrescreve `login()` para usar esses campos.
+Uma página de login sua pode pedir algo que não é um email e uma senha, como um token que a pessoa já tem. O autenticador diz quais campos precisam estar preenchidos, em `config()`, e sobrescreve `login()` para usar esses campos.
 
 Este autenticador é para um formulário com um campo, `token`. Ele pergunta para a API de quem é o token, com `current()`:
 
@@ -268,6 +290,7 @@ declare(strict_types=1);
 namespace App\Auth;
 
 use Trama\Data\Session;
+use Trama\Screen\Auth\AuthenticatorConfig;
 use Trama\Screen\Auth\Credentials;
 use Trama\Screen\Auth\FormAuthenticator;
 
@@ -283,9 +306,11 @@ final class TokenAuthenticator extends FormAuthenticator
         return 'auth.token';
     }
 
-    public function requiredFields(): array
+    public function config(AuthenticatorConfig $config): AuthenticatorConfig
     {
-        return ['token'];
+        $config->form->requiredFields('token');
+
+        return $config;
     }
 
     public function login(Credentials $credentials): Session
@@ -309,9 +334,20 @@ Quando as pessoas entram em outro lugar e voltam, como no OAuth ou no single sig
 | `redirectTo(string $state, string $callbackUrl): string` | O endereço para onde a pessoa é enviada, para entrar |
 | `loginFromCallback(CallbackData $callback): Session` | Faz entrar a pessoa que voltou, e devolve o `Session` dela |
 
-Este autenticador é um dos testes do Trama. Ele faz uma chamada de verdade à API de demonstração com `api()`: o código que volta é trocado ali por uma sessão, com `/auth/login` ou `/auth/me`. Um autenticador para um serviço de verdade manda a pessoa para esse serviço em `redirectTo()`, e troca o código nesse serviço em `loginFromCallback()`.
+Este é o autenticador do painel da aplicação de demonstração sobre o GitHub, que faz as pessoas entrarem com o fluxo web de um OAuth App:
 
-<Example file="packages/trama/tests/Fixtures/Auth/SsoAuthenticator.php" />
+<Example file="demo/app/GitHub/GitHubAuthenticator.php" />
+
+O que ele faz em cada método:
+
+| Método | Neste autenticador |
+|---|---|
+| `redirectTo()` | Devolve o endereço do GitHub em que a pessoa autoriza a aplicação, com o id do OAuth App, o endereço de callback, o acesso pedido e o state |
+| `loginFromCallback()` | Lê o `code` que voltou, troca esse código no GitHub por um token, pergunta ao GitHub de quem é o token, e devolve um `Session` com essa pessoa e sem fim conhecido |
+| `baseUrl()` | Devolve o endereço da API do GitHub, porque as chamadas deste autenticador não vão para a API de `TRAMA_API_URL`. A troca do código é em outro host, então o endereço dela é escrito inteiro |
+| `loginView()` | Devolve uma view da demonstração que diz o que configurar enquanto a aplicação não tem um OAuth App, e a view padrão nos outros casos |
+
+O id e o segredo do OAuth App são lidos do ambiente, nunca escritos na classe. <PageLink href="/tasks/demo/#o-painel-sobre-o-github">Rode a demonstração</PageLink> diz como configurar os dois.
 
 O painel indica esse autenticador em `authenticator()`, como no passo 3. As chamadas de `loginFromCallback()` são feitas com `$this->api()`, como [Chamadas que um autenticador faz](#chamadas-que-um-autenticador-faz) explica. Quando elas vão para outro serviço e não para a sua API, sobrescreva `baseUrl()` para devolver o endereço desse serviço.
 
@@ -333,7 +369,7 @@ Quando existe um fim, o painel chama `refresh()` quando o fim está perto. O `re
 
 ## Chamadas que um autenticador faz
 
-Um autenticador que chama uma API por conta própria, como faz o `loginFromCallback()` acima, faz a chamada com `$this->api()`. Ele devolve um cliente HTTP do Laravel, um `PendingRequest`, já apontado para `baseUrl()` e com o timeout de `timeoutInSeconds()`, então uma chamada escreve só o caminho. As chamadas do `FormAuthenticator` também são feitas com ele.
+Um autenticador que chama uma API por conta própria, como faz o `loginFromCallback()` acima, faz a chamada com `$this->api()`. Ele devolve um cliente HTTP do Laravel, um `PendingRequest`, já apontado para `baseUrl()` e com o timeout de `config()`, então uma chamada escreve só o caminho. As chamadas do `FormAuthenticator` também são feitas com ele.
 
 O que uma chamada feita com `api()` faz, e que um cliente montado por você não faria:
 
@@ -377,10 +413,12 @@ Os cinco primeiros param a página com um erro. Os outros são mensagens na pág
 | O painel responde 404 logo depois do login | `afterLoginPath()` devolve um endereço para o qual nenhuma página foi declarada. Com o padrão, o painel não tem página em `/` | Declare uma página nesse endereço, ou devolva em `afterLoginPath()` o endereço de uma página que o painel tem |
 | O login funciona e as páginas do painel abrem sem ele | O painel indica um autenticador e nada exige uma sessão | Adicione `RequireSession` ao `middleware()` do painel, como no passo 3 |
 | `/admin/login` responde 404 | O painel não tem `authenticator()`, então não tem página de login | Indique o autenticador no painel, como no passo 3 |
-| "The service did not answer. Try again in a moment."<br />"O serviço não respondeu. Tente de novo em instantes." | O painel não conseguiu chegar à API, ou a API demorou mais do que `timeoutInSeconds()` | Confira se `TRAMA_API_URL` é o endereço da sua API e se ela responde de onde a aplicação roda |
+| "The service did not answer. Try again in a moment."<br />"O serviço não respondeu. Tente de novo em instantes." | O painel não conseguiu chegar à API, ou a API demorou mais do que o timeout do `config()` do autenticador | Confira se `TRAMA_API_URL` é o endereço da sua API e se ela responde de onde a aplicação roda |
 | "Something went wrong on the service. Try again in a moment."<br />"Algo deu errado no serviço. Tente de novo em instantes." | A API respondeu uma falha sem `detail` e sem `title`, ou respondeu um sucesso que não é uma sessão: falta `token`, `expires_at` ou `user`. Uma resposta que redireciona para outro endereço não é seguida e também termina aqui | Compare a resposta da sua API com a sessão em [Antes de começar](#antes-de-começar), e confira o `path()` |
-| "Enter your email and your password."<br />"Informe seu email e sua senha." | Um dos dois campos chegou vazio. A API não foi chamada | Em uma página de login sua, confira se os campos se chamam `email` e `password`. Quando a página pede outros campos, indique esses campos em `requiredFields()` |
-| "Fill in every field."<br />"Preencha todos os campos." | Um campo indicado em `requiredFields()` chegou vazio. A API não foi chamada | Confira se os campos da sua página de login têm os nomes que `requiredFields()` devolve |
+| "Enter your email and your password."<br />"Informe seu email e sua senha." | Um dos dois campos chegou vazio. A API não foi chamada | Em uma página de login sua, confira se os campos se chamam `email` e `password`. Quando a página pede outros campos, indique esses campos em `$config->form->requiredFields()` |
+| "Fill in every field."<br />"Preencha todos os campos." | Um campo indicado em `$config->form->requiredFields()` chegou vazio. A API não foi chamada | Confira se os campos da sua página de login têm os nomes escritos ali |
+| `The authenticator [...] has timeoutInSeconds(), which Trama no longer calls. Write the choice in config(AuthenticatorConfig $config): $config->calls->timeout(...).` | O autenticador ainda escreve um método de uma escolha. A mesma mensagem cita `refreshWhenSecondsLeft()` e `requiredFields()` | Escreva a escolha em `config()` e tire o método |
+| `The authenticator [...] says which fields of a form are required, and its login is made somewhere else, with no form. [...]` | Um `RedirectAuthenticator` escreve `$config->form->requiredFields()` | Tire isso do `config()` dele |
 | "This sign in could not be confirmed. Try again."<br />"Não foi possível confirmar esta entrada. Tente de novo." | Em um login feito em outro lugar, a pessoa voltou sem o state que saiu com ela: a volta foi aberta uma segunda vez, ou em outro navegador, ou a sessão do visitante acabou enquanto ela estava fora | Comece de novo pela página de login. Quando acontece toda vez, confira se `redirectTo()` passa o state adiante e se o outro serviço devolve esse texto em `state` |
 | "Too many attempts. Try again in 42 seconds."<br />"Muitas tentativas. Tente de novo em 42 segundos." | Cinco tentativas para aquele email, ou vinte a partir daquele endereço IP, dentro de um minuto. Em um login feito em outro lugar, vinte voltas a partir daquele endereço IP | Espere os segundos que a mensagem diz |
 | Qualquer outra mensagem no mesmo lugar | É o `detail` que a sua API respondeu, ou o `title` quando não há `detail`, mostrado como veio. Em um login feito em outro lugar, é a mensagem da `ApiException` que `loginFromCallback()` lançou | Leia como uma resposta da sua API |

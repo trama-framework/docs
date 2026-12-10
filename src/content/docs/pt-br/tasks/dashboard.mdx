@@ -1,0 +1,202 @@
+---
+title: Construa um dashboard
+description: Coloque blocos lado a lado e em caixas com título, mostre os valores de um registro com um display, e deixe cada bloco carregar quando é visto e falhar sozinho.
+sidebar:
+  order: 10
+---
+
+import Example from '../../../../components/Example.astro';
+import PageLink from '../../../../components/PageLink.astro';
+
+Ao final você tem uma página de blocos: os valores de um registro no topo, e listas curtas lado a lado abaixo deles, cada uma em uma caixa com título. A página aparece na hora, cada bloco carrega quando é visto, e um bloco cuja API falha diz isso no próprio lugar enquanto os outros desenham.
+
+**Não existe widget.** Um dashboard é uma página, e o que ele mostra são blocos, os mesmos blocos que qualquer página tem. Um número à vista é um valor de um display, e uma lista curta é uma tabela.
+
+O exemplo é o dashboard do painel da demonstração sobre o GitHub, em `/github`. Ele só é visto por quem entrou pelo GitHub, então as imagens desta página são da galeria da demonstração, que desenha os mesmos blocos com dados próprios.
+
+## Antes de começar
+
+- Uma página de lista. <PageLink href="/tasks/list-page/">Construa uma página de lista</PageLink> termina com uma, e diz o que são uma página, um source e uma tabela.
+- Para ver o dashboard da demonstração, o painel sobre o GitHub configurado. <PageLink href="/tasks/demo/#configure-o-painel">Rode a demonstração</PageLink> diz como.
+
+## Os passos
+
+### 1. Escreva a página
+
+Um dashboard é uma classe que estende `Page`, como uma página de lista. `blocks()` devolve os blocos dela, na ordem em que são desenhados. Este é o dashboard da demonstração:
+
+<Example file="demo/app/GitHub/Dashboard/DashboardPage.php" />
+
+Ele tem três coisas no topo da lista: um display da conta, depois duas linhas de duas seções cada. O painel indica a página em `/` em `pages()`, como qualquer página.
+
+Os blocos são construídos com `$block`, o `BlockFactory`:
+
+| Método | Constrói |
+|---|---|
+| `$block->table(TableClass::class)` | Uma tabela: uma lista de registros |
+| `$block->display(fn (...) => [...])` | Um display: os valores de um registro |
+| `$block->columns([...])` | Blocos lado a lado |
+| `$block->section('Title', [...])` | Blocos em uma caixa com título |
+
+Colunas e seções guardam blocos, e se encaixam umas nas outras: uma seção pode ficar em uma coluna, e colunas em uma seção.
+
+### 2. Coloque blocos lado a lado
+
+`$block->columns([...])` coloca os blocos dele lado a lado, um por coluna, na ordem em que foram escritos. Elas têm a mesma largura, a não ser que `widths()` diga outra coisa. No dashboard acima, o segundo item de `blocks()` dá aos repositórios três partes da largura e às organizações duas, com `widths([3, 2])`, e o terceiro tem duas colunas iguais.
+
+`widths()` tem uma proporção por bloco, na ordem deles, e nenhuma é menor que 1. `widths([2, 1])` faz a primeira coluna duas vezes mais larga que a segunda.
+
+![Dois blocos lado a lado no modo escuro, como a galeria da demonstração desenha em "Columns with widths": à esquerda, duas vezes mais largo, um display com Order "#1042" grande e em negrito, Placed on "3 Dec 2026" e Status "Paid" em verde; à direita, um display com Customer "Acme Ltd" e City "Lisbon"](../../../../assets/gallery-layout-widths.png)
+
+Em uma tela estreita as colunas ficam empilhadas, uma abaixo da outra, na ordem em que foram escritas.
+
+### 3. Coloque blocos em uma caixa com título
+
+`$block->section('Title', [...])` coloca os blocos dela um abaixo do outro, em uma caixa com título. Uma seção tem pelo menos um bloco.
+
+`->flush()` tira o espaçamento interno da caixa, e o bloco dentro dela não desenha moldura própria: ele preenche a caixa de ponta a ponta. Toda seção do dashboard é assim, porque uma tabela e um display têm moldura própria, e uma moldura dentro de uma moldura é uma a mais. Com mais de um bloco em uma seção assim, uma linha separa os blocos.
+
+![Uma seção no modo escuro, como a galeria da demonstração desenha em "A flush section with a table": uma caixa com o título "Cities" e, abaixo do título, de ponta a ponta da caixa, uma tabela com as colunas City e In an address e cinco linhas, Lisbon, London, Manchester, New York e Porto](../../../../assets/gallery-layout-flush-table.png)
+
+### 4. Mostre os valores de um registro
+
+Um display mostra os valores de um registro, cada um com o rótulo acima. O primeiro item de `blocks()` no dashboard acima é um display da conta de quem entrou: o nome com o avatar, o login, e os números dela.
+
+A função recebe a fábrica de valores e o registro, e devolve os valores na ordem em que são desenhados.
+
+**`record()` diz qual registro o display mostra**: o source, e o id. O display pede esse registro ao source, com `find()`. Este é o source da conta, que tem um registro só, o de quem entrou, seja qual for o id:
+
+<Example file="demo/app/GitHub/Account/AccountSource.php" />
+
+Uma página ainda não tem registro próprio, então todo display escreve `record()`. Um display sem `record()` para a página com um erro que diz o nome dela.
+
+**O registro pode ser `null`.** Um display carrega quando é visto, e enquanto isso desenha o esqueleto dele chamando a função com `null` no lugar do registro: os rótulos saem como serão, e cada valor é uma barra cinza. Então a função declara o registro como anulável, `?Account`, e lê com `?->`. Uma função que não aceita `null` para a página com um erro que diz o nome dela.
+
+**Um valor é um rótulo e um texto já escrito.** `$display->value('Followers', '1,204')`. O display não conhece tipo de dado: o formato de um número, de uma data ou de dinheiro é escrito pelo seu projeto antes de o texto ser entregue. Um texto `null` ou vazio está faltando: o rótulo fica, e um traço curto toma o lugar do valor.
+
+O que um valor pode dizer de como é desenhado:
+
+| Método | Padrão | O que faz |
+|---|---|---|
+| `size(Size $size)` | `Size::Medium` | `Small`, `Medium`, `Large` ou `ExtraLarge` |
+| `weight(Weight $weight)` | `Weight::Normal` | `Normal`, `Medium` ou `Bold` |
+| `color(Color $color)` | `Color::Default` | `Default`, `Muted`, `Primary`, `Success`, `Warning`, `Danger` ou `Info`: um significado, cujo tom o tema do painel dá |
+| `wide()` | Um espaço | O valor ocupa o espaço de dois, para um texto que precisa, como um nome |
+| `avatar(?string $url, Shape $shape = Shape::Circle)` | Sem avatar | Uma imagem antes do texto, no tamanho dele |
+| `badge(Color $color)` | Sem badge | O texto em uma pequena etiqueta arredondada, sobre um fundo da cor |
+
+`Size`, `Weight`, `Color` e `Shape` são enums do Trama, no namespace `Trama\Screen`.
+
+![Os quatro tamanhos de um valor no modo escuro, como a galeria da demonstração desenha em "Each size": o mesmo número, 1,204, abaixo dos rótulos Small, Medium, the default, Large e Extra large, cada um maior que o anterior](../../../../assets/gallery-display-sizes.png)
+
+![As sete cores de um valor no modo escuro, como a galeria da demonstração desenha em "Each colour": Default "Active" em branco, Muted "Archived" em cinza, Primary "Team plan" em verde-limão, Success "Paid" em verde, Warning "Due in 3 days" em âmbar, Danger "Overdue" em vermelho e Info "In review" em azul](../../../../assets/gallery-display-colours.png)
+
+![Um display com um valor largo no modo escuro, como a galeria da demonstração desenha: "Signed in as" com o nome longo "Ada Augusta King, Countess of Lovelace" grande e em negrito no espaço de dois valores, depois Login "ada" e Followers "1,204"](../../../../assets/gallery-display-wide.png)
+
+**Um avatar** é desenhado antes do texto, no tamanho desse texto. O Trama não guarda imagem nem busca nenhuma: o navegador da pessoa carrega a imagem do endereço que o seu projeto dá. Sem endereço, ou com uma imagem que não carrega, as iniciais do texto são desenhadas no lugar dela. A imagem é decoração: um leitor de tela lê o texto ao lado.
+
+| `Shape` | A imagem |
+|---|---|
+| `Circle` | Redonda. O padrão |
+| `Rounded` | Quadrada, com cantos arredondados |
+| `Square` | Quadrada |
+| `None` | Como veio, sem corte. Sem imagem, nada é desenhado |
+
+![As quatro formas de um avatar no modo escuro, como a galeria da demonstração desenha em "Each shape": a mesma imagem do Acme Loom antes do texto "Acme Loom", redonda, quadrada com cantos arredondados, quadrada, e como veio](../../../../assets/gallery-avatar-shapes.png)
+
+**Um badge** desenha o texto do valor em uma pequena etiqueta arredondada, sobre um fundo da cor dele, para um estado ser lido de relance. O texto é o que o seu projeto escreveu. Um valor que falta não desenha badge.
+
+![As cores de um badge em um display, no modo escuro, como a galeria da demonstração desenha em "Each colour, in a display": Imported, Draft, Team plan, Open, Due soon, Closed e In review, cada um em uma pequena etiqueta arredondada da cor dele](../../../../assets/gallery-badge-display.png)
+
+Em uma tela estreita um display mostra um valor por linha.
+
+### 5. Coloque listas curtas nele
+
+Uma tabela em um dashboard é uma tabela como em uma página de lista, escrita com `$block->table()`. Uma lista em um canto de uma página não precisa de caminho para as outras páginas dela. Esta é a tabela dos repositórios que receberam push por último:
+
+<Example file="demo/app/GitHub/Repositories/RecentRepositoryTable.php" />
+
+`config()` dá a ela páginas de seis, e `withoutControls()` tira os números, as setas e o total: a tabela mostra a primeira página e mais nada. <PageLink href="/tasks/paginate-and-sort/#6-mostre-uma-página-e-nenhum-caminho-para-outra">Mostre uma página e nenhum caminho para outra</PageLink> trata disso.
+
+As tabelas de commits e de pull requests têm um select do repositório, preenchido por um source, que chama de novo assim que muda. <PageLink href="/tasks/select-options/">Preencha um select a partir de um source</PageLink> passa por elas.
+
+### 6. Deixe cada bloco carregar quando é visto
+
+Não há nada para escrever. **Todo bloco carrega quando é visto.** A página aparece na hora com o esqueleto de cada bloco, na forma que ele vai ter. Cada bloco chama o source dele quando entra na área visível, em uma requisição própria. Um bloco que está à vista quando a página abre chama na hora, e um bloco até onde ninguém rola nunca chama nada.
+
+![O esqueleto de uma tabela no modo escuro, como a galeria da demonstração desenha em "Loading apart": o cabeçalho com Name, Email e City, e abaixo dele cinco linhas de barras cinza e uma barra cinza no pé, onde vão ficar os registros e a paginação](../../../../assets/gallery-loading-table.png)
+
+O que não depende dos registros já está lá: o cabeçalho de uma tabela, os rótulos de um display, o título de uma seção. Nada se mexe quando os registros chegam.
+
+Então uma página com vários blocos é vista antes que a chamada mais lenta dela volte, e uma API com um limite de requisições não é chamada pelo que ninguém olha.
+
+**Um bloco que precisa vir com a página** escreve `->withPage()`. Ele vem pronto na resposta da página, e o display dele nunca recebe `null`. Nenhum bloco da demonstração faz isso:
+
+```php title="Um bloco que vem com a página (trecho)"
+$block->table(CustomerTable::class)->withPage(),
+```
+
+`withPage()` em uma seção ou em colunas vale para todo bloco dentro delas.
+
+**Um bloco diz que está ocupado.** Enquanto uma requisição de um bloco está a caminho (o primeiro carregamento, uma página, uma ordenação, um filtro, um tamanho, "Try again"), uma barra fina corre pela borda de cima dele, o que ele já mostra continua, esmaecido, e os controles dele ficam desabilitados. Isso só aparece depois de uns 150 ms, para uma resposta rápida não piscar, e só naquele bloco: os outros não ficam esmaecidos. Um leitor de tela ouve que o bloco está ocupado. Com movimento reduzido pedido pelo sistema, a barra não se mexe.
+
+No <PageLink href="/tasks/debug-panel/#a-atualização-de-um-bloco">painel de debug</PageLink>, o carregamento de um bloco é uma entrada própria: "Update of CustomerTable: load()".
+
+### 7. Deixe um bloco falhar sozinho
+
+Quando a API de um bloco falha, aquele bloco diz isso no próprio lugar, e os outros blocos da página desenham como sempre. O que ele diz depende da resposta:
+
+| A API respondeu | O bloco mostra |
+|---|---|
+| `403`, `404`, `409` ou `422`: uma recusa que diz o que aconteceu | A mensagem que a API escreveu |
+| Qualquer outro status, como um `500`, ou nenhuma resposta | "Something went wrong.", e "If you need help, quote the code" seguido do trace id da requisição |
+
+![Um bloco que falhou no modo escuro, como a galeria da demonstração desenha: uma moldura com um triângulo de aviso, a mensagem da API "This customer does not exist." e um botão verde-limão "Try again"](../../../../assets/gallery-failed-told.png)
+
+![Um bloco que falhou com um status que ninguém espera, no modo escuro, como a galeria da demonstração desenha: um triângulo de aviso, "Something went wrong.", a linha "If you need help, quote the code" com um código de 32 caracteres hexadecimais, e um botão verde-limão "Try again"](../../../../assets/gallery-failed-generic.png)
+
+**"Try again"** chama de novo aquele bloco e mais nenhum. O código é o trace id da requisição, o mesmo das linhas que o Trama escreveu no log para ela, então quem lê o log encontra a chamada que falhou. A mensagem de um erro que ninguém esperava nunca aparece: ela pode dizer mais do que uma pessoa deveria ler.
+
+Os textos são do Trama, no idioma da sua aplicação: em `pt_BR`, "Algo deu errado.", "Se precisar de ajuda, informe o código" e "Tentar de novo".
+
+## O que acabou de acontecer
+
+- **Um dashboard é uma página.** Ele é escrito, protegido e colocado no menu como qualquer página. Os blocos dele poderiam estar em qualquer outra página, e uma tabela nele é a mesma tabela de uma lista.
+- **O projeto escreve os valores.** Um display desenha um rótulo e um texto, e três coisas de como ele é desenhado. Como um número, uma data ou dinheiro são escritos é código do seu projeto.
+- **Cada bloco é independente.** Ele carrega quando é visto, diz quando está ocupado, e falha sozinho. Uma página com uma API que recusa uma chamada continua mostrando todo o resto.
+- **O que está à vista é chamado, e mais nada.** Um bloco que nunca é visto nunca chama a sua API.
+
+:::note[Vindo do Filament]
+- Não existe `Widget`, nem `StatsOverviewWidget`, nem uma classe de dashboard. Um dashboard é uma `Page`, e um número é um valor de um display.
+- Ainda não existe widget de gráfico.
+- Os blocos carregam quando são vistos, sem nada declarado. `->withPage()` é a exceção, para um bloco que precisa vir com a página.
+- Um valor não tem tipo de dado, nem `money()` nem `date()`: o texto dele é escrito pelo seu projeto.
+:::
+
+## O que ainda não dá para fazer
+
+- **Sem gráfico**, e sem bloco que chama de novo sozinho depois de um tempo.
+- **Sem abas**, e sem card ou bloco feito só para um dashboard.
+- **Sem registro da página.** Todo display diz o registro dele com `record()`.
+- **Sem carregar vários blocos em uma requisição.** Cada bloco que carrega à parte é uma requisição própria.
+
+## Quando dá errado
+
+Os erros abaixo param a página quando ela abre, com uma mensagem que diz o nome dela.
+
+| Mensagem, ou o que você vê | Causa | O que fazer |
+|---|---|---|
+| `The page [...] has a display with no record(). A page has no record of its own yet: write ->record(SourceClass::class, $id) on the display, to say which record it shows.` | O display não diz qual registro mostra | Escreva `->record()` no display |
+| `The page [...] has a display whose function does not take null for its record. [...]` | A função de um display declara o registro como não anulável | Declare o registro como `?Account` e leia com `?->`, ou escreva `->withPage()` no display |
+| `A display of the page [...] answered something that is not a list of values. [...]` | A função devolveu outra coisa | Devolva `[$display->value(...), ...]` |
+| `The page [...] has the section [...] with no block. [...]` | `$block->section()` recebeu uma lista vazia | Dê à seção pelo menos um bloco |
+| `The page [...] has columns of [...] blocks with [...] widths. [...]` | `widths()` não tem uma proporção por bloco | Escreva uma proporção para cada bloco, na ordem deles |
+| `The page [...] has columns with the width [...]. A width is a proportion of 1 or more: [...]` | Uma proporção é menor que 1 | Escreva proporções de 1 ou mais: `widths([2, 1])` |
+| Um bloco mostra "Something went wrong." e um código | A API dele falhou com um status que ninguém espera, ou não respondeu | Procure o código no log, ou abra o <PageLink href="/tasks/debug-panel/">painel de debug</PageLink>: a entrada daquele bloco tem a chamada e o status dela |
+| Um bloco mostra uma mensagem da sua API e "Try again" | A sua API recusou a chamada com `403`, `404`, `409` ou `422` | É a resposta da sua API. Leia a chamada no painel de debug |
+| Um bloco continua cinza | Ele ainda não foi visto, ou a requisição dele ainda está a caminho | Role até ele. Se continuar cinza à vista, abra o painel de debug: a entrada "load()" dele diz o que aconteceu |
+
+## Próximos passos
+
+- <PageLink href="/tasks/select-options/">Preencha um select a partir de um source</PageLink>: o select do repositório dos commits e dos pull requests.
+- <PageLink href="/reference/screen/block/block-factory/">BlockFactory</PageLink> e <PageLink href="/reference/screen/display/display-value/">DisplayValue</PageLink> na Referência: todos os métodos, com as assinaturas.

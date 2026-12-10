@@ -232,11 +232,22 @@ A term that Brazilian developers use in English stays in English. These are the 
 | blank (a filter with no value) | branco, em branco |
 | comes selected (an option of a filter) | vem selecionada |
 | access log | log de acesso |
+| contract (of an API) | contrato |
+| callback address | endereço de callback |
+| set up (a panel) | configurar |
+| block, display, value (of a display) | bloco, display, valor |
+| columns, section, flush (a section) | colunas, seção, de ponta a ponta |
+| skeleton (of a block) | esqueleto |
+| load when seen, busy (a block) | carregar quando é visto, ocupado |
+| hint, prefix, suffix | dica, prefixo, sufixo |
+| choice (of config()) | escolha |
+| size of a page, largest page | tamanho de uma página, maior página |
+| label inside (a field) | rótulo dentro do campo |
 | drag, double click | arrastar, clique duplo |
 | header (of a request, of a call) | cabeçalho |
 | limit of rate | limite de requisições |
 
-Kept in English: plugin, trace id, span id, timeout, stack trace, resource, source (the class that reads records), label (of a `Ref`), enum, framework, build, middleware, front-end, service provider, panel provider, namespace, migration, model, debug, link, card, cache, favicon, API, login, token, cookie, driver, guard, view, hook, container, single sign-on, cursor, snake case, query, drawer (the sidebar on a narrow screen), select (the control), state (the text that goes out with a login made somewhere else and comes back).
+Kept in English: plugin, trace id, span id, timeout, stack trace, resource, source (the class that reads records), label (of a `Ref`), enum, framework, build, middleware, front-end, service provider, panel provider, namespace, migration, model, debug, link, card, cache, favicon, API, login, token, cookie, driver, guard, view, hook, container, single sign-on, cursor, snake case, query, dashboard, badge, avatar, widget, drawer (the sidebar on a narrow screen), select (the control), state (the text that goes out with a login made somewhere else and comes back).
 
 The titles of the parts of a task page:
 

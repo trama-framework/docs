@@ -1,0 +1,194 @@
+---
+title: Use an API you cannot change
+description: Write the contract of an API that does not follow the protocol of Trama, in one class that says its address, its headers, its choices, the names of its query, and how its lists, its pages and its errors are read.
+sidebar:
+  order: 9
+---
+
+import Example from '../../../components/Example.astro';
+import PageLink from '../../../components/PageLink.astro';
+
+At the end your panel lists the records of an API that was not written for Trama, and everything that API does in its own way is written in one class: its contract. The tables, the filters, the pages and the sort of your panel are written as for any other API.
+
+The example is the panel of the demo application over the REST API of GitHub, at `/github`. <PageLink href="/tasks/demo/#the-panel-over-github">Run the demo</PageLink> says how to set it up.
+
+## Before you start
+
+- A list page. <PageLink href="/tasks/list-page/">Build a list page</PageLink> ends with one.
+- What a source expects when nothing is said: <PageLink href="/tasks/paginate-and-sort/#what-your-api-has-to-answer">What your API has to answer</PageLink>. An API that answers that way needs no contract, and no page of this one.
+
+## The steps
+
+### 1. Write the contract
+
+The contract of an API is a class that says where the API is, how to reach it, and how it speaks. `TramaApiContract` is the one every source uses unless it says otherwise. For an API that speaks another way, write a class that extends it and writes only what differs.
+
+This is the contract of the API of GitHub in the demo application:
+
+<Example file="demo/app/GitHub/GitHubApiContract.php" />
+
+Three things in it are what an API of somebody else most often needs, and the next steps go through them: its headers, the names of its query, and where its pages are. Its choices, such as the largest page the API answers, are in `config()`.
+
+### 2. Say its address and its headers
+
+`baseUrl()` returns the address of the API. The default reads `TRAMA_API_URL`. This contract writes the address, because it is the same everywhere.
+
+`headers()` returns the headers of every call, and receives the session of whoever is signed in. The default sends the token as a bearer. GitHub also asks for an `Accept` of its own and for a header that says which version of the API is wanted, so the contract writes the three.
+
+`headers()` replaces the default. A contract that wants the bearer of the default and one more header writes `[...parent::headers($session), 'X-Other' => '...']`.
+
+### 3. Write its choices in `config()`
+
+`config()` is how a contract takes a choice: a number, a yes or no, a list of names. It receives the configuration with every default set, changes what it wants different, and returns it. The contract of GitHub says that GitHub answers at most 100 records in a page:
+
+| Choice | Default | What it does |
+|---|---|---|
+| `$config->pagination->largestSize(int $size)` | 100 | The most records the API answers in one page. A select that takes its options from a source asks for a page of this size, and no table may let the person choose a larger one |
+| `$config->calls->timeout(int $seconds)` | 10 | How many seconds a call waits for an answer before it fails |
+| `$config->calls->readRetries(int $times)` | 1 | How many times a read is tried again after a failure that may pass: no answer, `502`, `503`, `504`, or `429` with a short wait asked for. `0` turns it off. A write is never tried again |
+| `$config->query->hide(string ...$names)` | None | The names of the query whose value is never shown. See [A value of the query that must not be read](#a-value-of-the-query-that-must-not-be-read) |
+
+Each method of a group returns the group, so `$config->calls->timeout(30)->readRetries(0)` writes two choices of the calls. A choice given a value that makes no sense, such as a timeout of 0 seconds, stops the contract with an error that names it.
+
+What has no default, needs who is signed in, or translates the API, stays a method of its own: `baseUrl()`, `headers()`, `listQuery()` and the methods that read.
+
+### 4. Write the query with the names of the API
+
+`listQuery()` receives a `Criteria`, what a list is asking for, and returns the parameters of the call. The default writes `order_by`, `order_dir`, `page` and `page_size`. GitHub calls them `sort`, `direction`, `page` and `per_page`:
+
+| What the list asks | `Criteria` | The default writes | This contract writes |
+|---|---|---|---|
+| Each filter | `filters` | Its own name | Its own name |
+| The column of the sort | `orderBy` | `order_by` | `sort` |
+| The direction | `orderDir` | `order_dir`, `asc` or `desc` | `direction`, `asc` or `desc` |
+| The size of a page | `pageSize` | `page_size` | `per_page` |
+| The page | `page`, or `cursor` for a list by cursor | `page`, or `cursor` | `page`, only when there is a cursor |
+
+The last row is where this API differs most. GitHub numbers its pages and counts nothing: it never says how many records or pages a list has. So for Trama it is a list by cursor, and the cursor is the number of the page, as the answer before gave it.
+
+That is also why this contract sends no `page` on the first request. <PageLink href="/tasks/paginate-and-sort/#the-first-page-is-asked-with-page1">The first page is asked with `page=1`</PageLink> by the default contract. An API that cannot ignore that `page` writes its own `listQuery()`, as this one does.
+
+The names of the filters and of the column of the sort arrive in snake case: a source that extends `ApiSource` writes them that way before the contract sees them.
+
+### 5. Read the list, and its pages
+
+`readList()` receives the answer and returns an `ApiList`: the records, the pagination, and what the person may do with the list. The default reads the records from `items` and the pagination from `_meta.pagination`. GitHub answers a bare array of records, and says where the next page is in a header:
+
+```text title="The Link header of an answer of GitHub (fragment)"
+Link: <https://api.github.com/user/repos?per_page=30&page=3>; rel="next", <https://api.github.com/user/repos?per_page=30&page=1>; rel="prev"
+```
+
+So `readList()` of this contract takes every item of the body as a record, and `readPagination()` reads the header: the number of the page in the address marked `next` is the cursor of the next page, and the one marked `prev` is the cursor of the page before. It returns a `CursorPagination`, and the table draws "Previous" and "Next".
+
+A list that fits in one page has no such header. Then `readPagination()` returns `null`, which means a list that is not cut in pages.
+
+`readItem()` turns one record into an `ApiRecord`: its attributes, and what the person may do with it. GitHub says that in `permissions` of the record, where the default looks in `_meta.can`.
+
+### 6. Name the contract in the source
+
+A source says which contract its API has by overriding `apiContract()`. This is the source of the organisations of whoever signed in:
+
+<Example file="demo/app/GitHub/Organisations/OrganisationSource.php" />
+
+Every source of that API names the same contract. Nothing else in the source, in the table or in the page knows which API it is.
+
+## What a contract writes
+
+| Method | The default, in `TramaApiContract` | Write it when |
+|---|---|---|
+| `baseUrl(): string` | `TRAMA_API_URL` | The API is somewhere else |
+| `config(ApiConfig $config): ApiConfig` | Every choice at its default | The API answers larger or smaller pages, is slower, or takes a value in the query that must not be read. See [step 3](#3-write-its-choices-in-config) |
+| `headers(Session $session): array` | `Authorization: Bearer` and the token | The token goes in another header, or the API asks for more |
+| `listQuery(Criteria $criteria): array` | Each filter, `order_by`, `order_dir`, `page` or `cursor`, `page_size` | The API has other names |
+| `readList(ApiResponse $response): ApiList` | `items`, `_meta.pagination`, `_meta.can` | A list is written another way |
+| `readPagination(ApiResponse $response)` | `_meta.pagination` of the body | The pages are said somewhere else, such as a header |
+| `readRecord(ApiResponse $response): ApiRecord` | A flat object, with `_meta` | A record is wrapped in something |
+| `readItem(array $body): ApiRecord` | The attributes, `_meta.version` and `_meta.can` | The version or the permissions are somewhere else |
+| `readError(ApiResponse $response): ApiError` | `detail`, then `title`, and `errors` by field | An error is written another way |
+
+`readError()` of the contract of GitHub reads `message`. It also turns the answer of a limit of requests that ran out into a sentence that says when it starts again, because the message of the API does not.
+
+`$this->environment->string()` reads a variable of the environment, and stops with an error that names the variable when it is not set.
+
+<PageLink href="/reference/data/api/api-contract/">ApiContract</PageLink> and <PageLink href="/reference/data/api/trama-api-contract/">TramaApiContract</PageLink> in the Reference have every method, with its signature.
+
+## What stays in the source
+
+The contract is about the API as a whole. What is true of one list only stays in the source of that list. This is the source of the issues:
+
+<Example file="demo/app/GitHub/Issues/IssueSource.php" />
+
+It overrides `list()` for two things that are of this list and of no other:
+
+- **A word of the sort.** The column is `updatedAt`, which travels as `updated_at`, and GitHub sorts this list by `updated`.
+- **A blank that is not "everything".** With no `state`, GitHub answers the open issues, not all of them. So the source sends `state=all` and `filter=all`, and a filter the person filled replaces them. <PageLink href="/tasks/filters/#a-blank-your-api-does-not-read-as-everything">Filter a list</PageLink> has the table of it.
+
+## A value of the query that must not be read
+
+The <PageLink href="/tasks/debug-panel/#api-calls">debug panel</PageLink> shows the query of each call whole. So a contract that puts a secret in the query also says its name, in `config()`, with `$config->query->hide()`.
+
+The contract of GitHub hides no name: its token travels in a header, and its filters are words of a fixed list. This contract is for an API of Acme that takes a key in `api_key`. No file of the demo holds it:
+
+```php title="app/Api/AcmeApiContract.php (fragment)"
+<?php
+
+declare(strict_types=1);
+
+namespace App\Api;
+
+use Trama\Data\Api\ApiConfig;
+use Trama\Data\Api\TramaApiContract;
+use Trama\Data\Criteria;
+
+final class AcmeApiContract extends TramaApiContract
+{
+    public function config(ApiConfig $config): ApiConfig
+    {
+        $config->query->hide('api_key');
+
+        return $config;
+    }
+
+    public function listQuery(Criteria $criteria): array
+    {
+        return [
+            'api_key' => $this->environment->string('ACME_API_KEY'),
+            ...parent::listQuery($criteria),
+        ];
+    }
+}
+```
+
+With this contract, the debug panel shows the call as `/customers?api_key=[hidden]&page=2&page_size=25`. Your API receives the key as before. The value is replaced when Trama writes its record of the request, so it is not in the page, in the session, or in what a plugin receives.
+
+- **A name is matched whole, as it is written.** `api_key` does not hide `api_key_kind`.
+- **`TramaApiContract` hides no name**, because nothing that contract writes in a query is a secret.
+- **Trama does not guess.** A value your contract puts in the query under a name it does not declare is shown in the debug panel. Which names carry a secret is for your project to say.
+
+## What just happened
+
+- **One class knows the API.** Its address, its headers, its names and its formats are in the contract. A table, a column and a filter are written the same over any API.
+- **The contract extends the default.** It writes only what differs, and what it does not write is the protocol of Trama.
+- **The panel still does not count or sort.** The API paginates, sorts and filters. The contract only translates the question and the answer.
+- **The debug panel shows what the contract read.** The answer of a call says how many records and which pagination the contract found, so a contract that reads wrongly is seen there.
+
+:::note[Coming from Filament]
+There is no Eloquent model and no query to change. An API that is not yours is reached through a contract and a source, and the table never learns which API it is.
+:::
+
+## When it goes wrong
+
+| What you see | Cause | What to do |
+|---|---|---|
+| A list with no "Previous" and no "Next", and the API has more records | `readPagination()` found no pagination and returned `null` | Open the <PageLink href="/tasks/debug-panel/#api-calls">debug panel</PageLink> and unfold the answer of the call: "not cut in pages" is what the contract read. Compare with where your API says its pages |
+| An empty list, and the API answered records | `readList()` looks for the records in another place than the API writes them | The answer of the call in the debug panel says `Records: 0` and a size: a body arrived, and the contract read none of it |
+| A click on a header changes the arrow and not the order | The API does not know the name the sort travels with | Read the call in the debug panel. Rename it in `listQuery()` when the API names the parameter another way, and in the source when it is the word of one list |
+| The first page of a list by cursor is answered with an error, or is not the first | The API does not ignore the `page=1` of a first request | Write `listQuery()` so that the first request has no `page`, as the contract of GitHub does |
+| `The environment variable [...] is not set. Add it to the environment of the application, for example to its .env file.` | The contract reads a variable with `$this->environment->string()` and it is missing | Set it in the environment of the application |
+| `The API contract [...] has timeoutInSeconds(), which Trama no longer calls. Write the choice in config(ApiConfig $config): $config->calls->timeout(...).` | The contract still writes a method of a choice. The same message names `readRetries()` and `hiddenQueryNames()` | Write the choice in `config()`, as in [step 3](#3-write-its-choices-in-config), and take the method away |
+| `The API contract [...] wrote a choice that makes no sense in config(): [...]` | A choice was given a value such as `timeout(0)` | Read the rest of the message: it says which choice, and what it was given |
+
+## Next
+
+- <PageLink href="/tasks/login/#a-login-made-somewhere-else">A login made somewhere else</PageLink>: how the people of an API that is not yours sign in.
+- <PageLink href="/tasks/debug-panel/">Read the debug panel</PageLink>: each call as it was asked, and what the contract read of its answer.

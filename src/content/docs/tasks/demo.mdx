@@ -1,6 +1,6 @@
 ---
 title: Run the demo
-description: Start the demo application that ships with the framework, sign in to it, and know what each of its two panels shows and which file to open to see how it is written.
+description: Start the demo application that ships with the framework, sign in to it, and know what each of its three panels shows and which file to open to see how it is written.
 sidebar:
   order: 2
 ---
@@ -10,7 +10,7 @@ import PageLink from '../../../components/PageLink.astro';
 
 At the end the demo application of Trama runs on your machine, you are signed in to it, and you know which file is behind each screen.
 
-The demo is a small Laravel application with two panels, kept in the `demo` folder of the [framework repository](https://github.com/trama-framework/framework). Every example of this documentation is one of its files. This is its list of customers, at `/admin/customers`:
+The demo is a small Laravel application with three panels, kept in the `demo` folder of the [framework repository](https://github.com/trama-framework/framework). Every example of this documentation is one of its files. This is its list of customers, at `/admin/customers`:
 
 ![The list of customers of the demo in dark mode: the Trama logo at the top, a menu on the left with two entries, Customers, highlighted in lime, and Activity, the title "Customers" and a table with the columns Name, Email and Group, whose first row is Ada Lovelace, ada.lovelace@example.com, Retail. Above the header of the table, a row of two filters, Name and Blocked, with "Active" selected, and the buttons "Apply" and "Clear". The headers of Name and Email have a small arrow, the control to sort by them. At the foot, the bar of the debug panel: Debug, GET /admin/customers, the time, 1 API call, and a link Gallery](../../../assets/demo-customers.png)
 
@@ -81,20 +81,22 @@ It stops the demo and the demo API and removes their containers. `make demo` sta
 - **The people and the customers are in the API.** The email and the password you typed were sent to the demo API, and it is the one that answered with a session. The demo application keeps no list of users.
 - **Two containers, two addresses.** The demo reaches the API at `http://api:4324`, the address in `TRAMA_API_URL` of its `.env` file. From your machine the same API is at http://127.0.0.1:4324, and its description is at http://127.0.0.1:4324/openapi.yaml.
 
-## The two panels
+## The three panels
 
-The demo application has two panels, each one a class in `demo/app/Panels`, and `demo/routes/web.php` hands the routes of both to the router. The address `/` of the application sends you to `/admin`.
+The demo application has three panels, each one a class in `demo/app/Panels`, and `demo/routes/web.php` hands the routes of the three to the router. The address `/` of the application sends you to `/admin`. The addresses of the table are under http://127.0.0.1:4320.
 
-| | Admin | Acme |
-|---|---|---|
-| Address | http://127.0.0.1:4320/admin | http://127.0.0.1:4320/acme |
-| Asks you to sign in | Yes, on every page and on the gallery | No. It has no login page |
-| Shows | The login page, the welcome page, the list of customers, the list Activity | The welcome page |
-| Menu | Customers, Activity | None, so it has no sidebar |
-| At the foot of every page | The debug panel | The debug panel |
-| At the foot of the sidebar | The support code of the request | Nothing: it has no sidebar |
-| Look | The defaults of Trama with the logo of Trama, always dark | Another theme: indigo, IBM Plex Sans, small corners, no shadows, always light |
-| Class | `demo/app/Panels/AdminPanel.php` | `demo/app/Panels/AcmePanel.php` |
+| | Admin | Acme | GitHub |
+|---|---|---|---|
+| Address | `/admin` | `/acme` | `/github` |
+| Asks you to sign in | Yes, on every page and on the gallery, with a form | No. It has no login page | Yes, on every page and on the gallery, on GitHub |
+| Data comes from | The demo API | Nowhere: it has no list | The real API of GitHub |
+| Shows | The login page, the welcome page, the list of customers, the list Activity | The welcome page | The login page, the dashboard, the list of repositories, the list of issues |
+| Menu | Customers, Activity | None, so it has no sidebar | Dashboard, Repositories, Issues |
+| At the foot of every page | The debug panel | The debug panel | The debug panel |
+| At the foot of the sidebar | The support code of the request | Nothing: it has no sidebar | Nothing |
+| Look | The defaults of Trama with the logo of Trama, always dark | Another theme: indigo, IBM Plex Sans, small corners, no shadows, always light | The defaults of Trama: its name in the place of a logo, light or dark with the system |
+| Works when the demo starts | Yes | Yes | No: it needs [an OAuth App of yours](#set-it-up) |
+| Class | `AdminPanel` | `AcmePanel` | `GitHubPanel` |
 
 ### The admin panel
 
@@ -178,6 +180,66 @@ A second panel in the same application, to show that each panel has a look of it
 
 Its theme is `demo/app/Themes/AcmeTheme.php`, a theme that changes everything a theme can change. <PageLink href="/tasks/theme/">Give a panel its look</PageLink> goes through it.
 
+### The panel over GitHub
+
+A panel over the REST API of GitHub: an API that was not written for Trama, and that the demo cannot change. Whoever opens `/github` signs in on GitHub, and lands on a dashboard of what their own account sees there, with the lists of its repositories and of its issues a click away.
+
+**It talks to the real GitHub.** When you use this panel, every block is a call to `api.github.com` with the token of whoever signed in. Nothing in it is mocked. Only the automatic tests of the framework run over recorded answers, written by hand with invented data.
+
+**It only reads, in this version.** It shows the account, its repositories, organisations, commits, pull requests and issues, and writes nothing on GitHub.
+
+| Screen | Address | Shows |
+|---|---|---|
+| Dashboard | `/github` | Who the account is and its numbers, the six repositories pushed to last, its organisations, and the latest commits and pull requests of a repository chosen in a select. Each part loads when it is seen, and fails alone |
+| Repositories | `/github/repositories` | The repositories of the account: its own, the ones it collaborates on, and the ones of its organisations. Filters by owner and by visibility, a sort by name and by last push, and a size of a page the person chooses |
+| Issues | `/github/issues` | The issues of every repository the account sees, pull requests among them, each said to be what it is. It opens on the open ones, with filters by state, by whose they are and by repository, a sort by last update, and a size of a page the person chooses |
+
+It is not set up when the demo starts. Without an OAuth App, its login page says what to do and sends nobody to GitHub:
+
+![The login page of the panel over GitHub in dark mode, with the name GitHub at the top and the title "This panel is not set up yet". Under it, "It signs people in on GitHub, and it needs an OAuth App of yours to do so." and four numbered steps: create an OAuth App on GitHub, give it a callback address that ends in /github/login/callback, set GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET in demo/.env, and open the page again. At the right, the woven pattern of the default theme](../../../assets/github-not-configured.png)
+
+#### Set it up
+
+The panel signs people in with an OAuth App that is yours, on your GitHub account.
+
+1. On GitHub, open Settings, then Developer settings, then OAuth Apps, and create a new OAuth App.
+2. Give it the callback address the page above shows. The page writes it with the address you opened the demo at: opened at `http://localhost:4320`, it is `http://localhost:4320/github/login/callback`. Copy it from the page, as it is.
+3. In the file `demo/.env`, set the two names to the id of that app and to a secret you make for it:
+
+   ```ini title="demo/.env (fragment)"
+   GITHUB_CLIENT_ID=the-client-id-of-your-oauth-app
+   GITHUB_CLIENT_SECRET=a-client-secret-of-your-oauth-app
+   ```
+
+4. Stop the demo and start it again, as in [step 4](#4-stop-it) and [step 2](#2-start-the-demo).
+5. Open `/github` at the same address you gave GitHub, such as `http://localhost:4320/github`. GitHub sends people back only to the callback address it knows. The login page now has one button, which takes you to GitHub. Allow the access there, and GitHub sends you back signed in.
+
+`demo/.env` is not kept in Git. Never write the id or the secret in a file of the repository.
+
+**What access it asks for.** The panel asks GitHub for full access to the account that signs in: the scopes `repo` and `read:org`. That includes private repositories, and the organisations the person belongs to. The lists show what that account sees, private repositories among them, to whoever is looking at the screen.
+
+**Whoever configures it answers for what it gives access to.** The OAuth App, its secret and the account that signs in are yours. A demo with this panel set up, running where other people reach it, lets each of them sign in with their own account through your app. Run it on your machine.
+
+The file `demo/.env` also has `GITHUB_WORK_REPOSITORY`. Nothing reads it in this version: it is for a later one.
+
+#### The classes
+
+Everything of GitHub is in `demo/app/GitHub`, and nothing of it is in Trama:
+
+<Example file="demo/app/Panels/GitHubPanel.php" />
+
+| Class | What it is | Covered in |
+|---|---|---|
+| `GitHubApiContract` | How the API of GitHub speaks: its headers, the names of its query, its pages in the `Link` header, its errors | <PageLink href="/tasks/api-contract/">Use an API you cannot change</PageLink> |
+| `GitHubAuthenticator` | The login on GitHub and its return | <PageLink href="/tasks/login/#a-login-made-somewhere-else">A login made somewhere else</PageLink> |
+| `Dashboard\DashboardPage` | The dashboard: a display and four tables, in columns and sections | <PageLink href="/tasks/dashboard/">Build a dashboard</PageLink> |
+| `Account\AccountSource` | The account of whoever signed in, the record of the display | <PageLink href="/tasks/dashboard/#4-show-the-values-of-a-record">Show the values of a record</PageLink> |
+| `Commits\CommitTable`, `PullRequests\PullRequestTable` | The commits and the pull requests of a repository, with a select filled by a source | <PageLink href="/tasks/select-options/">Fill a select from a source</PageLink> |
+| `Repositories\RecentRepositoryTable`, `Organisations\OrganisationTable` | Short lists with no way to another page | <PageLink href="/tasks/paginate-and-sort/#6-show-one-page-and-no-way-to-another">Show one page and no way to another</PageLink> |
+| `Organisations\OrganisationSource` | A source over the API of GitHub | <PageLink href="/tasks/api-contract/#6-name-the-contract-in-the-source">Name the contract in the source</PageLink> |
+| `Repositories\RepositorySource`, `Repositories\RepositoryTable` | The list of repositories | <PageLink href="/tasks/list-page/#more-of-a-column">More of a column</PageLink> |
+| `Issues\IssueSource`, `Issues\IssueTable` | The list of issues | <PageLink href="/tasks/filters/#a-blank-your-api-does-not-read-as-everything">A blank your API does not read as everything</PageLink>, and <PageLink href="/tasks/paginate-and-sort/#5-let-the-person-choose-the-size-of-a-page">a size of a page the person chooses</PageLink> |
+
 ## Who can sign in, and what differs
 
 Ana and Rui differ in their scopes, which the demo API gives with the session. Ana has `*`, every scope. Rui has only the four that read.
@@ -188,7 +250,7 @@ It is the API that refuses. The scopes of a session are information for a screen
 
 ## Where the data comes from
 
-Everything a panel of the demo shows comes from the demo API: plain PHP over SQLite, in a container of its own. It has 64 customers, 150 orders, three groups of customers and 180 events, what happened to the customers, and it filters, sorts, paginates, writes, validates and refuses for real. The demo application reads only the customers and the events so far. The [README of the demo API](https://github.com/trama-framework/demo-api#what-it-has) lists every call.
+Everything the admin panel shows comes from the demo API: plain PHP over SQLite, in a container of its own. It has 64 customers, 150 orders, three groups of customers and 180 events, what happened to the customers, and it filters, sorts, paginates, writes, validates and refuses for real. The demo application reads only the customers and the events so far. The [README of the demo API](https://github.com/trama-framework/demo-api#what-it-has) lists every call.
 
 The data is the same every time. Nothing in it is random, and the database is created again when the container of the API starts, so whatever was changed is gone after `make down` and `make demo`.
 
@@ -202,7 +264,7 @@ It puts every record back to the starting data and ends every session, so the pa
 
 ## The debug panel
 
-Both panels name the debug panel in `plugins()`, and the demo runs in debug mode, so every page has a bar at its foot. Click **Debug** on it, then the line of the request, to unfold it: it shows what Trama did for the page, what each middleware answered, who is signed in, each call to the demo API and each line written to the log. <PageLink href="/tasks/debug-panel/">Read the debug panel</PageLink> goes through it.
+The three panels name the debug panel in `plugins()`, and the demo runs in debug mode, so every page has a bar at its foot. Click **Debug** on it, then a line, to unfold that entry: each request is one, the page and, above it, the load of each of its blocks. An entry shows what Trama did for that request, what each middleware answered, who is signed in, each call to the demo API and each line written to the log. <PageLink href="/tasks/debug-panel/">Read the debug panel</PageLink> goes through it.
 
 To see the way that led to a page, sign out, open http://127.0.0.1:4320/admin/customers and sign in: the debug panel of the list of customers shows, under its own entry, the login, and under it the request that `RequireSession` sent to the login. Click the line of the login to unfold it and see its call to the demo API.
 
@@ -214,6 +276,7 @@ The gallery shows every component of Trama running, in each of its states, with 
 |---|---|---|
 | Admin | http://127.0.0.1:4320/admin/_trama/gallery | Yes |
 | Acme | http://127.0.0.1:4320/acme/_trama/gallery | No |
+| GitHub | http://127.0.0.1:4320/github/_trama/gallery | Yes, on GitHub |
 
 It is also the link **Gallery** at the right of the bar of the debug panel, and the button "Component gallery" of the welcome page. It is not an entry of the menu.
 
@@ -235,3 +298,4 @@ The gallery exists only while the application runs with `APP_DEBUG=true`, which 
 
 - <PageLink href="/tasks/theme/">Give a panel its look</PageLink>: how the Acme panel got its theme.
 - <PageLink href="/tasks/list-page/">Build a list page</PageLink>: the list of customers, class by class.
+- <PageLink href="/tasks/api-contract/">Use an API you cannot change</PageLink>: how the panel over GitHub reads an API that is not of Trama.

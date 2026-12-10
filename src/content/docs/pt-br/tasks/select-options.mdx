@@ -1,0 +1,112 @@
+---
+title: Preencha um select a partir de um source
+description: Dê a um filtro um select cujas opções são os registros que um source responde quando a tela abre, deixe a pessoa buscar dentro dele, e faça a primeira opção vir escolhida.
+sidebar:
+  order: 8
+---
+
+import Example from '../../../../components/Example.astro';
+import PageLink from '../../../../components/PageLink.astro';
+
+Ao final um filtro da sua tabela é um select cujas opções não estão escritas no código: elas são os registros que um source responde quando a tela abre, como os repositórios de quem entrou. A pessoa pode buscar dentro da lista, e a primeira opção pode vir escolhida.
+
+Um select de uma lista fixa, com `options()`, está em <PageLink href="/tasks/filters/">Filtre uma lista</PageLink>. Esta página é para uma lista que só é conhecida quando a tela abre, e curta o bastante para ser lida inteira.
+
+## Antes de começar
+
+- Uma tabela com filtros. <PageLink href="/tasks/filters/">Filtre uma lista</PageLink> termina com uma.
+- Um source que lista os registros de que as opções são feitas. <PageLink href="/tasks/list-page/#2-escreva-o-source">Construa uma página de lista</PageLink> escreve um.
+
+## Os passos
+
+### 1. Tire as opções de um source
+
+Os commits do dashboard da demonstração, no painel sobre o GitHub, são de um repositório que a pessoa escolhe. A tabela tem um filtro, um select dos repositórios:
+
+<Example file="demo/app/GitHub/Commits/CommitTable.php" />
+
+`->optionsFrom(RepositorySource::class, 'fullName', 'fullName')` faz uma opção de cada registro que o source responde:
+
+| Argumento | O que é |
+|---|---|
+| A classe de um source | O source que lista os registros |
+| `value` | O nome da propriedade do registro que vira o valor da opção: o que é enviado à sua API, e escrito no endereço |
+| `label` | O nome da propriedade que a pessoa lê |
+
+Os dois são iguais aqui: um repositório é escolhido pelo nome completo, `acme/loom`. Eles podem ser diferentes. O filtro do dono da lista de repositórios do painel, em `demo/app/GitHub/Repositories/RepositoryTable.php`, é escrito `->optionsFrom(OwnerSource::class, 'id', 'login')`: o id é enviado, e o login é lido.
+
+**O source é chamado uma vez, pela primeira página, quando a tela é montada.** A página pede tantos registros quanto a API responde em uma página: o que o contrato do source diz em `$config->pagination->largestSize()`, 100 quando ele não diz nada, e 100 para um source que não lê uma API. O select nunca segue as próximas páginas: isso seria um número de chamadas que ninguém escolheu.
+
+Quando o source diz que há mais registros do que vieram, o select mostra os primeiros, e o (i) dele diz isso: "Shows the first 100."
+
+![Um select da galeria da demonstração no modo escuro, com opções de um source: o rótulo City, um (i) ao lado, e Porto escolhido. Sobre o (i), uma dica com duas linhas: a dica do projeto "The cities where Acme has a loom." e a linha do Trama "Shows the first 6."](../../../../assets/gallery-select-hint.png)
+
+**A lista é guardada para a requisição.** Dois campos que pedem a mesma coisa ao mesmo source em uma requisição dividem uma chamada. Nada é guardado de uma requisição para a outra, então um registro criado um minuto antes está na lista.
+
+**Um source que falha** deixa o select sem opções, e o (i) dele diz "The list could not be read." A tabela e a página continuam desenhando.
+
+### 2. Deixe a pessoa buscar na lista
+
+`->searchable()` coloca um texto no topo da lista aberta. O que a pessoa digita estreita as opções, no navegador: nada é pedido à sua API. Funciona também em uma lista escrita com `options()`.
+
+![Um select da galeria da demonstração no modo escuro, aberto: o rótulo Language, a caixa com "Select an option", e abaixo dela a lista aberta com o texto "py" digitado no topo e uma opção restante, Python](../../../../assets/gallery-select-searching.png)
+
+### 3. Faça a primeira opção vir escolhida
+
+`->selectedFirst()` é o `selected()` de uma lista que não é conhecida quando o código é escrito: a primeira opção que o source responde vem escolhida quando a tela abre. Ele não escreve nada no endereço, e a pessoa limpa essa opção como qualquer outro filtro.
+
+Com uma lista que veio vazia, nada é escolhido.
+
+Um select de um source também pode receber `selected('acme/loom')`. Essa opção é conferida quando as opções são lidas: quando ela não veio, nada é escolhido, e nada falha, porque os dados de uma API mudam.
+
+### 4. Chame de novo assim que mudar
+
+A tabela de commits tem um filtro, e um clique em "Apply" para um select é um clique a mais. O `config()` dela, no arquivo acima, escreve `$config->filters->applyOnChange()->labelsInside()`: os filtros são aplicados quando mudam, e os rótulos ficam dentro dos campos.
+
+Uma tabela cujos filtros são aplicados quando mudam, e cujos filtros são todos selects com `selectedFirst()`, não desenha "Clear": não há para onde voltar que a pessoa fosse querer. <PageLink href="/tasks/filters/#aplique-quando-um-campo-muda">Aplique quando um campo muda</PageLink> trata das duas escolhas.
+
+## O que uma mudança custa
+
+Uma mudança de um select com opções de um source custa duas chamadas: o source das opções é chamado de novo, para conferir que o valor escolhido é um deles, e depois a lista.
+
+## A largura de um select
+
+A largura de um select não depende do que está escolhido nele. O valor escolhido fica em uma linha: o que não cabe termina em reticências, e o texto inteiro fica em uma dica. Uma opção da lista aberta que não cabe termina do mesmo jeito.
+
+![Um select da galeria da demonstração no modo escuro, com o rótulo Repository e um valor longo, "acme/the-weaving-machine-of-the-north-workshop-and-its-many-threads", em uma linha que termina em reticências antes da seta](../../../../assets/gallery-select-long-value.png)
+
+## O que acabou de acontecer
+
+- **As opções são registros.** Um source responde as opções como responde uma lista, e dois nomes de propriedades dizem o que é enviado e o que é lido.
+- **Uma chamada, e nunca mais.** A primeira página, no tamanho que a API responde, uma vez por requisição. O select diz quando mostra só as primeiras.
+- **A busca é no navegador.** Digitar na lista não pede nada à sua API.
+- **Nada é guardado entre requisições.** Nenhum cache esconde um registro criado um minuto antes.
+
+:::note[Vindo do Filament]
+- Não existe `relationship()` nem `getSearchResultsUsing()`. Um select tira as opções de um source, com `optionsFrom()`, e `searchable()` estreita a lista que ele já tem.
+- Não existe `preload()`: as opções são lidas quando a tela é montada, uma vez.
+:::
+
+## O que ainda não dá para fazer
+
+- **Sem busca que chama o source enquanto a pessoa digita.** Uma lista longa demais para ser lida inteira ainda não é atendida.
+- **Sem avatar nas opções.**
+- **Sem select cujas opções dependem de outro campo.**
+- **Só em um filtro.** Um select com opções de um source é um filtro de uma tabela: os formulários ainda não existem.
+
+## Quando dá errado
+
+| Mensagem, ou o que você vê | Causa | O que fazer |
+|---|---|---|
+| `The table [...] lists the select [...] in filters() with both options() and optionsFrom(). A select has one list: [...]` | O select tem uma lista fixa e um source | Mantenha um dos dois |
+| `The table [...] lists the select [...] in filters() with neither options() nor optionsFrom(). [...]` | O select não tem lista | Escreva `options()` ou `optionsFrom()` |
+| `The table [...] says both selected() and selectedFirst() in the filter [...]. One option comes selected, at most.` | Duas opções foram pedidas para vir escolhidas | Mantenha um dos dois |
+| `A select takes its options from [...], and a record of it, a [...], has no [...] that is a text, a number or a reference.` | O nome dado como `value` ou `label` não é uma propriedade do registro, ou é de outro tipo | Dê o nome de uma propriedade do model, como está escrito na classe |
+| O (i) diz "Shows the first 100." | O source tem mais registros do que a API responde em uma página | Nada, para uma lista que é lida inteira. Estreite o que o source lista, ou espere um select que busca no source |
+| O (i) diz "The list could not be read." | A chamada do source falhou | Abra o <PageLink href="/tasks/debug-panel/">painel de debug</PageLink>: a chamada e o status dela estão na entrada da tabela |
+| Uma opção escrita em `selected()` não vem escolhida | Ela não está entre os registros que o source respondeu | Nada falha. Confira o valor com o que o source responde |
+
+## Próximos passos
+
+- <PageLink href="/tasks/dashboard/">Construa um dashboard</PageLink>: a página em que estão os commits e os pull requests.
+- <PageLink href="/reference/screen/form/select-field/">SelectField</PageLink> na Referência: todos os métodos, com as assinaturas.

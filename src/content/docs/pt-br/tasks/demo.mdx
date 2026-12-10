@@ -1,6 +1,6 @@
 ---
 title: Rode a demonstração
-description: Suba a aplicação de demonstração que acompanha o framework, entre nela e saiba o que cada um dos dois painéis mostra e qual arquivo abrir para ver como ele é escrito.
+description: Suba a aplicação de demonstração que acompanha o framework, entre nela e saiba o que cada um dos três painéis mostra e qual arquivo abrir para ver como ele é escrito.
 sidebar:
   order: 2
 ---
@@ -10,7 +10,7 @@ import PageLink from '../../../../components/PageLink.astro';
 
 Ao final a aplicação de demonstração do Trama roda na sua máquina, você está dentro dela e sabe qual arquivo está por trás de cada tela.
 
-A demonstração é uma aplicação Laravel pequena com dois painéis, guardada na pasta `demo` do [repositório do framework](https://github.com/trama-framework/framework). Todo exemplo desta documentação é um arquivo dela. Esta é a lista de clientes, em `/admin/customers`:
+A demonstração é uma aplicação Laravel pequena com três painéis, guardada na pasta `demo` do [repositório do framework](https://github.com/trama-framework/framework). Todo exemplo desta documentação é um arquivo dela. Esta é a lista de clientes, em `/admin/customers`:
 
 ![A lista de clientes da demonstração no modo escuro: o logo do Trama no topo, um menu à esquerda com duas entradas, Customers, destacada em verde-limão, e Activity, o título "Customers" e uma tabela com as colunas Name, Email e Group, cuja primeira linha é Ada Lovelace, ada.lovelace@example.com, Retail. Acima do cabeçalho da tabela, uma linha com dois filtros, Name e Blocked, com "Active" selecionado, e os botões "Apply" e "Clear". Os cabeçalhos de Name e de Email têm uma seta pequena, o controle para ordenar por eles. No pé, a barra do painel de debug: Debug, GET /admin/customers, o tempo, 1 API call, e um link Gallery](../../../../assets/demo-customers.png)
 
@@ -81,20 +81,22 @@ Ele para a demonstração e a API de demonstração e remove os containers delas
 - **As pessoas e os clientes estão na API.** O email e a senha que você digitou foram enviados para a API de demonstração, e foi ela que respondeu com uma sessão. A aplicação de demonstração não guarda lista de usuários.
 - **Dois containers, dois endereços.** A demonstração chega à API em `http://api:4324`, o endereço em `TRAMA_API_URL` do arquivo `.env` dela. Da sua máquina a mesma API está em http://127.0.0.1:4324, e a descrição dela está em http://127.0.0.1:4324/openapi.yaml.
 
-## Os dois painéis
+## Os três painéis
 
-A aplicação de demonstração tem dois painéis, cada um uma classe em `demo/app/Panels`, e `demo/routes/web.php` entrega as rotas dos dois ao roteador. O endereço `/` da aplicação manda você para `/admin`.
+A aplicação de demonstração tem três painéis, cada um uma classe em `demo/app/Panels`, e `demo/routes/web.php` entrega as rotas dos três ao roteador. O endereço `/` da aplicação manda você para `/admin`. Os endereços da tabela ficam abaixo de http://127.0.0.1:4320.
 
-| | Admin | Acme |
-|---|---|---|
-| Endereço | http://127.0.0.1:4320/admin | http://127.0.0.1:4320/acme |
-| Pede para você entrar | Sim, em todas as páginas e na galeria | Não. Ele não tem página de login |
-| Mostra | A página de login, a página de boas-vindas, a lista de clientes, a lista Activity | A página de boas-vindas |
-| Menu | Customers, Activity | Nenhum, então ele não tem barra lateral |
-| No pé de cada página | O painel de debug | O painel de debug |
-| No pé da barra lateral | O código de suporte da requisição | Nada: ele não tem barra lateral |
-| Aparência | Os padrões do Trama com o logo do Trama, sempre escuro | Outro tema: índigo, IBM Plex Sans, cantos pequenos, sem sombras, sempre claro |
-| Classe | `demo/app/Panels/AdminPanel.php` | `demo/app/Panels/AcmePanel.php` |
+| | Admin | Acme | GitHub |
+|---|---|---|---|
+| Endereço | `/admin` | `/acme` | `/github` |
+| Pede para você entrar | Sim, em todas as páginas e na galeria, com um formulário | Não. Ele não tem página de login | Sim, em todas as páginas e na galeria, pelo GitHub |
+| Os dados vêm de | A API de demonstração | Nenhum lugar: ele não tem lista | A API de verdade do GitHub |
+| Mostra | A página de login, a página de boas-vindas, a lista de clientes, a lista Activity | A página de boas-vindas | A página de login, o dashboard, a lista de repositórios, a lista de issues |
+| Menu | Customers, Activity | Nenhum, então ele não tem barra lateral | Dashboard, Repositories, Issues |
+| No pé de cada página | O painel de debug | O painel de debug | O painel de debug |
+| No pé da barra lateral | O código de suporte da requisição | Nada: ele não tem barra lateral | Nada |
+| Aparência | Os padrões do Trama com o logo do Trama, sempre escuro | Outro tema: índigo, IBM Plex Sans, cantos pequenos, sem sombras, sempre claro | Os padrões do Trama: o nome dele no lugar de um logo, claro ou escuro conforme o sistema |
+| Funciona quando a demonstração sobe | Sim | Sim | Não: precisa de [um OAuth App seu](#configure-o-painel) |
+| Classe | `AdminPanel` | `AcmePanel` | `GitHubPanel` |
 
 ### O painel admin
 
@@ -178,6 +180,66 @@ Um segundo painel na mesma aplicação, para mostrar que cada painel tem uma apa
 
 O tema dele é `demo/app/Themes/AcmeTheme.php`, um tema que muda tudo o que um tema pode mudar. <PageLink href="/tasks/theme/">Defina a aparência do painel</PageLink> passa por ele.
 
+### O painel sobre o GitHub
+
+Um painel sobre a API REST do GitHub: uma API que não foi escrita para o Trama, e que a demonstração não pode mudar. Quem abre `/github` entra pelo GitHub, e chega a um dashboard do que a própria conta vê lá, com as listas dos repositórios e das issues dela a um clique.
+
+**Ele fala com o GitHub de verdade.** Quando você usa este painel, cada bloco é uma chamada a `api.github.com` com o token de quem entrou. Nada nele é simulado. Só os testes automáticos do framework rodam sobre respostas gravadas, escritas à mão com dados inventados.
+
+**Ele só lê, nesta versão.** Ele mostra a conta, os repositórios, as organizações, os commits, os pull requests e as issues dela, e não escreve nada no GitHub.
+
+| Tela | Endereço | Mostra |
+|---|---|---|
+| Dashboard | `/github` | Quem é a conta e os números dela, os seis repositórios que receberam push por último, as organizações dela, e os últimos commits e pull requests de um repositório escolhido em um select. Cada parte carrega quando é vista, e falha sozinha |
+| Repositories | `/github/repositories` | Os repositórios da conta: os dela, os em que ela colabora, e os das organizações dela. Filtros por dono e por visibilidade, ordenação por nome e por último push, e um tamanho de página que a pessoa escolhe |
+| Issues | `/github/issues` | As issues de todos os repositórios que a conta vê, entre elas os pull requests, cada um dito como o que é. Abre nas abertas, com filtros por estado, por de quem são e por repositório, ordenação pela última atualização, e um tamanho de página que a pessoa escolhe |
+
+Ele não vem configurado quando a demonstração sobe. Sem um OAuth App, a página de login dele diz o que fazer e não manda ninguém para o GitHub:
+
+![A página de login do painel sobre o GitHub no modo escuro, com o nome GitHub no topo e o título "This panel is not set up yet". Abaixo, "It signs people in on GitHub, and it needs an OAuth App of yours to do so." e quatro passos numerados: criar um OAuth App no GitHub, dar a ele um endereço de callback que termina em /github/login/callback, definir GITHUB_CLIENT_ID e GITHUB_CLIENT_SECRET em demo/.env, e abrir a página de novo. À direita, o padrão de trama do tema padrão](../../../../assets/github-not-configured.png)
+
+#### Configure o painel
+
+O painel faz as pessoas entrarem com um OAuth App que é seu, na sua conta do GitHub.
+
+1. No GitHub, abra Settings, depois Developer settings, depois OAuth Apps, e crie um OAuth App novo.
+2. Dê a ele o endereço de callback que a página acima mostra. A página escreve o endereço com o endereço em que você abriu a demonstração: aberta em `http://localhost:4320`, ele é `http://localhost:4320/github/login/callback`. Copie da página, do jeito que está.
+3. No arquivo `demo/.env`, coloque nos dois nomes o id desse app e um segredo que você cria para ele:
+
+   ```ini title="demo/.env (trecho)"
+   GITHUB_CLIENT_ID=the-client-id-of-your-oauth-app
+   GITHUB_CLIENT_SECRET=a-client-secret-of-your-oauth-app
+   ```
+
+4. Pare a demonstração e suba de novo, como no [passo 4](#4-pare) e no [passo 2](#2-suba-a-demonstração).
+5. Abra `/github` no mesmo endereço que você deu ao GitHub, como `http://localhost:4320/github`. O GitHub só manda as pessoas de volta para o endereço de callback que ele conhece. A página de login agora tem um botão, que leva você ao GitHub. Autorize o acesso lá, e o GitHub manda você de volta já dentro.
+
+`demo/.env` não é guardado no Git. Nunca escreva o id ou o segredo em um arquivo do repositório.
+
+**Que acesso ele pede.** O painel pede ao GitHub acesso completo à conta que entra: os escopos `repo` e `read:org`. Isso inclui repositórios privados, e as organizações a que a pessoa pertence. As listas mostram o que aquela conta vê, entre eles os repositórios privados, a quem estiver olhando a tela.
+
+**Quem configura responde pelo acesso que ele dá.** O OAuth App, o segredo dele e a conta que entra são seus. Uma demonstração com este painel configurado, rodando onde outras pessoas alcançam, deixa cada uma delas entrar com a própria conta pelo seu app. Rode na sua máquina.
+
+O arquivo `demo/.env` também tem `GITHUB_WORK_REPOSITORY`. Nada lê esse nome nesta versão: ele é para uma versão futura.
+
+#### As classes
+
+Tudo do GitHub está em `demo/app/GitHub`, e nada dele está no Trama:
+
+<Example file="demo/app/Panels/GitHubPanel.php" />
+
+| Classe | O que é | Tratada em |
+|---|---|---|
+| `GitHubApiContract` | Como a API do GitHub fala: os cabeçalhos, os nomes da query, as páginas no cabeçalho `Link`, os erros | <PageLink href="/tasks/api-contract/">Use uma API que você não pode mudar</PageLink> |
+| `GitHubAuthenticator` | O login no GitHub e a volta dele | <PageLink href="/tasks/login/#um-login-feito-em-outro-lugar">Um login feito em outro lugar</PageLink> |
+| `Dashboard\DashboardPage` | O dashboard: um display e quatro tabelas, em colunas e seções | <PageLink href="/tasks/dashboard/">Construa um dashboard</PageLink> |
+| `Account\AccountSource` | A conta de quem entrou, o registro do display | <PageLink href="/tasks/dashboard/#4-mostre-os-valores-de-um-registro">Mostre os valores de um registro</PageLink> |
+| `Commits\CommitTable`, `PullRequests\PullRequestTable` | Os commits e os pull requests de um repositório, com um select preenchido por um source | <PageLink href="/tasks/select-options/">Preencha um select a partir de um source</PageLink> |
+| `Repositories\RecentRepositoryTable`, `Organisations\OrganisationTable` | Listas curtas sem caminho para outra página | <PageLink href="/tasks/paginate-and-sort/#6-mostre-uma-página-e-nenhum-caminho-para-outra">Mostre uma página e nenhum caminho para outra</PageLink> |
+| `Organisations\OrganisationSource` | Um source sobre a API do GitHub | <PageLink href="/tasks/api-contract/#6-indique-o-contrato-no-source">Indique o contrato no source</PageLink> |
+| `Repositories\RepositorySource`, `Repositories\RepositoryTable` | A lista de repositórios | <PageLink href="/tasks/list-page/#mais-de-uma-coluna">Mais de uma coluna</PageLink> |
+| `Issues\IssueSource`, `Issues\IssueTable` | A lista de issues | <PageLink href="/tasks/filters/#um-branco-que-a-sua-api-não-lê-como-tudo">Um branco que a sua API não lê como tudo</PageLink>, e <PageLink href="/tasks/paginate-and-sort/#5-deixe-a-pessoa-escolher-o-tamanho-de-uma-página">um tamanho de página que a pessoa escolhe</PageLink> |
+
 ## Quem pode entrar, e o que muda
 
 Ana e Rui diferem nos escopos, que a API de demonstração entrega com a sessão. Ana tem `*`, todos os escopos. Rui tem só os quatro de leitura.
@@ -188,7 +250,7 @@ Por enquanto o painel só lê, os clientes e o que aconteceu com eles, e os dois
 
 ## De onde vêm os dados
 
-Tudo o que um painel da demonstração mostra vem da API de demonstração: PHP puro sobre SQLite, em um container próprio. Ela tem 64 clientes, 150 pedidos, três grupos de clientes e 180 eventos, o que aconteceu com os clientes, e filtra, ordena, pagina, escreve, valida e recusa de verdade. Por enquanto a aplicação de demonstração só lê os clientes e os eventos. O [README da API de demonstração](https://github.com/trama-framework/demo-api#what-it-has) lista todas as chamadas.
+Tudo o que o painel admin mostra vem da API de demonstração: PHP puro sobre SQLite, em um container próprio. Ela tem 64 clientes, 150 pedidos, três grupos de clientes e 180 eventos, o que aconteceu com os clientes, e filtra, ordena, pagina, escreve, valida e recusa de verdade. Por enquanto a aplicação de demonstração só lê os clientes e os eventos. O [README da API de demonstração](https://github.com/trama-framework/demo-api#what-it-has) lista todas as chamadas.
 
 Os dados são os mesmos toda vez. Nada neles é aleatório, e o banco de dados é criado de novo quando o container da API sobe, então o que foi alterado some depois de `make down` e `make demo`.
 
@@ -202,7 +264,7 @@ Ele devolve todos os registros aos dados iniciais e encerra todas as sessões, e
 
 ## O painel de debug
 
-Os dois painéis indicam o painel de debug em `plugins()`, e a demonstração roda no modo debug, então toda página tem uma barra no pé. Clique em **Debug** nela, depois na linha da requisição, para abrir a entrada: ela mostra o que o Trama fez pela página, o que cada middleware respondeu, quem entrou, cada chamada à API de demonstração e cada linha escrita no log. <PageLink href="/tasks/debug-panel/">Leia o painel de debug</PageLink> passa por ele.
+Os três painéis indicam o painel de debug em `plugins()`, e a demonstração roda no modo debug, então toda página tem uma barra no pé. Clique em **Debug** nela, depois em uma linha, para abrir aquela entrada: cada requisição é uma, a página e, acima dela, o carregamento de cada bloco dela. Uma entrada mostra o que o Trama fez por aquela requisição, o que cada middleware respondeu, quem entrou, cada chamada à API de demonstração e cada linha escrita no log. <PageLink href="/tasks/debug-panel/">Leia o painel de debug</PageLink> passa por ele.
 
 Para ver o caminho que levou a uma página, saia, abra http://127.0.0.1:4320/admin/customers e entre: o painel de debug da lista de clientes mostra, abaixo da entrada dela, o login, e abaixo dele a requisição que o `RequireSession` mandou para o login. Clique na linha do login para abrir a entrada e ver a chamada dele à API de demonstração.
 
@@ -214,6 +276,7 @@ A galeria mostra cada componente do Trama rodando, em cada um dos estados, com a
 |---|---|---|
 | Admin | http://127.0.0.1:4320/admin/_trama/gallery | Sim |
 | Acme | http://127.0.0.1:4320/acme/_trama/gallery | Não |
+| GitHub | http://127.0.0.1:4320/github/_trama/gallery | Sim, no GitHub |
 
 Ela também é o link **Gallery** à direita da barra do painel de debug, e o botão "Component gallery" da página de boas-vindas. Ela não é uma entrada do menu.
 
@@ -235,3 +298,4 @@ A galeria só existe enquanto a aplicação roda com `APP_DEBUG=true`, que é co
 
 - <PageLink href="/tasks/theme/">Defina a aparência do painel</PageLink>: como o painel Acme ganhou o tema dele.
 - <PageLink href="/tasks/list-page/">Construa uma página de lista</PageLink>: a lista de clientes, classe por classe.
+- <PageLink href="/tasks/api-contract/">Use uma API que você não pode mudar</PageLink>: como o painel sobre o GitHub lê uma API que não é do Trama.

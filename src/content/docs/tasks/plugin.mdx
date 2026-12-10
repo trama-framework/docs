@@ -2,7 +2,7 @@
 title: Write a plugin
 description: Write a plugin, a part of a panel delivered by a package, that draws at the foot of the sidebar or at the foot of the page from the record of the request, and name it in a panel.
 sidebar:
-  order: 11
+  order: 14
 ---
 
 import Example from '../../../components/Example.astro';
@@ -121,7 +121,7 @@ The demo application has no plugin of its own that draws in `footer()`. The debu
 | `pageClass` | The class of the page, or `null` on a screen that is not a page, such as the gallery |
 | `block` | The class of the block, on the update of a block. `null` on the opening of a page |
 | `asked` | A `BlockCall`: on the update of a block, the method that was asked of it. `null` on the opening of a page, and on an update that called no method |
-| `blocks` | A list of `BlockRun`: each block that ran while the page opened, in order. Empty on the update of a block, which is the record of that block alone |
+| `blocks` | A list of `BlockRun`: each block that ran while the page opened, in order. Only a block written `->withPage()` does: a block that loads when it is seen has a record of its own, as an update. Empty on the update of a block, which is the record of that block alone |
 | `durationMs` | How long the request took, up to the moment the record was read |
 | `middleware` | A list of `MiddlewareStep`: each middleware declared for the page and what it answered |
 | `signedIn` | A `SignedIn`: who is signed in, or `null` for nobody |
@@ -152,7 +152,7 @@ Both methods are only called for a request that draws, so the record they receiv
 
 **Where a query and headers are never kept.** In every record of `ledHere`, a login and its return among them, `query`, `headers`, `asked` and `blocks` come empty, and so do `query`, `sentHeaders` and `answerHeaders` of each of its calls, whose `answer` is `null`. `sessionEnded` is kept there: it is a reason, and says nothing of a person. The class is the same: a query can carry a code or a token, and nothing of the kind is ever kept in a session. A screen that is not a page, such as the gallery, has no `query` and no `headers` either. <PageLink href="/tasks/debug-panel/#where-a-query-and-headers-are-never-shown">Read the debug panel</PageLink> has the whole table.
 
-A name of the query of a call is hidden only when the contract of the API declares it, in `hiddenQueryNames()`. <PageLink href="/tasks/paginate-and-sort/#a-value-of-the-query-that-must-not-be-read">A value of the query that must not be read</PageLink> shows how.
+A name of the query of a call is hidden only when the contract of the API declares it, in `config()`, with `$config->query->hide()`. <PageLink href="/tasks/api-contract/#a-value-of-the-query-that-must-not-be-read">A value of the query that must not be read</PageLink> shows how.
 
 What each middleware answer means, and why a middleware can be "Unknown", is in <PageLink href="/tasks/debug-panel/#middleware">Read the debug panel</PageLink>.
 

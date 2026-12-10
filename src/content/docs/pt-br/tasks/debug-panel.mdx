@@ -2,7 +2,7 @@
 title: Leia o painel de debug
 description: Indique o painel de debug em um painel e leia, no pé de cada página, o que o Trama fez por aquela requisição, a query e os cabeçalhos dela, os blocos que rodaram, o que cada middleware respondeu, quem entrou, cada chamada à API e cada linha escrita no log.
 sidebar:
-  order: 10
+  order: 13
 ---
 
 import Example from '../../../../components/Example.astro';
@@ -10,9 +10,9 @@ import PageLink from '../../../../components/PageLink.astro';
 
 Ao final cada página do seu painel tem uma barra no pé, enquanto a aplicação roda no modo debug, e um clique nela mostra o que aconteceu naquela requisição: a página e a query dela, os blocos que rodaram, o que cada middleware respondeu, quem entrou, cada chamada à sua API como ela foi feita, e cada linha que o Trama escreveu no log.
 
-Esta é a lista de clientes da aplicação de demonstração em `/admin/customers?page=2&sort=name&dir=desc`, com o painel de debug aberto e a entrada da página aberta:
+Esta é a lista de clientes da aplicação de demonstração em `/admin/customers?page=2&sort=name&dir=desc`, com o painel de debug aberto. A tabela da página carregou depois da página, em uma requisição própria, e essa requisição é a entrada do topo, aberta:
 
-![A lista de clientes da demonstração no modo escuro, com um menu de duas entradas, Customers e Activity, e o painel de debug aberto sobre os dois terços de baixo da página. A barra no topo dele tem listras diagonais em um vermelho apagado e, à direita, dois botões de ícone separados por uma linha vertical: um que recolhe todas as entradas, e um X. A única entrada dele, GET /admin/customers?page=2&sort=name&dir=desc, está aberta, e tem partes que se recolhem, cada uma com um pequeno triângulo. Request: o trace id, a requisição com a query, o painel App\Panels\AdminPanel, a página App\Customers\CustomerListPage, o tempo, Ended: Drawn, Ana Souza como a pessoa que entrou, com o escopo *, e quando o token acaba. Request headers, recolhida. Blocks: CustomerTable, o tempo dele, e GET /customers?blocked=false&order_by=name&order_dir=desc&page=2&page_size=25 200. Middleware: RequireSession declarado no painel, com a resposta Passed em verde. API calls: CustomerSource, GET, o mesmo caminho e a mesma query, status 200, uma tentativa, um span id, a resposta "25 records, 7.5 KB", recolhida, e "3 headers", recolhido. Bem embaixo a barra, com as mesmas listras: Debug, a requisição com a query, o tempo, 1 API call, e um link Gallery à direita](../../../../assets/debug-panel.png)
+![A lista de clientes da demonstração no modo escuro, com o painel de debug aberto sobre os dois terços de baixo da página. A barra no topo dele tem listras diagonais em um vermelho apagado e, à direita, dois botões de ícone separados por uma linha vertical: um que recolhe todas as entradas, e um X. A primeira entrada, "Update of CustomerTable: load()", 1 API call, está aberta. Request: o trace id, a requisição POST para o endereço de atualização do Livewire, o painel App\Panels\AdminPanel, a página App\Customers\CustomerListPage, o bloco App\Customers\CustomerTable, Asked: load(), o tempo, Ended: Drawn, Ana Souza como a pessoa que entrou, com o escopo *, e quando o token acaba. Middleware: RequireSession declarado no painel, com a resposta Passed em verde. API calls: CustomerSource, GET /customers?blocked=false&order_by=name&order_dir=desc&page=2&page_size=25, status 200, uma tentativa, um span id e a resposta "25 records, 7.5 KB", recolhida. Bem embaixo a barra, com as mesmas listras: Debug, GET /admin/customers?page=2&sort=name&dir=desc, o tempo, 0 API calls, 1 block update, e um link Gallery à direita](../../../../assets/debug-panel.png)
 
 ## Antes de começar
 
@@ -33,15 +33,15 @@ Essa linha é tudo. O painel Acme da demonstração também indica o plugin, do 
 
 Toda página do painel agora tem uma barra no pé. Ela também aparece na página de boas-vindas e na galeria, e não aparece na página de login.
 
-![O pé da tela da lista de clientes: duas linhas da tabela e, abaixo delas, uma barra de listras diagonais em um vermelho apagado com o ícone de um inseto, a palavra Debug e uma seta, a requisição GET /admin/customers, o tempo e 1 API call, e um link Gallery à direita](../../../../assets/debug-bar.png)
+![O pé da tela da lista de clientes: duas linhas da tabela e o código de suporte no pé da barra lateral, e abaixo deles uma barra de listras diagonais em um vermelho apagado com o ícone de um inseto, a palavra Debug e uma seta, a requisição GET /admin/customers, o tempo, 0 API calls e 1 block update, e um link Gallery à direita](../../../../assets/debug-bar.png)
 
-A barra diz a requisição, quanto tempo ela levou até o momento em que a barra foi desenhada, e quantas chamadas à API ela fez.
+A barra diz a requisição da página, quanto tempo ela levou até o momento em que a barra foi desenhada, quantas chamadas à API ela fez, e quantas atualizações de blocos vieram depois dela. A própria página não fez chamada nenhuma: a tabela dela carrega depois, como uma atualização de um bloco.
 
 **As listras são o jeito de reconhecer o painel de debug.** A barra tem um fundo de listras diagonais em um vermelho apagado, em todo tema, então ela nunca é confundida com uma parte do seu painel. A barra no topo do painel aberto tem as mesmas listras.
 
 **Um clique em qualquer lugar da barra abre o painel**, e outro clique nela fecha, do mesmo jeito que o botão **Debug**. O link **Gallery** só abre a galeria.
 
-**O painel aberto mostra a requisição em uma linha**: o que foi pedido, o tempo e as chamadas, como "GET /admin/customers 17.3 ms, 1 API call". Essa linha é uma entrada, recolhida. Clique nela para abrir a entrada e ler o que está dentro, e clique de novo para recolher.
+**O painel aberto mostra a requisição em uma linha**: o que foi pedido, o tempo e as chamadas, como "Update of CustomerTable: load() 4.1 ms, 1 API call". Essa linha é uma entrada, recolhida. Clique nela para abrir a entrada e ler o que está dentro, e clique de novo para recolher.
 
 O painel aberto também fecha pelo X à direita da barra do topo, e pela tecla Escape.
 
@@ -61,7 +61,7 @@ Para tirar o painel de vez, tire a linha de `plugins()`.
 
 ## O que o painel de debug mostra
 
-O painel aberto tem uma entrada para a página, mais uma para cada atualização de um bloco que veio depois dela, e uma para cada requisição que levou até a página. Cada entrada tem as mesmas partes. Os textos do painel de debug são só em inglês.
+O painel aberto tem uma entrada para a página, mais uma para cada atualização de um bloco que veio depois dela, e uma para cada requisição que levou até a página. **Um bloco que carrega quando é visto é uma atualização própria**: a primeira entrada depois da página costuma ser o carregamento dele, "Update of CustomerTable: load()", que tem as chamadas da tabela. Cada entrada tem as mesmas partes. Os textos do painel de debug são só em inglês.
 
 **A entrada mais nova fica no topo.** A última atualização de um bloco vem primeiro, depois as atualizações anteriores, depois a página, depois as requisições que levaram até ela, a mais antiga por último.
 
@@ -127,13 +127,13 @@ Os cabeçalhos que o navegador enviou com a requisição da página. Esta parte 
 
 Os cabeçalhos aparecem uma vez, para a página. A atualização de um bloco divide os cabeçalhos com a página dela, então a entrada dela não tem essa parte.
 
-Esta é a lista de clientes em `/admin/customers?page=2`, com a entrada da página aberta, **Request headers** e os cabeçalhos da chamada abertos, e as outras partes recolhidas à mão:
+Esta é a lista de clientes em `/admin/customers?page=2`. A entrada da página está aberta, com **Request headers** aberto. A entrada do carregamento da tabela, acima dela, também está aberta, com a resposta e os cabeçalhos da chamada dela abertos. As outras partes foram recolhidas à mão:
 
-![O painel de debug aberto na lista de clientes, com uma entrada, GET /admin/customers?page=2. As partes Request, Blocks, Middleware e Log estão recolhidas. Request headers está aberta, uma tabela de Header e Value com três linhas: Accept, Accept-Language e User-Agent. API calls está aberta, com uma chamada de CustomerSource, GET /customers?blocked=false&page=2&page_size=25, status 200, a resposta "25 records, 7.5 KB" aberta em cinco linhas (Records: 25, Pagination: page 2 of 3, 25 a page, 57 in all, Fields com sete nomes, Can: create yes, e Size em bytes), e na última coluna "3 headers" aberto em três linhas: Sent Accept: application/json, Sent traceparent com o trace id e o span id, quebrado em uma segunda linha, e Answered Content-Type: application/json](../../../../assets/debug-headers.png)
+![O painel de debug aberto na lista de clientes, com duas entradas abertas. A primeira, Update of CustomerTable: load(), 1 API call, tem as partes Request, Middleware e Log recolhidas e API calls aberta, com uma chamada de CustomerSource, GET /customers?blocked=false&page=2&page_size=25, status 200, a resposta "25 records, 7.5 KB" aberta em cinco linhas (Records: 25, Pagination: page 2 of 3, 25 a page, 57 in all, Fields com sete nomes, Can: create yes, e Size em bytes), e "3 headers" aberto em três linhas: Sent Accept: application/json, Sent traceparent com o trace id e o span id, quebrado, e Answered Content-Type: application/json. A segunda, GET /admin/customers?page=2, 0 API calls, tem Request headers aberta, uma tabela de Header e Value com três linhas: Accept, Accept-Language e User-Agent, e as partes Request, Blocks, Middleware, API calls e Log recolhidas](../../../../assets/debug-headers.png)
 
 ### Blocks
 
-Cada bloco que rodou enquanto a página abria, em ordem:
+Cada bloco que veio pronto com a página, em ordem. **Um bloco que carrega quando é visto não aparece aqui**: ele roda em uma requisição própria, com uma entrada própria, "Update of CustomerTable: load()". Então uma página em que todo bloco carrega à parte, como a lista de clientes da demonstração, diz "This page has no block." Só um bloco escrito `->withPage()` roda enquanto a página abre:
 
 | Coluna | O que é |
 |---|---|
@@ -141,7 +141,7 @@ Cada bloco que rodou enquanto a página abria, em ordem:
 | Time | Quanto tempo o bloco levou para ser colocado e desenhado |
 | API calls | As chamadas que ele fez, cada uma com o método, o caminho com a query e o status, como `GET /customers?blocked=false&page=2&page_size=25 200`. "None" para um bloco que não fez nenhuma chamada |
 
-As chamadas são as mesmas que **API calls** lista, aqui debaixo do bloco que fez cada uma. Uma página sem blocos diz "This page has no block."
+As chamadas são as mesmas que **API calls** lista, aqui debaixo do bloco que fez cada uma.
 
 É uma lista plana, porque uma página do Trama é uma lista plana de blocos. Não é uma pilha, e o painel de debug não guarda stack trace.
 
@@ -197,7 +197,7 @@ Uma linha para cada chamada feita a uma API, na ordem em que foram feitas:
 | Answer | Um resumo do que a API respondeu, como "25 records, 7.5 KB". Um clique abre o resumo. "None" para uma chamada que não tem resumo |
 | Headers | Quantos cabeçalhos da chamada foram guardados, como "3 headers". Um clique abre a lista. "Not kept" onde eles nunca são guardados |
 
-**A query de uma chamada aparece inteira**, porque é ela que distingue uma chamada da outra, e é ela que você compara com o que a sua API recebeu. A única exceção é um nome que o seu projeto declara escondido, como uma chave que a sua API recebe na query: ele aparece como `api_key=[hidden]`. O Trama não adivinha quais são esses nomes. <PageLink href="/tasks/paginate-and-sort/#um-valor-da-query-que-não-pode-ser-lido">Um valor da query que não pode ser lido</PageLink> mostra como declarar um.
+**A query de uma chamada aparece inteira**, porque é ela que distingue uma chamada da outra, e é ela que você compara com o que a sua API recebeu. A única exceção é um nome que o seu projeto declara escondido, como uma chave que a sua API recebe na query: ele aparece como `api_key=[hidden]`. O Trama não adivinha quais são esses nomes. <PageLink href="/tasks/api-contract/#um-valor-da-query-que-não-pode-ser-lido">Um valor da query que não pode ser lido</PageLink> mostra como declarar um.
 
 A query é a que o Trama escreveu para a chamada. Uma query que um source escreve dentro do caminho, como em `/customers?active=1`, é cortada do caminho e não aparece.
 
@@ -238,19 +238,21 @@ Só as linhas do Trama aparecem, não o log inteiro da aplicação. Uma linha te
 
 ### A atualização de um bloco
 
-Depois que a página abriu, cada bloco conversa com o servidor por conta própria. Um clique em uma página de uma tabela, ou no cabeçalho de uma coluna ordenável, é uma atualização dessas. Cada atualização de um bloco é uma requisição própria, com uma entrada própria, acrescentada recolhida no topo da lista, acima da entrada da página. A barra conta essas atualizações: "1 block update". Uma atualização tem o próprio middleware, as próprias chamadas e as próprias linhas de log, e nada de outro bloco.
+Depois que a página abriu, cada bloco conversa com o servidor por conta própria. O primeiro carregamento de um bloco que carrega quando é visto é uma atualização dessas, e também um clique em uma página de uma tabela, ou no cabeçalho de uma coluna ordenável. Cada atualização de um bloco é uma requisição própria, com uma entrada própria, acrescentada recolhida no topo da lista, acima da entrada da página. A barra conta essas atualizações: "1 block update". Uma atualização tem o próprio middleware, as próprias chamadas e as próprias linhas de log, e nada de outro bloco.
 
 O título da entrada diz o que foi pedido ao bloco: "Update of CustomerTable: goToPage("2")". O mesmo texto está na linha **Asked**. Assim dá para distinguir uma troca de página de uma ordenação com a entrada ainda recolhida. Abra a entrada, e a chamada em **API calls** diz o que foi pedido à sua API por causa disso.
 
-Esta é a lista de clientes da demonstração depois de um clique na segunda página. A entrada da atualização está no topo. Ela foi aberta para a imagem, e duas partes dela foram recolhidas à mão. A entrada da página está abaixo dela, recolhida:
+Esta é a lista de clientes da demonstração depois de um clique na segunda página. A entrada dessa atualização está no topo. Ela foi aberta para a imagem, e duas partes dela foram recolhidas à mão. Abaixo dela, recolhidas, a entrada do carregamento da tabela, e depois a entrada da página:
 
-![A lista de clientes da demonstração no modo escuro, na segunda página, com o painel de debug aberto, abaixo da barra listrada do topo, com dois botões de ícone. A primeira entrada, "Update of CustomerTable: goToPage("2")", 1 API call, está aberta. Request: um trace id, a requisição POST para o endereço de atualização do Livewire, o painel App\Panels\AdminPanel, a página App\Customers\CustomerListPage, o bloco App\Customers\CustomerTable, Asked: goToPage("2"), o tempo, Ended: Drawn, e Ana Souza como a pessoa que entrou. Middleware, recolhida. API calls: uma chamada de CustomerSource, GET /customers?blocked=false&page=2&page_size=25, status 200, a resposta "25 records" com o tamanho, recolhida, e "3 headers", recolhido. Log, recolhida. Abaixo dela a segunda entrada, GET /admin/customers, 1 API call, recolhida em uma linha. Na barra: Debug, GET /admin/customers, o tempo, 1 API call, 1 block update](../../../../assets/debug-block-update.png)
+![A lista de clientes da demonstração no modo escuro, na segunda página, com o painel de debug aberto, abaixo da barra listrada do topo, com dois botões de ícone. A primeira entrada, "Update of CustomerTable: goToPage("2")", 1 API call, está aberta. Request: um trace id, a requisição POST para o endereço de atualização do Livewire, o painel App\Panels\AdminPanel, a página App\Customers\CustomerListPage, o bloco App\Customers\CustomerTable, Asked: goToPage("2"), o tempo, Ended: Drawn, e Ana Souza como a pessoa que entrou. Middleware, recolhida. API calls: uma chamada de CustomerSource, GET /customers?blocked=false&page=2&page_size=25, status 200, a resposta "25 records" com o tamanho, recolhida, e "3 headers", recolhido. Log, recolhida. Abaixo dela duas entradas recolhidas em uma linha cada: Update of CustomerTable: load(), 1 API call, e GET /admin/customers, 0 API calls. Na barra: Debug, GET /admin/customers, o tempo, 0 API calls, 2 block updates](../../../../assets/debug-block-update.png)
 
 **O que "Asked" mostra** depende de quem é o método:
 
 | O método | Aparece | Exemplo |
 |---|---|---|
-| Um que o Trama define. Para uma tabela: `goToPage`, `goToCursor`, `sortBy`, `showFromAddress` e `clearFilters` | O nome e os argumentos | `sortBy("name")`, `clearFilters()` |
+| O carregamento de um bloco que carrega quando é visto | O nome | `load()` |
+| "Try again" de um bloco cuja API falhou | O nome | `$refresh()` |
+| Um que o Trama define. Para uma tabela: `goToPage`, `goToCursor`, `sortBy`, `changeSize`, `showFromAddress` e `clearFilters` | O nome e os argumentos | `sortBy("name")`, `changeSize("50")`, `clearFilters()` |
 | `applyFilters`, o método de uma tabela que aplica os filtros dela | O nome, e `[not shown]` no lugar dos valores | `applyFilters([not shown])` |
 | Qualquer outro método, um que o seu projeto escreveu | Só o nome | `add, a method of the project: its arguments are not shown` |
 
@@ -272,9 +274,9 @@ Dois blocos atualizados em uma requisição dividem o trace id dessa requisiçã
 
 Uma requisição que termina em um redirecionamento nunca é desenhada. Então o registro dessa requisição espera na sessão do Laravel, seja quem for que respondeu: um middleware, o login (que deu certo ou falhou), a volta de um login feito em outro lugar, ou uma tela do Trama. A próxima página do painel que desenha mostra os registros que esperaram abaixo da própria entrada, do mais novo ao mais antigo, e a barra diz "Led here by a redirect". É assim que a chamada do login à sua API aparece: na primeira página depois do login.
 
-Esta é a lista de clientes depois de uma visita sem sessão. O `RequireSession` mandou a pessoa para o login, o login chamou a API e mandou a pessoa de volta para cá, e as duas requisições ficam abaixo da entrada da página: o login, e abaixo dele a primeira requisição. Nenhuma das três tem problema, então as três nascem recolhidas e o painel abre com três linhas. Para a imagem, o login e a primeira requisição foram abertos à mão, e algumas partes deles foram recolhidas.
+Esta é a lista de clientes depois de uma visita sem sessão. O `RequireSession` mandou a pessoa para o login, o login chamou a API e mandou a pessoa de volta para cá, e as duas requisições ficam abaixo da entrada da página: o login, e abaixo dele a primeira requisição. Acima da página, o carregamento da tabela dela. Nenhuma delas tem problema, então todas nascem recolhidas e o painel abre com uma linha para cada uma. Para a imagem, o login e a primeira requisição foram abertos à mão, e algumas partes deles foram recolhidas.
 
-![O painel de debug aberto na lista de clientes, com três entradas. A primeira, GET /admin/customers, 1 API call, é a página, recolhida em uma linha. As duas abaixo dela estão marcadas com uma linha âmbar à esquerda. A segunda: POST /admin/login, sem query, Ended: Sent to /admin/customers by the login, a parte Middleware recolhida, e uma chamada à API, AdminAuthenticator, POST /auth/login, status 200, com "None" na coluna Answer e "Not kept" na coluna Headers. A terceira, a mais antiga: GET /admin/customers, Ended: Sent to /admin/login by the middleware RequireSession, ninguém dentro, e RequireSession declarado no painel com a resposta "Redirected to /admin/login" em âmbar. Nenhum título tem triângulo de aviso. Nenhuma das duas tem as partes Request headers e Blocks. Na barra, em âmbar, "Led here by a redirect"](../../../../assets/debug-led-here.png)
+![O painel de debug aberto na lista de clientes, com quatro entradas. A primeira, Update of CustomerTable: load(), 1 API call, e a segunda, GET /admin/customers, 0 API calls, a página, estão recolhidas em uma linha cada. As duas abaixo delas estão marcadas com uma linha âmbar à esquerda. A terceira: POST /admin/login, sem query, Ended: Sent to /admin/customers by the login, a parte Middleware recolhida, e uma chamada à API, AdminAuthenticator, POST /auth/login, status 200, com "None" na coluna Answer e "Not kept" na coluna Headers. A quarta, a mais antiga: GET /admin/customers, Ended: Sent to /admin/login by the middleware RequireSession, ninguém dentro, e RequireSession declarado no painel com a resposta "Redirected to /admin/login" em âmbar. Nenhum título tem triângulo de aviso. Na barra: o tempo, 0 API calls, 1 block update, e em âmbar "Led here by a redirect"](../../../../assets/debug-led-here.png)
 
 Só os redirecionamentos que levaram à página são guardados, os cinco últimos no máximo, e eles são esquecidos depois de mostrados. Não é um histórico. A atualização de um bloco que um middleware mandou embora é guardada do mesmo jeito, e mostrada na página para onde o navegador foi.
 
@@ -333,10 +335,11 @@ O Filament não tem um painel de debug próprio. Este mostra o que o Trama fez p
 | A resposta de uma chamada é "None" | A chamada falhou, é uma chamada do login, ou a requisição levou até aqui por um redirecionamento | Para uma chamada que falhou, leia as colunas Status e Problem |
 | Um middleware aparece como "Unknown" | O roteador rodou esse middleware ao lado de outro que você declarou, e um dos dois respondeu | Leia [Por que aparece "Unknown"](#middleware). Os outros middleware da lista continuam dizendo o que fizeram |
 | Uma chamada tem o status "No answer" | A API não respondeu dentro do timeout, ou não pôde ser alcançada | Confira se a API responde de onde a aplicação roda |
-| Uma chave da sua API pode ser lida no caminho de uma chamada | O seu contrato coloca a chave na query, e não declara o nome dela como escondido | Devolva o nome em `hiddenQueryNames()` do contrato. Veja <PageLink href="/tasks/paginate-and-sort/#um-valor-da-query-que-não-pode-ser-lido">Um valor da query que não pode ser lido</PageLink> |
+| Uma chave da sua API pode ser lida no caminho de uma chamada | O seu contrato coloca a chave na query, e não declara o nome dela como escondido | Escreva `$config->query->hide('api_key')` no `config()` do contrato. Veja <PageLink href="/tasks/api-contract/#um-valor-da-query-que-não-pode-ser-lido">Um valor da query que não pode ser lido</PageLink> |
 | Uma chamada tem "Not kept" na coluna Headers | É uma chamada do login, ou de uma requisição que levou até aqui por um redirecionamento | Nada: a query e os cabeçalhos dela nunca são guardados |
 | Um cabeçalho que a sua API responde não está na lista | Só os cabeçalhos nomeados em [API calls](#api-calls) são guardados | Nada: a lista é fixa. O span id da chamada encontra a chamada nos logs da sua API |
 | O painel abre baixo demais ou alto demais | O navegador lembra a altura em que você deixou o painel | Dê um clique duplo na barra do topo do painel aberto: ele volta a 70% da janela |
+| A entrada da página diz "This page has no block." e "No call was made." | Os blocos dela carregam quando são vistos, cada um em uma requisição própria | Leia as entradas acima dela: "Update of ...: load()" tem as chamadas de cada bloco |
 | O painel aberto mostra uma linha para cada requisição e mais nada | Toda entrada nasce recolhida, a não ser que tenha um problema | Clique na linha, ou no botão "Unfold every entry" no topo do painel |
 | A última linha da lista diz "older block updates left the page" | A página teve mais de cinquenta atualizações de blocos | Recarregue a página para começar de novo |
 

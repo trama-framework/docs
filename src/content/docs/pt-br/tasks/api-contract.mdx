@@ -1,0 +1,194 @@
+---
+title: Use uma API que você não pode mudar
+description: Escreva o contrato de uma API que não segue o protocolo do Trama, em uma classe que diz o endereço dela, os cabeçalhos, as escolhas, os nomes da query, e como as listas, as páginas e os erros dela são lidos.
+sidebar:
+  order: 9
+---
+
+import Example from '../../../../components/Example.astro';
+import PageLink from '../../../../components/PageLink.astro';
+
+Ao final o seu painel lista os registros de uma API que não foi escrita para o Trama, e tudo o que essa API faz do jeito dela está escrito em uma classe: o contrato dela. As tabelas, os filtros, as páginas e a ordenação do seu painel são escritos como para qualquer outra API.
+
+O exemplo é o painel da aplicação de demonstração sobre a API REST do GitHub, em `/github`. <PageLink href="/tasks/demo/#o-painel-sobre-o-github">Rode a demonstração</PageLink> diz como configurar esse painel.
+
+## Antes de começar
+
+- Uma página de lista. <PageLink href="/tasks/list-page/">Construa uma página de lista</PageLink> termina com uma.
+- O que um source espera quando nada é dito: <PageLink href="/tasks/paginate-and-sort/#o-que-a-sua-api-tem-que-responder">O que a sua API tem que responder</PageLink>. Uma API que responde desse jeito não precisa de contrato, nem de nada desta página.
+
+## Os passos
+
+### 1. Escreva o contrato
+
+O contrato de uma API é uma classe que diz onde a API está, como chegar a ela, e como ela fala. O `TramaApiContract` é o que todo source usa quando não diz outro. Para uma API que fala de outro jeito, escreva uma classe que estende o `TramaApiContract` e escreve só o que é diferente.
+
+Este é o contrato da API do GitHub na aplicação de demonstração:
+
+<Example file="demo/app/GitHub/GitHubApiContract.php" />
+
+Três coisas nele são o que uma API de outra pessoa mais costuma precisar, e os próximos passos passam por elas: os cabeçalhos, os nomes da query, e onde ficam as páginas. As escolhas dele, como a maior página que a API responde, ficam em `config()`.
+
+### 2. Diga o endereço e os cabeçalhos
+
+`baseUrl()` devolve o endereço da API. O padrão lê `TRAMA_API_URL`. Este contrato escreve o endereço, porque ele é o mesmo em todo lugar.
+
+`headers()` devolve os cabeçalhos de toda chamada, e recebe a sessão de quem entrou. O padrão envia o token como bearer. O GitHub também pede um `Accept` próprio e um cabeçalho que diz qual versão da API é esperada, então o contrato escreve os três.
+
+`headers()` substitui o padrão. Um contrato que quer o bearer do padrão e mais um cabeçalho escreve `[...parent::headers($session), 'X-Other' => '...']`.
+
+### 3. Escreva as escolhas em `config()`
+
+`config()` é como um contrato recebe uma escolha: um número, um sim ou não, uma lista de nomes. Ele recebe a configuração com todos os padrões definidos, muda o que quer diferente, e devolve a configuração. O contrato do GitHub diz que o GitHub responde no máximo 100 registros em uma página:
+
+| Escolha | Padrão | O que faz |
+|---|---|---|
+| `$config->pagination->largestSize(int $size)` | 100 | O máximo de registros que a API responde em uma página. Um select que tira as opções de um source pede uma página desse tamanho, e nenhuma tabela pode deixar a pessoa escolher uma maior |
+| `$config->calls->timeout(int $seconds)` | 10 | Quantos segundos uma chamada espera uma resposta antes de falhar |
+| `$config->calls->readRetries(int $times)` | 1 | Quantas vezes uma leitura é tentada de novo depois de uma falha que pode passar: nenhuma resposta, `502`, `503`, `504`, ou `429` com uma espera curta pedida. `0` desliga. Uma escrita nunca é tentada de novo |
+| `$config->query->hide(string ...$names)` | Nenhum | Os nomes da query cujo valor nunca aparece. Veja [Um valor da query que não pode ser lido](#um-valor-da-query-que-não-pode-ser-lido) |
+
+Cada método de um grupo devolve o grupo, então `$config->calls->timeout(30)->readRetries(0)` escreve duas escolhas das chamadas. Uma escolha com um valor que não faz sentido, como um timeout de 0 segundos, para o contrato com um erro que diz o nome dele.
+
+O que não tem padrão, precisa de quem entrou, ou traduz a API, continua sendo um método próprio: `baseUrl()`, `headers()`, `listQuery()` e os métodos que leem.
+
+### 4. Escreva a query com os nomes da API
+
+`listQuery()` recebe um `Criteria`, o que uma lista está pedindo, e devolve os parâmetros da chamada. O padrão escreve `order_by`, `order_dir`, `page` e `page_size`. O GitHub chama esses parâmetros de `sort`, `direction`, `page` e `per_page`:
+
+| O que a lista pede | `Criteria` | O padrão escreve | Este contrato escreve |
+|---|---|---|---|
+| Cada filtro | `filters` | O próprio nome | O próprio nome |
+| A coluna da ordenação | `orderBy` | `order_by` | `sort` |
+| A direção | `orderDir` | `order_dir`, `asc` ou `desc` | `direction`, `asc` ou `desc` |
+| O tamanho de uma página | `pageSize` | `page_size` | `per_page` |
+| A página | `page`, ou `cursor` para uma lista por cursor | `page`, ou `cursor` | `page`, só quando há um cursor |
+
+A última linha é onde esta API mais difere. O GitHub numera as páginas e não conta nada: nunca diz quantos registros ou páginas uma lista tem. Então para o Trama ela é uma lista por cursor, e o cursor é o número da página, como a resposta anterior deu.
+
+É também por isso que este contrato não envia `page` no primeiro pedido. <PageLink href="/tasks/paginate-and-sort/#a-primeira-página-é-pedida-com-page1">A primeira página é pedida com `page=1`</PageLink> pelo contrato padrão. Uma API que não consegue ignorar esse `page` escreve o próprio `listQuery()`, como esta.
+
+Os nomes dos filtros e da coluna da ordenação chegam em snake case: um source que estende `ApiSource` escreve os nomes assim antes de o contrato ver.
+
+### 5. Leia a lista, e as páginas dela
+
+`readList()` recebe a resposta e devolve um `ApiList`: os registros, a paginação, e o que a pessoa pode fazer com a lista. O padrão lê os registros de `items` e a paginação de `_meta.pagination`. O GitHub responde um array puro de registros, e diz onde está a próxima página em um cabeçalho:
+
+```text title="O cabeçalho Link de uma resposta do GitHub (trecho)"
+Link: <https://api.github.com/user/repos?per_page=30&page=3>; rel="next", <https://api.github.com/user/repos?per_page=30&page=1>; rel="prev"
+```
+
+Então o `readList()` deste contrato trata cada item do corpo como um registro, e o `readPagination()` lê o cabeçalho: o número da página no endereço marcado com `next` é o cursor da próxima página, e o marcado com `prev` é o cursor da página anterior. Ele devolve um `CursorPagination`, e a tabela desenha "Previous" e "Next".
+
+Uma lista que cabe em uma página não tem esse cabeçalho. Nesse caso `readPagination()` devolve `null`, que quer dizer uma lista que não é cortada em páginas.
+
+`readItem()` transforma um registro em um `ApiRecord`: os atributos dele, e o que a pessoa pode fazer com ele. O GitHub diz isso em `permissions` do registro, onde o padrão olha em `_meta.can`.
+
+### 6. Indique o contrato no source
+
+Um source diz qual é o contrato da API dele sobrescrevendo `apiContract()`. Este é o source das organizações de quem entrou:
+
+<Example file="demo/app/GitHub/Organisations/OrganisationSource.php" />
+
+Todo source daquela API indica o mesmo contrato. Mais nada no source, na tabela ou na página sabe qual API é.
+
+## O que um contrato escreve
+
+| Método | O padrão, no `TramaApiContract` | Escreva quando |
+|---|---|---|
+| `baseUrl(): string` | `TRAMA_API_URL` | A API está em outro lugar |
+| `config(ApiConfig $config): ApiConfig` | Todas as escolhas no padrão | A API responde páginas maiores ou menores, é mais lenta, ou recebe na query um valor que não pode ser lido. Veja o [passo 3](#3-escreva-as-escolhas-em-config) |
+| `headers(Session $session): array` | `Authorization: Bearer` e o token | O token vai em outro cabeçalho, ou a API pede mais |
+| `listQuery(Criteria $criteria): array` | Cada filtro, `order_by`, `order_dir`, `page` ou `cursor`, `page_size` | A API tem outros nomes |
+| `readList(ApiResponse $response): ApiList` | `items`, `_meta.pagination`, `_meta.can` | Uma lista é escrita de outro jeito |
+| `readPagination(ApiResponse $response)` | `_meta.pagination` do corpo | As páginas são ditas em outro lugar, como um cabeçalho |
+| `readRecord(ApiResponse $response): ApiRecord` | Um objeto plano, com `_meta` | Um registro vem dentro de outra coisa |
+| `readItem(array $body): ApiRecord` | Os atributos, `_meta.version` e `_meta.can` | A versão ou as permissões estão em outro lugar |
+| `readError(ApiResponse $response): ApiError` | `detail`, depois `title`, e `errors` por campo | Um erro é escrito de outro jeito |
+
+O `readError()` do contrato do GitHub lê `message`. Ele também transforma a resposta de um limite de requisições que acabou em uma frase que diz quando ele recomeça, porque a mensagem da API não diz.
+
+`$this->environment->string()` lê uma variável de ambiente, e para com um erro que diz o nome da variável quando ela não está definida.
+
+<PageLink href="/reference/data/api/api-contract/">ApiContract</PageLink> e <PageLink href="/reference/data/api/trama-api-contract/">TramaApiContract</PageLink> na Referência têm todos os métodos, com as assinaturas.
+
+## O que fica no source
+
+O contrato trata da API como um todo. O que é verdade de uma lista só fica no source daquela lista. Este é o source das issues:
+
+<Example file="demo/app/GitHub/Issues/IssueSource.php" />
+
+Ele sobrescreve `list()` por duas coisas que são desta lista e de nenhuma outra:
+
+- **Uma palavra da ordenação.** A coluna é `updatedAt`, que vai como `updated_at`, e o GitHub ordena esta lista por `updated`.
+- **Um branco que não é "tudo".** Sem `state`, o GitHub responde as issues abertas, não todas. Então o source envia `state=all` e `filter=all`, e um filtro que a pessoa preencheu substitui esses valores. <PageLink href="/tasks/filters/#um-branco-que-a-sua-api-não-lê-como-tudo">Filtre uma lista</PageLink> tem a tabela disso.
+
+## Um valor da query que não pode ser lido
+
+O <PageLink href="/tasks/debug-panel/#api-calls">painel de debug</PageLink> mostra a query de cada chamada inteira. Então um contrato que coloca um segredo na query também diz o nome dele, em `config()`, com `$config->query->hide()`.
+
+O contrato do GitHub não esconde nenhum nome: o token dele vai em um cabeçalho, e os filtros dele são palavras de uma lista fixa. Este contrato é para uma API da Acme que recebe uma chave em `api_key`. Nenhum arquivo da demonstração tem esse contrato:
+
+```php title="app/Api/AcmeApiContract.php (trecho)"
+<?php
+
+declare(strict_types=1);
+
+namespace App\Api;
+
+use Trama\Data\Api\ApiConfig;
+use Trama\Data\Api\TramaApiContract;
+use Trama\Data\Criteria;
+
+final class AcmeApiContract extends TramaApiContract
+{
+    public function config(ApiConfig $config): ApiConfig
+    {
+        $config->query->hide('api_key');
+
+        return $config;
+    }
+
+    public function listQuery(Criteria $criteria): array
+    {
+        return [
+            'api_key' => $this->environment->string('ACME_API_KEY'),
+            ...parent::listQuery($criteria),
+        ];
+    }
+}
+```
+
+Com este contrato, o painel de debug mostra a chamada como `/customers?api_key=[hidden]&page=2&page_size=25`. A sua API recebe a chave como antes. O valor é trocado quando o Trama escreve o registro da requisição, então ele não está na página, na sessão, nem no que um plugin recebe.
+
+- **Um nome é comparado inteiro, como está escrito.** `api_key` não esconde `api_key_kind`.
+- **O `TramaApiContract` não esconde nenhum nome**, porque nada do que esse contrato escreve em uma query é um segredo.
+- **O Trama não adivinha.** Um valor que o seu contrato coloca na query com um nome que ele não declara aparece no painel de debug. Dizer quais nomes levam um segredo cabe ao seu projeto.
+
+## O que acabou de acontecer
+
+- **Uma classe conhece a API.** O endereço, os cabeçalhos, os nomes e os formatos dela estão no contrato. Uma tabela, uma coluna e um filtro são escritos do mesmo jeito sobre qualquer API.
+- **O contrato estende o padrão.** Ele escreve só o que é diferente, e o que ele não escreve é o protocolo do Trama.
+- **O painel continua sem contar e sem ordenar.** A API pagina, ordena e filtra. O contrato só traduz a pergunta e a resposta.
+- **O painel de debug mostra o que o contrato leu.** A resposta de uma chamada diz quantos registros e qual paginação o contrato encontrou, então um contrato que lê errado aparece ali.
+
+:::note[Vindo do Filament]
+Não há model do Eloquent nem query para mudar. Uma API que não é sua é alcançada por um contrato e um source, e a tabela nunca fica sabendo qual API é.
+:::
+
+## Quando dá errado
+
+| O que você vê | Causa | O que fazer |
+|---|---|---|
+| Uma lista sem "Previous" e sem "Next", e a API tem mais registros | `readPagination()` não encontrou paginação e devolveu `null` | Abra o <PageLink href="/tasks/debug-panel/#api-calls">painel de debug</PageLink> e abra a resposta da chamada: "not cut in pages" é o que o contrato leu. Compare com o lugar em que a sua API diz as páginas |
+| Uma lista vazia, e a API respondeu registros | `readList()` procura os registros em um lugar diferente de onde a API escreve | A resposta da chamada no painel de debug diz `Records: 0` e um tamanho: chegou um corpo, e o contrato não leu nada dele |
+| Um clique em um cabeçalho muda a seta e não a ordem | A API não conhece o nome com que a ordenação vai | Leia a chamada no painel de debug. Troque o nome em `listQuery()` quando a API chama o parâmetro de outro jeito, e no source quando é a palavra de uma lista |
+| A primeira página de uma lista por cursor é respondida com um erro, ou não é a primeira | A API não ignora o `page=1` de um primeiro pedido | Escreva `listQuery()` de modo que o primeiro pedido não tenha `page`, como faz o contrato do GitHub |
+| `The environment variable [...] is not set. Add it to the environment of the application, for example to its .env file.` | O contrato lê uma variável com `$this->environment->string()` e ela está faltando | Defina a variável no ambiente da aplicação |
+| `The API contract [...] has timeoutInSeconds(), which Trama no longer calls. Write the choice in config(ApiConfig $config): $config->calls->timeout(...).` | O contrato ainda escreve um método de uma escolha. A mesma mensagem cita `readRetries()` e `hiddenQueryNames()` | Escreva a escolha em `config()`, como no [passo 3](#3-escreva-as-escolhas-em-config), e tire o método |
+| `The API contract [...] wrote a choice that makes no sense in config(): [...]` | Uma escolha recebeu um valor como `timeout(0)` | Leia o resto da mensagem: ela diz qual escolha, e o que ela recebeu |
+
+## Próximos passos
+
+- <PageLink href="/tasks/login/#um-login-feito-em-outro-lugar">Um login feito em outro lugar</PageLink>: como as pessoas de uma API que não é sua entram.
+- <PageLink href="/tasks/debug-panel/">Leia o painel de debug</PageLink>: cada chamada como foi feita, e o que o contrato leu da resposta dela.

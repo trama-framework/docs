@@ -12,7 +12,7 @@ Ao final a sua lista tem uma linha de filtros acima dela: a pessoa preenche os f
 
 Esta é a lista de clientes da aplicação de demonstração, que abre nos clientes que não estão bloqueados:
 
-![A lista de clientes da demonstração no modo escuro. Acima do cabeçalho da tabela, uma linha com dois filtros, cada um abaixo do rótulo dele: Name, um campo de texto vazio, e Blocked, um select que mostra "Active" com um pequeno x para limpar. À direita da linha, um botão verde-limão "Apply" e um botão cinza "Clear". Abaixo da linha o cabeçalho da tabela, Name, Email e Group, e as primeiras linhas dela, a partir de Ada Lovelace](../../../../assets/filters.png)
+![A lista de clientes da demonstração no modo escuro. Acima do cabeçalho da tabela, uma linha com dois filtros, cada um abaixo do rótulo dele: Name, um campo de texto vazio, e Blocked, um select que mostra "Active" com um pequeno x para limpar. Abaixo dos dois campos, um botão verde-limão "Apply" e um botão cinza "Clear". Abaixo deles o cabeçalho da tabela, Name, Email e Group, e as primeiras linhas dela, a partir de Ada Lovelace](../../../../assets/filters.png)
 
 ## Antes de começar
 
@@ -27,7 +27,7 @@ Uma tabela diz quais filtros tem em `filters()`, que devolve campos: os mesmos c
 
 <Example file="demo/app/Customers/CustomerTable.php" />
 
-`$field->text('name')` é um filtro em que a pessoa digita. `$field->select('blocked')` é um filtro em que a pessoa escolhe uma das opções que você escreveu em `options()`, como valor e rótulo.
+`$field->text('name')` é um filtro em que a pessoa digita. `$field->select('blocked')` é um filtro em que a pessoa escolhe uma das opções que você escreveu em `options()`, como valor e rótulo. Um select também pode tirar as opções de um source: <PageLink href="/tasks/select-options/">Preencha um select a partir de um source</PageLink>.
 
 O rótulo de um filtro é escrito a partir do nome: `name` vira "Name". Para escrever outro, acrescente `->label('Customer')` ao campo.
 
@@ -35,7 +35,9 @@ Uma tabela sem `filters()` não tem linha de filtros.
 
 ### 2. Abra a lista e aplique um filtro
 
-Os filtros são uma linha acima da tabela, sempre à vista, na ordem em que `filters()` devolve, e depois os botões "Apply" e "Clear".
+Os filtros são uma linha acima da tabela, sempre à vista, na ordem em que `filters()` devolve, com os botões "Apply" e "Clear".
+
+**A linha é uma grade.** Ela tem um número fixo de colunas para cada largura de tela, e cada filtro ocupa uma célula. Um campo nunca fica mais largo que a célula dele, então dois filtros não se esticam por uma tabela larga, e todo campo da linha tem a mesma altura. Em uma tela estreita os filtros ficam empilhados.
 
 **Nada é pedido à sua API enquanto um campo muda.** A pessoa preenche quantos filtros quiser e aperta **Apply**: a API é chamada uma vez, com todos os filtros. Enter em um campo de texto também aplica.
 
@@ -62,13 +64,61 @@ O botão aparece quando pelo menos um filtro não está em branco, venha o valor
 | Campo | Escrito como | O que a pessoa vê |
 |---|---|---|
 | `TextField` | `$field->text('name')` | Um campo de texto. O valor tem os espaços das pontas tirados e é cortado em 200 caracteres. Um texto vazio não é um filtro |
-| `SelectField` | `$field->select('blocked')->options([...])` | Um select com as opções que você escreveu, e mais uma no topo que o Trama coloca: "Any", que quer dizer que este filtro não é usado |
+| `SelectField` | `$field->select('blocked')->options([...])`, ou `->optionsFrom(...)` | Um select com as opções que você escreveu, ou as que um source responde, e mais uma no topo que o Trama coloca: "Any", que quer dizer que este filtro não é usado |
 
 Uma classe do seu projeto que estende uma das duas também é um filtro.
 
 **Qualquer outra coisa em `filters()` é um erro**, com uma mensagem que diz a tabela e o campo. Ele é dado quando uma página que coloca a tabela abre, antes de qualquer coisa da página ser desenhada, e quando a tabela é atualizada. Veja [Quando dá errado](#quando-dá-errado).
 
 Um booleano é um select de duas opções. Um filtro de um booleano tem três respostas, sim, não e tanto faz, e "Any" é a terceira.
+
+## Aplique quando um campo muda
+
+Uma tabela com um select, em um dashboard, não precisa de "Apply". `$config->filters->applyOnChange()`, no `config()` da tabela, chama de novo assim que um filtro muda:
+
+| Um filtro | É aplicado |
+|---|---|
+| Um select | Quando uma opção é escolhida |
+| Um texto | No Enter, e quando a pessoa sai do campo. Nunca a cada tecla |
+
+Aí não há "Apply". "Clear" continua aparecendo quando há o que limpar, e cada mudança é um passo do histórico e é escrita no endereço, como um filtro aplicado. Isso vale para todos os filtros da tabela.
+
+As tabelas de commits e de pull requests do dashboard da demonstração são aplicadas assim: <PageLink href="/tasks/select-options/#4-chame-de-novo-assim-que-mudar">Preencha um select a partir de um source</PageLink> mostra uma delas. `$config->filters->applyOnButton()` é o padrão, e o escreve de volta.
+
+## Rótulos dentro dos campos
+
+`$config->filters->labelsInside()` não desenha rótulo acima dos campos daquela tabela. Sem nada escolhido, o rótulo toma o lugar do valor, esmaecido. Com um valor escolhido, o valor. Um leitor de tela ouve o rótulo em todos os casos. As tabelas do dashboard da demonstração escrevem isso, então uma seção com um select é uma linha só.
+
+![Uma linha de filtros da galeria da demonstração no modo escuro, com os rótulos dentro dos campos: um select que mostra "Blocked" com um pequeno x, um select com "City" esmaecido e um (i) antes da seta, e um texto com "Name" esmaecido, depois os botões "Apply" e "Clear", e uma tabela abaixo deles](../../../../assets/gallery-filters-labels-inside.png)
+
+## Explique um filtro, e marque a caixa dele
+
+Um campo pode dizer mais de si, de três jeitos. Nenhum filtro da demonstração escreve isso, então o código abaixo foi digitado à mão. As imagens são da galeria da demonstração.
+
+```php title="Uma dica, um prefixo e um sufixo (trecho)"
+$field->select('repository')
+    ->optionsFrom(RepositorySource::class, 'fullName', 'fullName')
+    ->hint('Only the repositories you can push to.')
+    ->prefixIcon(Icon::Folder),
+
+$field->text('name')->prefixIcon(Icon::MagnifyingGlass),
+
+$field->text('price')->prefix('USD')->suffix('/month'),
+```
+
+| Método | O que desenha |
+|---|---|
+| `hint(string $text)` | Um (i) ao lado do rótulo do campo, com o texto em uma dica |
+| `prefix(string $text)`, `suffix(string $text)` | Um texto curto dentro da caixa, antes ou depois do valor |
+| `prefixIcon(Icon $icon)`, `suffixIcon(Icon $icon)` | Um ícone dentro da caixa, antes ou depois do valor |
+
+**Uma dica** aparece ao passar o mouse e no foco pelo teclado, é lida por um leitor de tela, e fecha com Escape. O que o próprio Trama tem a dizer de um campo, como "Shows the first 100." de um select preenchido por um source, vai na mesma dica, abaixo da sua. Com os rótulos dentro dos campos, o (i) vai para dentro da caixa, antes da seta.
+
+**Um prefixo e um sufixo só são lidos.** Nada acontece em um clique.
+
+![Um campo de texto da galeria da demonstração no modo escuro com o rótulo Price, um prefixo antes do valor e um sufixo depois dele, cada um em uma parte própria da caixa](../../../../assets/gallery-field-affixes.png)
+
+![Um select da galeria da demonstração no modo escuro com o rótulo Folder, um ícone de pasta em uma parte da caixa antes do valor, e o valor Inbox](../../../../assets/gallery-select-icon.png)
 
 ## O que vai para a sua API
 
@@ -123,6 +173,22 @@ O botão "Clear" aparece nos três primeiros momentos, em que o filtro não est�
 
 Uma opção que só veio selecionada não é escrita enquanto a pessoa passa pelas páginas: a segunda página da lista como ela abre é `/admin/customers?page=2`, e a API continua sendo chamada com `blocked=false`.
 
+### Um branco que a sua API não lê como tudo
+
+Um filtro em branco não é enviado, e para a maioria das APIs um parâmetro ausente quer dizer "não filtre por isto". Algumas APIs leem de outro jeito. A lista de issues do painel da demonstração sobre o GitHub é um segundo exemplo de `selected()`, e de uma API assim:
+
+<Example file="demo/app/GitHub/Issues/IssueTable.php" />
+
+A lista abre com "Open" selecionado. O GitHub, chamado sem `state`, responde as issues abertas, não todas. Então "Clear", que não envia `state`, mostraria a mesma lista. O source daquela tabela diz o que o branco quer dizer para esta API: ele envia `state=all`, e um filtro que a pessoa preencheu toma o lugar dele.
+
+| O filtro State mostra | O painel envia | O source chama o GitHub com |
+|---|---|---|
+| Open, quando a tela abre | `state=open` | `state=open` |
+| Closed, aplicado | `state=closed` | `state=closed` |
+| Any, depois de "Clear" | Sem `state` | `state=all` |
+
+<PageLink href="/tasks/api-contract/#o-que-fica-no-source">O que fica no source</PageLink> mostra esse source.
+
 ## Uma lista sem resultados
 
 Um filtro pode não corresponder a ninguém. Uma lista vazia com pelo menos um filtro que não está em branco mostra uma mensagem fixa, "No results", com um botão que limpa os filtros:
@@ -159,15 +225,15 @@ Os filtros ficam empilhados, um abaixo do outro, cada um com a largura da tabela
 
 :::note[Vindo do Filament]
 - Não existe `Filter` nem `SelectFilter`. Um filtro é um campo do `FieldFactory`, e não muda nenhuma query: ele é enviado à sua API.
-- Os filtros são aplicados em um botão, como são por padrão no Filament 5. Não existe nada como `deferFilters(false)` para fazer com que sejam aplicados enquanto um campo muda.
+- Os filtros são aplicados em um botão, como são por padrão no Filament 5. `$config->filters->applyOnChange()` faz com que sejam aplicados quando um campo muda, onde o Filament escreve `deferFilters(false)`.
 - Não existe `->default()` em um filtro. `selected()`, em um select, é a opção que vem escolhida, e ela é limpa como qualquer outra.
 - Os filtros ficam sempre no endereço da página. Não existe `persistFiltersInSession()`.
-- Eles são uma linha acima da tabela, não um dropdown atrás de um botão, e esse layout não pode ser mudado.
+- Eles são uma linha acima da tabela, não um dropdown atrás de um botão, e esse layout não pode ser mudado. `labelsInside()` é a única escolha de como eles são desenhados.
 :::
 
 ## O que ainda não dá para fazer
 
-- **Só um texto e um select.** Sem toggle, sem data, sem select que busca enquanto a pessoa digita, e sem busca dentro de uma lista longa de opções.
+- **Só um texto e um select.** Sem toggle, sem data, e sem select que chama um source enquanto a pessoa digita.
 - **Sem `searchable()`.** Uma busca em texto livre é um filtro de texto, com o nome que a sua API lê.
 - **Sem opção que vem preenchida em um texto.** `selected()` é de um select.
 - **Sem filtro fora do endereço.** Todo filtro é escrito ali.
@@ -179,7 +245,7 @@ As três primeiras param a página com um erro quando ela abre, antes de qualque
 
 | Mensagem, ou o que você vê | Causa | O que fazer |
 |---|---|---|
-| `The table [...] lists the field [...], a [...] in filters(). A filter is a text or a select with a fixed list: a TextField, a SelectField, or a class that extends one of them.` | `filters()` devolve um campo que não é um texto nem um select, ou algo que não é um campo | Use `$field->text()` ou `$field->select()`. Um booleano é um select de duas opções |
+| `The table [...] lists the field [...], a [...] in filters(). A filter is a text or a select: a TextField, a SelectField, or a class that extends one of them.` | `filters()` devolve um campo que não é um texto nem um select, ou algo que não é um campo | Use `$field->text()` ou `$field->select()`. Um booleano é um select de duas opções |
 | `The table [...] lists two filters named [...] in filters(). Each filter has a name of its own.` | Dois filtros têm o mesmo nome | Dê a cada um um nome próprio: é o nome do parâmetro dele |
 | `The table [...] says [...] comes selected in the filter [...], and that is not one of its options.` | O valor dado a `selected()` não é uma chave de `options()` | Escreva em `selected()` o valor da opção, não o rótulo |
 | A lista não muda enquanto um filtro é preenchido | Os filtros são aplicados juntos | Aperte "Apply", ou Enter em um campo de texto |

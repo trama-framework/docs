@@ -1,6 +1,6 @@
 ---
 title: Paginate and sort a list
-description: A table cuts its list in pages by what your API answers, sorts by the columns you mark, says what it shows when there are no records, and keeps its page and its sort in the address of the page.
+description: A table cuts its list in pages by what your API answers, sorts by the columns you mark, lets the person choose the size of a page, says what it shows when there are no records, and keeps all of it in the address of the page.
 sidebar:
   order: 6
 ---
@@ -53,11 +53,24 @@ A list with numbered pages always shows its total. How the rest is drawn follows
 
 ### 2. Choose the size of a page
 
-A page has 25 records. To have another size, write `pageSize()` in the table. The table of the list "Activity" asks for pages of 20:
+A page has 25 records. To have another size, write it in `config()` of the table. The table of the list "Activity" asks for pages of 20:
 
 <Example file="demo/app/Events/EventTable.php" />
 
-The source is asked for pages of that size, on every page of the list. The person does not change it on the screen.
+The source is asked for pages of that size, on every page of the list.
+
+**`config()` is how a table takes a choice.** It receives the configuration with every default set, changes what it wants different, and returns it. The choices are grouped by what they are about: `$config->pagination` and `$config->filters`. Each method of a group returns the group, so `$config->pagination->size(10)->withoutControls()` writes two choices of the pagination. A table that does not write `config()` keeps every default.
+
+| Choice | Default | What it does |
+|---|---|---|
+| `$config->pagination->size(int $records)` | 25 | How many records a page has |
+| `$config->pagination->sizes(array $records)` | None | The sizes the person may choose. See [step 5](#5-let-the-person-choose-the-size-of-a-page) |
+| `$config->pagination->withoutControls()` | The controls are shown | The first page and no way to another. See [step 6](#6-show-one-page-and-no-way-to-another) |
+| `$config->filters->applyOnButton()` | This one | <PageLink href="/tasks/filters/#apply-as-a-field-changes">Filter a list</PageLink> |
+| `$config->filters->applyOnChange()` | | <PageLink href="/tasks/filters/#apply-as-a-field-changes">Filter a list</PageLink> |
+| `$config->filters->labelsInside()` | Labels above the fields | <PageLink href="/tasks/filters/#labels-inside-the-fields">Filter a list</PageLink> |
+
+A choice given a value that makes no sense, such as a page of 0 records, stops the page with an error that names the table.
 
 ### 3. Let a column be sorted
 
@@ -87,6 +100,31 @@ The list "Activity" of the demo always has records, so its empty state is not se
 
 An empty state has no buttons yet.
 
+### 5. Let the person choose the size of a page
+
+`$config->pagination->sizes([...])` draws a select at the foot of the table, before the line that says what is shown. The list of issues of the panel of the demo over GitHub lets the person choose among four sizes:
+
+<Example file="demo/app/GitHub/Issues/IssueTable.php" />
+
+![The foot of a table of the gallery of the demo in dark mode: "Per page" with a select that shows 5, then "Showing 1 to 5 of 47 results", and at the right the numbers of the pages 1, 2, 3, ..., 9, 10 and an arrow to the next page](../../../assets/gallery-table-sizes.png)
+
+- **The size given by `size()` is one of `sizes()`.** It is the one the list opens with. A table whose size is not among them stops with an error that names it.
+- **No size is above what the API answers in one page.** That is `$config->pagination->largestSize()` of the contract of the source, 100 when it says nothing. A larger size stops the table with an error that names it.
+- **Changing the size goes back to the first page**, and keeps the sort and the filters. It is one step of the history of the browser.
+- **The size chosen is in the address**, as `size=50`. The size given by `size()` is not written.
+
+Without `sizes()` no select is drawn, and the size is the one of `size()`.
+
+### 6. Show one page and no way to another
+
+A short list on a page that is not about it needs no numbers and no arrows. `$config->pagination->withoutControls()` shows the first page and nothing at its foot: no numbers, no previous and next, no total, and no select of the size. Nothing of a page is read from the address or written to it.
+
+The dashboard of the panel of the demo over GitHub shows the six repositories pushed to last that way:
+
+<Example file="demo/app/GitHub/Repositories/RecentRepositoryTable.php" />
+
+![A table of the gallery of the demo in dark mode with three rows and nothing under them: no total, no numbers and no arrows](../../../assets/gallery-table-without-controls.png)
+
 ## The address of a list
 
 The page and the sort of a table are written in the address of its page, each time the person changes them:
@@ -97,6 +135,7 @@ The page and the sort of a table are written in the address of its page, each ti
 | `cursor` | The cursor of the page, of a list paginated by cursor, as the API gave it | It is the first page |
 | `sort` | The name of the column the list is sorted by | Nobody sorted the list |
 | `dir` | `desc`, for the descending direction | The direction is ascending |
+| `size` | The size of a page the person chose, of a table with `sizes()` | It is the size of `size()` |
 
 So `/admin/customers?sort=name&dir=desc&page=2` is the second page of the customers sorted by name, from the last to the first. Three things follow:
 
@@ -104,7 +143,7 @@ So `/admin/customers?sort=name&dir=desc&page=2` is the second page of the custom
 - **The back button of the browser goes back one step of the list.** Each click on a page or on a header is one step of the history of the browser, and a sort that also goes back to the first page is one step, not two.
 - **A link can be shared.** Whoever opens it, and may open the page, lands on the same page of the list, sorted in the same way.
 
-The size of a page is not in the address. It is what `pageSize()` says.
+The filters are in the address too. <PageLink href="/tasks/filters/#the-filters-in-the-address">The filters in the address</PageLink> covers them.
 
 ### A value that is not valid is ignored
 
@@ -118,10 +157,11 @@ What is in an address is whatever somebody typed there, so the table checks each
 | `dir=desc` with no `sort` | In the order of the API |
 | `cursor=...`, a cursor your API refuses | On the first page. The table asks once more, without the cursor |
 | `page=99`, in a list with three numbered pages | On the last page there is, the third |
+| `size=7`, a size that is not one of `sizes()`, or any `size` in a table without `sizes()` | With the size of `size()` |
 
 ### A page with more than one table
 
-The first table of a page uses the plain names: `page`, `cursor`, `sort` and `dir`. Every other table of the same page uses them after a prefix: the name of the class of the table, without `Table` and in snake case. The second table of a page, of the class `OrderItemTable`, keeps its state in `order_item_page`, `order_item_cursor`, `order_item_sort` and `order_item_dir`.
+The first table of a page uses the plain names: `page`, `cursor`, `sort`, `dir` and `size`. Every other table of the same page uses them after a prefix: the name of the class of the table, without `Table` and in snake case. The second table of a page, of the class `OrderItemTable`, keeps its state in `order_item_page`, `order_item_cursor`, `order_item_sort`, `order_item_dir` and `order_item_size`.
 
 A click on one table changes its own names in the address and asks the API for that table only.
 
@@ -156,50 +196,9 @@ A list that is sorted is asked with two more parameters: `order_by`, the name of
 
 An answer with no `_meta.pagination` is a list that is not cut in pages: the table draws every record that came, and nothing at its foot.
 
-## A value of the query that must not be read
+## An API that answers another way
 
-The query of a list is written by the contract of the API, in `listQuery()`. `TramaApiContract` is the contract every source uses unless it says otherwise, and it writes the names above.
-
-An API that needs something else in the query, such as a key, gets a contract of its own: a class that extends `TramaApiContract` and writes only what differs. A source says which contract its API has by overriding `apiContract(): string`, which returns the name of the class. An API that paginates by cursor and cannot ignore `page` on [the first page](#the-first-page-is-asked-with-page1) gets its own `listQuery()` in the same way.
-
-The <PageLink href="/tasks/debug-panel/#api-calls">debug panel</PageLink> shows the query of each call whole. So a contract that puts a secret in the query also says its name, in `hiddenQueryNames()`. This contract is for an API of Acme that takes a key in `api_key`:
-
-```php title="app/Api/AcmeApiContract.php (fragment)"
-<?php
-
-declare(strict_types=1);
-
-namespace App\Api;
-
-use Trama\Data\Api\TramaApiContract;
-use Trama\Data\Criteria;
-
-final class AcmeApiContract extends TramaApiContract
-{
-    public function listQuery(Criteria $criteria): array
-    {
-        return [
-            'api_key' => $this->environment->string('ACME_API_KEY'),
-            ...parent::listQuery($criteria),
-        ];
-    }
-
-    public function hiddenQueryNames(): array
-    {
-        return ['api_key'];
-    }
-}
-```
-
-`$this->environment->string()` reads a variable of the environment, and stops with an error that names the variable when it is not set.
-
-With this contract, the debug panel shows the call as `/customers?api_key=[hidden]&page=2&page_size=25`. Your API receives the key as before. The value is replaced when Trama writes its record of the request, so it is not in the page, in the session, or in what a plugin receives.
-
-- **A name is matched whole, as it is written.** `api_key` does not hide `api_key_kind`.
-- **`TramaApiContract` hides no name.** `hiddenQueryNames()` returns an empty list there, because nothing that contract writes in a query is a secret.
-- **Trama does not guess.** A value your contract puts in the query under a name it does not declare is shown in the debug panel. Which names carry a secret is for your project to say.
-
-<PageLink href="/reference/data/api/api-contract/">ApiContract</PageLink> in the Reference has every method of a contract.
+Everything above is what `TramaApiContract` asks and reads, the contract every source uses unless it says otherwise. An API that names its parameters another way, says its pages in a header, or cannot ignore `page` on [the first page](#the-first-page-is-asked-with-page1) gets a contract of its own. <PageLink href="/tasks/api-contract/">Use an API you cannot change</PageLink> writes one, over the API of GitHub, and covers a value of the query that must not be read.
 
 ## What just happened
 
@@ -210,7 +209,7 @@ With this contract, the debug panel shows the call as `/customers?api_key=[hidde
 
 :::note[Coming from Filament]
 - There is no `paginated()` and no `paginationMode()`. The kind of pagination is the one your API answers with.
-- There is no `paginationPageOptions()` and no select of records per page on the screen. The size of a page is `pageSize()` of the table.
+- `paginationPageOptions()` is `$config->pagination->sizes()`, and `defaultPaginationPageOption()` is `$config->pagination->size()`. A table takes its choices in `config()`.
 - There is no `defaultSort()`. The order of a list nobody sorted is the one of your API.
 - `->sortable()` takes no columns and no query. It shows the control, and the API sorts.
 - There is no `searchable()`.
@@ -222,7 +221,6 @@ With this contract, the debug panel shows the call as `/customers?api_key=[hidde
 
 - **No search across every column.** A table has <PageLink href="/tasks/filters/">filters</PageLink>, and no `searchable()`.
 - **No buttons in the empty state.**
-- **An error of the API takes the page down.** When the API fails while a table reads it, the whole page answers with the error, not only the table.
 
 ## When it goes wrong
 
@@ -231,7 +229,11 @@ With this contract, the debug panel shows the call as `/customers?api_key=[hidde
 | `The page [...] has two tables that would keep their page and their sort under the same names in its address, [...page] and the others: [...] and another one of the same name. Only the first table of a page may share its name with another one.` | Two tables after the first one of the page have the same prefix: the same class placed twice, or two classes with the same name in different namespaces. It appears when the page is opened | Give one of the two a class with another name |
 | Nothing at the foot of the table | The API answered no `_meta.pagination`, or the list has no page to go to: no record at all, or, by cursor, no cursor on either side | Open the <PageLink href="/tasks/debug-panel/">debug panel</PageLink> and unfold the entry of the page, or of the update of the table, and unfold the answer of the call in **API calls**. It says how many records came and the pagination the contract read: "not cut in pages" means no `_meta.pagination` was read, and "by cursor" with "no next page" and "no previous page" means a cursor on neither side. The body itself is not in the panel: to see what your API wrote, ask the API itself |
 | "Previous" and "Next" where you expected numbers | `_meta.pagination` of the answer has a cursor and no `page`, so it was read as a list by cursor. Or the table has less than 34rem of width, and the total is above the two buttons | Answer `total`, `page`, `page_size` and `total_pages`. On a narrow table it is how the numbers are drawn |
-| A page has another number of records than `pageSize()` says | Your API does not read `page_size`, or has a limit of its own | Read `page_size` in the API |
+| A page has another number of records than `size()` says | Your API does not read `page_size`, or has a limit of its own | Read `page_size` in the API |
+| `The table [...] has pageSize(). The size of a page is written in config(): $config->pagination->size(...).` | The table still writes `pageSize()`, which Trama no longer calls | Write the size in `config()`, as in [step 2](#2-choose-the-size-of-a-page) |
+| `The table [...] has a page of [...] records, which is not one of the sizes a person may choose ([...]). [...]` | `size()` is not among `sizes()` | Write it among them |
+| `The table [...] lets the person choose a page of [...] records, and its API answers at most [...] in one page.` | A size of `sizes()` is above the largest page of the contract of the source | Take it away, or write the largest page in the contract, if your API answers more |
+| `The table [...] wrote a choice that makes no sense in config(): [...]` | A choice was given a value such as `size(0)` or `sizes([])` | Read the rest of the message: it says which choice, and what it was given |
 | A click on a header changes the arrow and not the order | Your API ignores `order_by` | Sort in the API, or take `->sortable()` away from the column |
 | An address with `cursor` opens the first page of the list | The cursor is not one your API gave for that list, and the API refused it. The demo API answers `400` to it, and the table asked once more without it | Nothing. A cursor is only good for the list that gave it |
 | An error of the API after a click on a header | Your API refused to sort by that column. The demo API answers `400` to a column it does not sort by | Mark as sortable only a column the API sorts by |

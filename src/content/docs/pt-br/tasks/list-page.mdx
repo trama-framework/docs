@@ -61,6 +61,8 @@ O cabeçalho de uma coluna é escrito a partir do nome dela: `name` vira "Name".
 
 `->sortable()` coloca no cabeçalho o controle para ordenar por aquela coluna. <PageLink href="/tasks/paginate-and-sort/">Pagine e ordene uma lista</PageLink> trata disso.
 
+Uma coluna de texto pode dizer mais três coisas de como o texto dela é desenhado. [Mais de uma coluna](#mais-de-uma-coluna), abaixo, trata delas.
+
 ### 4. Escreva a página
 
 Toda tela de um painel é uma página: uma classe que estende `Page`, com um título e uma lista de blocos. Esta página tem um bloco, a tabela:
@@ -70,6 +72,8 @@ Toda tela de um painel é uma página: uma classe que estende `Page`, com um tí
 `title()` aparece acima do conteúdo e na aba do navegador, seguido do nome do painel: "Customers - Trama Demo".
 
 `blocks()` devolve o conteúdo, na ordem em que é desenhado. `$block->table(CustomerTable::class)` é um bloco que mostra essa tabela.
+
+A página aparece na hora, com o esqueleto da tabela: o cabeçalho, e uma linha cinza para cada registro. A tabela chama o source dela quando é vista, em uma requisição própria, e desenha os registros quando eles chegam. <PageLink href="/tasks/dashboard/#6-deixe-cada-bloco-carregar-quando-é-visto">Deixe cada bloco carregar quando é visto</PageLink> diz mais.
 
 ### 5. Dê um endereço à página, em um resource
 
@@ -105,6 +109,34 @@ Abra `/admin/customers`.
 - Resources não são descobertos. Cada um é indicado em `resources()` do painel.
 :::
 
+## Mais de uma coluna
+
+Uma coluna de texto tem mais três métodos. Nenhuma das tabelas dos clientes usa esses métodos; as tabelas do painel da demonstração sobre o GitHub usam.
+
+| Método | O que faz |
+|---|---|
+| `wrap()` | O texto quebra em linhas onde precisa, em vez de ficar em uma linha e alargar a tabela: para um título ou uma mensagem |
+| `badge(Color\|Closure $color)` | O texto de cada linha em uma pequena etiqueta arredondada, sobre um fundo da cor dela, para um estado ser lido de relance |
+| `avatar(string $property, Shape\|Closure $shape = Shape::Circle)` | Uma imagem antes do texto de cada linha, no endereço que a propriedade da linha dá |
+
+Esta é a tabela dos pull requests do dashboard da demonstração, com os três:
+
+<Example file="demo/app/GitHub/PullRequests/PullRequestTable.php" />
+
+**`wrap()`** é para um texto longo, como o título de um pull request. Sem ele, um texto fica em uma linha.
+
+![Uma tabela da galeria da demonstração no modo escuro com as colunas Title e State: o primeiro título, longo, quebra em duas linhas dentro da coluna dele](../../../../assets/gallery-table-wrap.png)
+
+**`badge()`** recebe uma cor para todas as linhas, ou uma função que recebe a linha e responde a cor dela. A cor é um significado, `Color::Success`, `Color::Danger` e as outras, e o tema do painel dá os tons dela. O texto do badge é o texto da coluna, escrito pelo seu projeto. Um valor que falta não desenha badge, e um traço curto toma o lugar dele.
+
+![Uma tabela da galeria da demonstração no modo escuro com as colunas Title e State, em que cada estado é um badge da cor dele: Open em verde, Draft em cinza, Closed em vermelho, Due soon em âmbar, In review em azul, Pinned em verde-limão, Imported em cinza, e um traço curto para uma linha sem estado](../../../../assets/gallery-badge-column.png)
+
+**`avatar()`** recebe o nome da propriedade da linha que guarda o endereço da imagem. Pontos alcançam um valor aninhado. A forma é a mesma para todas as linhas, ou uma função que recebe a linha e responde a forma dela. A coluna do dono em `demo/app/GitHub/Repositories/RepositoryTable.php` responde a forma com uma função da linha: `Shape::Rounded` para uma organização, e `Shape::Circle` para uma pessoa.
+
+![Uma tabela da galeria da demonstração no modo escuro com as colunas Owner e Name: o dono acme com uma imagem quadrada de cantos arredondados, e acme-ana e acme-rui com as iniciais em um círculo, cada um antes do nome](../../../../assets/gallery-avatar-column.png)
+
+A imagem é desenhada no tamanho do texto. O Trama não guarda imagem nem busca nenhuma: o navegador da pessoa carrega a imagem. Sem endereço, ou com uma imagem que não carrega, as iniciais do texto são desenhadas no lugar dela. A imagem é decoração: um leitor de tela lê o texto.
+
 ## Uma página que não é de nenhum resource
 
 Um dashboard, um relatório sobre vários sources ou uma tela de configurações não é sobre nenhum source em particular. Uma página assim é registrada pelo próprio painel, em `pages()`, com o mesmo `$route->page(...)` que um resource usa. O painel em `/acme` da aplicação de demonstração não tem resource, e registra a única página dele assim:
@@ -118,9 +150,8 @@ A página é uma classe que estende `Page`, como a do passo 4. Nada nela diz qua
 ## O que uma página de lista ainda não faz
 
 - **Sem busca em todas as colunas.** Uma tabela tem páginas, ordenação, estado vazio e <PageLink href="/tasks/filters/">filtros</PageLink>, um texto e um select. Não existe `searchable()`.
-- **Um tipo de coluna e um tipo de bloco.** Uma coluna é `text`, e um bloco é `table`.
+- **Um tipo de coluna.** Uma coluna é `text`. Uma página tem dois tipos de bloco, uma tabela e um display, e dois que os posicionam, colunas e seções: <PageLink href="/tasks/dashboard/">Construa um dashboard</PageLink>.
 - **Nenhuma página de um registro.** Uma rota ainda não pode ter `{id}`, então não há página de detalhe nem de edição.
-- **Um erro da API derruba a página.** Quando a API falha enquanto uma tabela lê, a página inteira responde com o erro, e não só a tabela.
 
 ## Quando dá errado
 

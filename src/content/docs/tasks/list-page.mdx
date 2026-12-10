@@ -61,6 +61,8 @@ The header of a column is written from its name: `name` becomes "Name". To write
 
 `->sortable()` puts in the header the control to sort by that column. <PageLink href="/tasks/paginate-and-sort/">Paginate and sort a list</PageLink> covers it.
 
+A text column can say three more things of how its text is drawn. [More of a column](#more-of-a-column), below, covers them.
+
 ### 4. Write the page
 
 Every screen of a panel is a page: a class that extends `Page`, with a title and a list of blocks. This page has one block, the table:
@@ -70,6 +72,8 @@ Every screen of a panel is a page: a class that extends `Page`, with a title and
 `title()` is shown above the content and in the tab of the browser, followed by the name of the panel: "Customers - Trama Demo".
 
 `blocks()` returns the content, in the order it is drawn. `$block->table(CustomerTable::class)` is a block that shows that table.
+
+The page appears at once, with the skeleton of the table: its header, and a grey row for each record. The table asks its source when it is seen, in a request of its own, and draws the records when they come. <PageLink href="/tasks/dashboard/#6-let-each-block-load-when-it-is-seen">Let each block load when it is seen</PageLink> says more.
 
 ### 5. Give the page an address, in a resource
 
@@ -105,6 +109,34 @@ Open `/admin/customers`.
 - Resources are not discovered. Each one is named in `resources()` of the panel.
 :::
 
+## More of a column
+
+A text column has three more methods. None of the tables of the customers uses them; the tables of the panel of the demo over GitHub do.
+
+| Method | What it does |
+|---|---|
+| `wrap()` | The text breaks in lines where it needs to, instead of staying on one line and widening the table: for a title or a message |
+| `badge(Color\|Closure $color)` | The text of each row in a small rounded label, on a background of its colour, so a state reads at a glance |
+| `avatar(string $property, Shape\|Closure $shape = Shape::Circle)` | A picture before the text of each row, at the address the property of the row gives |
+
+This is the table of the pull requests of the dashboard of the demo, with the three:
+
+<Example file="demo/app/GitHub/PullRequests/PullRequestTable.php" />
+
+**`wrap()`** is for a long text, such as the title of a pull request. Without it, a text stays on one line.
+
+![A table of the gallery of the demo in dark mode with the columns Title and State: the first title, long, breaks in two lines inside its column](../../../assets/gallery-table-wrap.png)
+
+**`badge()`** takes a colour for every row, or a function that receives the row and answers its colour. The colour is a meaning, `Color::Success`, `Color::Danger` and the others, and the theme of the panel gives its shades. The text of the badge is the text of the column, written by your project. A missing value draws no badge, and a short dash takes its place.
+
+![A table of the gallery of the demo in dark mode with the columns Title and State, where each state is a badge of its colour: Open in green, Draft in grey, Closed in red, Due soon in amber, In review in blue, Pinned in lime, Imported in grey, and a short dash for a row with no state](../../../assets/gallery-badge-column.png)
+
+**`avatar()`** takes the name of the property of the row that holds the address of the picture. Dots reach a nested value. The shape is the same for every row, or a function that receives the row and answers its shape. The column of the owner in `demo/app/GitHub/Repositories/RepositoryTable.php` answers the shape with a function of the row: `Shape::Rounded` for an organisation, and `Shape::Circle` for a person.
+
+![A table of the gallery of the demo in dark mode with the columns Owner and Name: the owner acme with a square picture with rounded corners, and acme-ana and acme-rui with their initials in a circle, each before its name](../../../assets/gallery-avatar-column.png)
+
+The picture is drawn at the size of the text. Trama keeps no picture and fetches none: the browser of the person loads it. With no address, or a picture that does not load, the initials of the text are drawn in its place. The picture is decoration: a screen reader reads the text.
+
 ## A page that belongs to no resource
 
 A dashboard, a report over several sources or a settings screen is about no source in particular. Such a page is registered by the panel itself, in `pages()`, with the same `$route->page(...)` a resource uses. The panel at `/acme` of the demo application has no resource, and registers its only page this way:
@@ -118,9 +150,8 @@ The page is a class that extends `Page`, like the one of step 4. Nothing in it s
 ## What a list page cannot do yet
 
 - **No search across every column.** A table has pages, sorting, an empty state and <PageLink href="/tasks/filters/">filters</PageLink>, a text and a select. There is no `searchable()`.
-- **One kind of column and one kind of block.** A column is `text`, and a block is `table`.
+- **One kind of column.** A column is `text`. A page has two kinds of block, a table and a display, and two that place them, columns and sections: <PageLink href="/tasks/dashboard/">Build a dashboard</PageLink>.
 - **No page of one record.** A route cannot have `{id}` yet, so there is no detail page and no edit page.
-- **An error of the API takes the page down.** When the API fails while a table reads it, the whole page answers with the error, not only the table.
 
 ## When it goes wrong
 
