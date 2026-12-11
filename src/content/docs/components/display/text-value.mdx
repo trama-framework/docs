@@ -39,7 +39,9 @@ The values are what the function of a display returns, built with `$display`, th
 | `swatch(?string $color)` | A small square of a colour before the text. See <PageLink href="/components/display/colour/">Colour</PageLink> | No swatch |
 | `image(?string $url, Size $size = Size::Medium)` | A picture in the place of the text. See <PageLink href="/components/display/image/">Image</PageLink> | No image |
 
-`Size`, `Weight`, `Color`, `Shape` and `HorizontalAlignment` are enums of Trama, in `Trama\Screen`. The factory also builds <PageLink href="/components/display/code/">code</PageLink> and <PageLink href="/components/display/keys-and-values/">keys and values</PageLink>.
+`Size`, `Weight`, `Color`, `Shape` and `HorizontalAlignment` are enums of Trama, in `Trama\Screen`. The factory also builds <PageLink href="/components/display/keys-and-values/">keys and values</PageLink>.
+
+**A display holds pieces too**, among its values: the ones every place shares, such as a text, a badge, <PageLink href="/components/display/code/">code</PageLink> or a line across, `$display->separator()`. They stand one under the other, the width of the display, so `$display->newLine()` is refused. <PageLink href="/components/page/page-pieces/">Page pieces</PageLink> lists them.
 
 A value has no `wide()`: a value that needs more room takes it in columns, with `widths()`.
 
@@ -53,7 +55,8 @@ This is a `TextEntry`, with no type of data: there is no `money()`, `date()` or 
 |---|---|---|
 | `The page [...] has the value [...] outside a display. [...]` | `$display->value()` is in `blocks()` | Put the value in the function of a display |
 | `The value [...] of a display is written wide(), which is gone. [...]` | A value writes `wide()` | Give it more room in columns, with `widths([2, 1])` |
+| `A display of the page [...] has newLine(), which breaks a line of pieces. [...]` | `$display->newLine()` among the values | Take it away, or write `$display->separator()` for a line across |
 
 ## In the Reference
 
-<PageLink href="/reference/screen/display/display-factory/">DisplayFactory</PageLink> and <PageLink href="/reference/screen/display/display-value/">DisplayValue</PageLink>.
+<PageLink href="/reference/screen/display/display-factory/">DisplayFactory</PageLink>, <PageLink href="/reference/screen/display/display-value/">DisplayValue</PageLink> and <PageLink href="/reference/screen/piece/piece-factory/">PieceFactory</PageLink>.

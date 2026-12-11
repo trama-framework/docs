@@ -182,7 +182,7 @@ Its theme is `demo/app/Themes/AcmeTheme.php`, a theme that changes everything a 
 
 ### The panel over GitHub
 
-A panel over the REST API of GitHub: an API that was not written for Trama, and that the demo cannot change. Whoever opens `/github` signs in on GitHub, and lands on a dashboard of what their own account sees there, with the lists of its repositories and of its issues a click away.
+A panel over the REST API of GitHub: an API that was not written for Trama, and that the demo cannot change. Whoever opens `/github` signs in on GitHub, and lands on a dashboard of what their own account sees there, with the lists of its repositories and of its issues a click away. The session keeps the login on GitHub as its username: the menu of the person shows their email under their name, or their login when GitHub gives no email.
 
 **It talks to the real GitHub.** When you use this panel, every block is a call to `api.github.com` with the token of whoever signed in. Nothing in it is mocked. Only the automatic tests of the framework run over recorded answers, written by hand with invented data.
 
@@ -190,7 +190,7 @@ A panel over the REST API of GitHub: an API that was not written for Trama, and 
 
 | Screen | Address | Shows |
 |---|---|---|
-| Dashboard | `/github` | Who the account is and its numbers, the six repositories pushed to last, its organisations, and the latest commits and pull requests of a repository chosen in a select. Each part loads when it is seen, and fails alone |
+| Dashboard | `/github` | Who the account is and its numbers, the six repositories pushed to last, its organisations, its latest commits, in every repository or in one chosen in a select, and its latest pull requests, by state. Each part loads when it is seen, and fails alone |
 | Repositories | `/github/repositories` | The repositories of the account: its own, the ones it collaborates on, and the ones of its organisations. Filters by owner and by visibility, a sort by name and by last push, and a size of a page the person chooses |
 | Issues | `/github/issues` | The issues of every repository the account sees, pull requests among them, each said to be what it is. It opens on the open ones, with filters by state, by whose they are and by repository, a sort by last update, and a size of a page the person chooses |
 
@@ -234,7 +234,7 @@ Everything of GitHub is in `demo/app/GitHub`, and nothing of it is in Trama:
 | `GitHubAuthenticator` | The login on GitHub and its return | <PageLink href="/guides/login/#a-login-made-somewhere-else">A login made somewhere else</PageLink> |
 | `Dashboard\DashboardPage` | The dashboard: a display and four tables, in columns and sections | <PageLink href="/guides/dashboard/">Build a dashboard</PageLink> |
 | `Account\AccountSource` | The account of whoever signed in, the record of the display | <PageLink href="/guides/dashboard/#4-show-the-values-of-a-record">Show the values of a record</PageLink> |
-| `Commits\CommitTable`, `PullRequests\PullRequestTable` | The commits and the pull requests of a repository, with a select filled by a source | <PageLink href="/components/form/select/#options-read-from-a-source">Select: options read from a source</PageLink> |
+| `Commits\CommitTable`, `PullRequests\PullRequestTable` | The latest commits and pull requests of the account, in every repository: a first column drawn from pieces, a select filled by a source, a radio drawn as buttons | <PageLink href="/components/table/raw-cell/">Raw cell</PageLink>, <PageLink href="/components/table/table-filters/">Table filters</PageLink> |
 | `Repositories\RecentRepositoryTable`, `Organisations\OrganisationTable` | Short lists with no way to another page | <PageLink href="/components/table/pagination-and-sort/#one-page-and-no-way-to-another">Show one page and no way to another</PageLink> |
 | `Organisations\OrganisationSource` | A source over the API of GitHub | <PageLink href="/guides/api-contract/#6-name-the-contract-in-the-source">Name the contract in the source</PageLink> |
 | `Repositories\RepositorySource`, `Repositories\RepositoryTable` | The list of repositories | <PageLink href="/guides/list-page/#more-of-a-column">More of a column</PageLink> |

@@ -45,11 +45,11 @@ A select offers one choice from a list: a fixed one, written in the code, or the
 
 ## Options read from a source
 
-A select whose options are not written in the code takes them from a source: they are the records it answers when the screen opens, such as the repositories of whoever signed in. It is for a list that is known only when the screen opens, and short enough to be read whole. The commits of the dashboard of the demo, in the panel over GitHub, are of one repository the person chooses, with one filter, a select of the repositories:
+A select whose options are not written in the code takes them from a source: they are the records it answers when the screen opens, such as the repositories whoever signed in pushed to lately. It is for a list that is known only when the screen opens, and short enough to be read whole. The commits of the dashboard of the demo, in the panel over GitHub, are of every repository, or of one the person chooses in a select of the repositories:
 
 <Example file="demo/app/GitHub/Commits/CommitTable.php" />
 
-`->optionsFrom(RepositorySource::class, 'fullName', 'fullName')` makes an option of each record the source answers:
+`->optionsFrom(PushedRepositorySource::class, 'fullName', 'fullName')` makes an option of each record the source answers:
 
 | Argument | What it is |
 |---|---|

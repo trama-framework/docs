@@ -1,32 +1,35 @@
 ---
 title: Code
-description: A text of a display drawn as it is written, in a monospaced box that keeps its spaces and its lines, and coloured by its language when it says one.
+description: A piece of code with its label above it, drawn as it is written in a monospaced font, and coloured by its language when it says one, in a display, a cell and a page.
 ---
 
 import GalleryExample from '../../../../components/GalleryExample.astro';
 import PageLink from '../../../../components/PageLink.astro';
 import ThemedPicture from '../../../../components/ThemedPicture.astro';
 
-Code is a value of a display drawn as it is written, such as the body of a request or a payload, in a monospaced box that keeps its spaces and its lines. With `grammar()`, its words are coloured as its language colours them, in the light theme and in the dark one. A long line, and a long text past a height, scroll inside the box.
+Code is a piece with a label above it: a text drawn as it is written, such as the body of a request, a payload or a command, in a monospaced font that keeps its spaces and its lines. With `grammar()`, its words are coloured as its language colours them, in the light theme and in the dark one. A long line, and a long text past a height, scroll inside its box.
 
-<GalleryExample story="Code" cases={['A payload coloured as JSON', 'Code that is missing keeps its label and a dash']} />
+<GalleryExample story="Code" cases={['A payload coloured as JSON', 'A small command, its label read and not seen']} />
 
-`$display` is the `DisplayFactory` the function of a display receives. In a display of your own, the text comes from the record, such as `$event?->payload`. <PageLink href="/guides/dashboard/#4-show-the-values-of-a-record">Show the values of a record</PageLink> writes a whole display.
+Code is one of the <PageLink href="/components/page/page-pieces/">pieces every place shares</PageLink>, so it is written the same in three places: `$display->code()` in the function of a display, where it is a value as any other; `$cell->code()` in the cell of a <PageLink href="/components/table/raw-cell/">raw column</PageLink>; and `$block->code()` on a page. In a display of your own, the text comes from the record, such as `$event?->payload`.
 
 ## What it looks like
 
 <ThemedPicture
   name="code"
-  alt="The gallery screen Code. A JSON payload with its keys, texts, numbers and null in colours; an SQL query with its words in colours; a payload with no grammar, in one colour, whose last line is longer than the box and scrolls inside it; a missing payload drawn as a short dash; and the skeleton of a display, a grey bar under the label."
+  alt="The gallery screen Code. A JSON payload with its keys, texts, numbers and null in colours; an SQL query with its words in colours; a payload with no grammar, in one colour, whose last line is longer than the box and scrolls inside it; a small shell command with no label in sight; a missing payload drawn as a short dash; and the skeleton of a display, a grey bar under the label."
 />
 
 ## Methods
 
-`$display->code(string $label, ?string $code)` builds the value. A text that is `null` or empty is missing: the label stays, and a short dash takes its place.
+`code(string $label, ?string $code)` builds the piece, its label first. A text that is `null` or empty is missing: the label stays, and a short dash takes its place.
 
 | Method | What it does | Default |
 |---|---|---|
 | `grammar(Grammar $grammar)` | The language the code is written in, for its colours | `Grammar::Plain`: the text as it is written, in one colour |
+| `hideLabel()` | The label is not seen. A screen reader still reads it | The label is seen |
+| `size(Size $size)` | How large the code is drawn: `Small`, `Medium`, `Large` or `ExtraLarge` | `Size::Medium` |
+| `horizontalAlignment(HorizontalAlignment $alignment)` | Where it stands across its room: `Left`, `Center` or `Right` | `HorizontalAlignment::Left` |
 
 | `Grammar` | The language |
 |---|---|
@@ -34,12 +37,12 @@ Code is a value of a display drawn as it is written, such as the body of a reque
 | `Json`, `Php`, `Sql`, `Yaml`, `Xml`, `Html`, `Markdown` | That language |
 | `Shell` | A command of a shell, such as bash |
 
-`Grammar` is an enum of Trama, in `Trama\Screen`. **The colours are worked out on the server**, for both themes at once, and the panel shows the ones of its theme: nothing is added to the page in the browser. Every word is escaped, as any value.
+`Grammar`, `Size` and `HorizontalAlignment` are enums of Trama, in `Trama\Screen`. **The colours are worked out on the server**, for both themes at once, and the panel shows the ones of its theme: nothing is added to the page in the browser. Every word is escaped.
 
-`grammar()` is only for code: a value of text with `grammar()` is refused.
+Code has no colour, weight, badge, icon, image, avatar or swatch: its colours are the ones of its grammar, and it is drawn in a box of its own.
 
 :::note[Coming from Filament]
-This is a `CodeEntry`. The language is an enum of Trama, not a grammar of a highlighter.
+This is a `CodeEntry`, and it is the same piece in a table cell and on a page. The language is an enum of Trama, not a grammar of a highlighter.
 :::
 
 ## When it goes wrong
@@ -50,4 +53,4 @@ This is a `CodeEntry`. The language is an enum of Trama, not a grammar of a high
 
 ## In the Reference
 
-<PageLink href="/reference/screen/display/display-factory/">DisplayFactory</PageLink>, <PageLink href="/reference/screen/display/display-value/">DisplayValue</PageLink> and <PageLink href="/reference/screen/grammar/">Grammar</PageLink>.
+<PageLink href="/reference/screen/piece/code-piece/">CodePiece</PageLink>, <PageLink href="/reference/screen/piece/piece-factory/">PieceFactory</PageLink> and <PageLink href="/reference/screen/grammar/">Grammar</PageLink>.

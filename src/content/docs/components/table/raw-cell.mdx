@@ -1,0 +1,58 @@
+---
+title: Raw cell
+description: A column whose cell is built from pieces, a text, a badge, an icon, code, a new line, a line across, in the order written, never from a string or HTML.
+---
+
+import Example from '../../../../components/Example.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A raw column draws each cell from pieces: a text, a badge, an icon, code, a new line, a line across. The pieces flow one after the other, in the order they are written, and each one escapes what it shows. A cell holds pieces only, never a string or HTML of its own.
+
+<Example file="demo/app/GitHub/Commits/CommitTable.php" />
+
+The first column of the commits of the demo is the message, in two lines at most, and on the line under it its repository as a badge. `$column->raw()` takes the name of the column and a function that receives `$cell`, the `CellFactory`, and the row, of the type the source answers, and returns the pieces of the cell. The pull requests of the demo draw their title the same way:
+
+<Example file="demo/app/GitHub/PullRequests/PullRequestTable.php" />
+
+The pieces a cell can hold are the ones every place shares. <PageLink href="/components/page/page-pieces/">Page pieces</PageLink> lists them, with what each one takes.
+
+## What it looks like
+
+<ThemedPicture
+  name="raw-cell"
+  alt="The gallery screen Raw cell. A table whose first cell is a commit message cut short, with its repository as a badge on the line under it, between quotes; a cell with a green check or a red cross, the words Passed or Failed and a command in code; a cell with an avatar, a name in bold, a line across and a note in grey under it; a cell of badges beside a cell with a short dash, for a row with none; and the skeleton of the table while it loads."
+/>
+
+## Methods
+
+| Method | What it does | Default |
+|---|---|---|
+| `$column->raw(string $name, Closure $pieces)` | A column whose cell is the pieces the function returns, in the order they are drawn. The name is the field of the column | |
+| `label(string $label)` | The label of the header | Made from the name: `message` is "Message" |
+| `sortable()` | Shows the control to sort by the column. It sorts by the name of the column, as a text column does | Not sortable |
+| `wrap()` | The pieces break in lines where they need to, instead of widening the table | One line |
+
+**The name is the field of the column.** It gives the label, and it is what `sortable()` asks your API to sort by. The function reads whatever it wants of the row: in the commits, the message and the repository.
+
+**Pieces flow inline.** One piece follows the other on the same line, as words do. `$cell->newLine()` starts the pieces after it on a new line, and `$cell->separator()` draws a line across the cell between the pieces before it and the ones after it. A space between two pieces is a piece too: `$cell->text(' ')`.
+
+**A long text and a long badge are cut.** `$cell->text(...)->lineClamp(2)` shows a text in two lines at most: past the last one it is cut with an ellipsis, and the whole text is in its title. A badge longer than its place is cut with an ellipsis, and its whole text is in its title.
+
+**An empty array draws the short dash**, as a missing value does.
+
+:::note[Coming from Filament]
+This is the place of `TextColumn::html()`, `formatStateUsing()` returning HTML, or a `ViewColumn`, without the HTML: a cell is built from pieces that escape what they show, so data of an API can never write markup into the page. There is no `->html()`.
+:::
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The column [...] has, at position [...] of its cell, a string, which is not a piece. A cell holds pieces only, and never HTML: write $cell->text(...) for a text.` | The function returned a string among its pieces. The message says `HTML (an Htmlable)` for HTML, and the type for anything else | Write `$cell->text(...)` for a text, and a piece for everything else |
+| `The column [...] has a function that answered something that is not a list of pieces: a [...]. It answers an array of pieces, such as [$cell->text(...), $cell->badge(...)].` | The function returned a string, a piece alone, or `null`, not an array | Return an array, even of one piece |
+| `A text is shown in at least 1 line, and was given [...].` | `lineClamp()` below 1 | Give 1 or more |
+
+## In the Reference
+
+<PageLink href="/reference/screen/table/column-factory/">ColumnFactory</PageLink>, <PageLink href="/reference/screen/table/raw-column/">RawColumn</PageLink>, <PageLink href="/reference/screen/table/cell-factory/">CellFactory</PageLink> and <PageLink href="/reference/screen/piece/piece-factory/">PieceFactory</PageLink>.

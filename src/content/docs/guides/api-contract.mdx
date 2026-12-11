@@ -122,19 +122,22 @@ Every source of that API names the same contract. Nothing else in the source, in
 
 The contract gives what holds for the whole API. A source gives what holds for one endpoint, in a `config()` of its own: it receives the configuration its contract filled, and changes what its endpoint has different. Any choice may be written in either.
 
-This is the source of the pull requests of the dashboard of the demo:
+This is the source of the issues of the panel over GitHub of the demo:
 
-<Example file="demo/app/GitHub/PullRequests/PullRequestSource.php" />
+<Example file="demo/app/GitHub/Issues/IssueSource.php" />
 
-Its `config()` says three things of this endpoint:
+Its `config()` says two things of this endpoint:
 
-- **A filter in the address.** The repository is not a filter of GitHub: it is part of the address, `/repos/{owner}/{repo}/pulls`. `filtersInPath('repository')` keeps it out of the query.
-- **The order it starts in.** `sortBy('updatedAt', SortDirection::Descending)`: the ones updated last come first, for every table that reads this source. A table that says its own order wins.
+- **A filter in the address.** The repository is not a filter of GitHub: with a repository chosen, it is part of the address, `/repos/{owner}/{repo}/issues`. `filtersInPath('repository')` keeps it out of the query.
 - **A word of the sort.** The field is `updatedAt`, which would travel as `updated_at`, and GitHub sorts this list by `updated`. `sortableAs(['updatedAt' => 'updated'])` holds for every order a call carries: the one of the source, the first one of a table, and the one the person chooses on a column.
+
+A source may also say the order its list starts in, with `$config->request->sortBy()`, for every table that reads it; a table that says its own order wins. The source of the pull requests, in `demo/app/GitHub/PullRequests/PullRequestSource.php`, starts with the ones updated last that way.
 
 **`path()` receives the criteria of the list**, as `path(DataContext $context, ?Criteria $criteria)`. `$criteria->filter('repository')` answers the value of a filter, or `null` when it is blank. When one record is read, with `find()`, the criteria are `null`. A filter named in `filtersInPath()` that a table does not declare is not an error: a source serves more than one table.
 
-The source of the issues, in `demo/app/GitHub/Issues/IssueSource.php`, also overrides `list()`, for a blank that is not "everything": with no `state`, GitHub answers the open issues, not all of them. So the source sends `state=all` and `filter=all`, and a filter the person filled replaces them. <PageLink href="/components/table/table-filters/#a-blank-your-api-does-not-read-as-everything">Table filters</PageLink> has the table of it.
+**A path with an empty piece is refused before any call.** An empty segment (`/repos//issues`), a path that ends with `/` where a value was expected, or a filter named in `filtersInPath()` whose value is empty would ask the API something else than what was meant. Trama stops with a `SourceException` instead, and nothing is asked of the API. See [When it goes wrong](#when-it-goes-wrong).
+
+The same source overrides `list()`, for a blank that is not "everything": with no `state`, GitHub answers the open issues, not all of them. So the source sends `state=all` and `filter=all`, and a filter the person filled replaces them. <PageLink href="/components/table/table-filters/#a-blank-your-api-does-not-read-as-everything">Table filters</PageLink> has the table of it.
 
 ## A value of the query that must not be read
 
@@ -202,6 +205,8 @@ There is no Eloquent model and no query to change. An API that is not yours is r
 | `The API contract [...] wrote a choice that makes no sense in config(): [...]` | A choice was given a value such as `timeout(0)` | Read the rest of the message: it says which choice, and what it was given |
 | `The source [...] has autoConvertToSnakeCase(), which Trama no longer calls. Write the choice in config(ApiConfig $config): $config->model->withoutSnakeCase(), when the API uses the names of the model.` | A source still writes `autoConvertToSnakeCase()` | Write `$config->model->withoutSnakeCase()` in `config()` of the source or of its contract, and take the method away |
 | `The source [...] wrote a choice that makes no sense in config(): [...]` | A choice of the `config()` of a source was given a value such as `pageSize(0)` | Read the rest of the message: it says which choice, and what it was given |
+| `[...] built the path [...] for list(), and a value used to build it was empty: the path has an empty segment, or ends where a value was expected. Nothing was asked of the API.` | `path()` built an address with an empty value in it, such as an id or a part read from a filter. The message says `find()` for one record | Check the value `path()` reads, and answer another path, or `null`, when it is empty |
+| `[...] puts the filter [...] in its path, and its value was empty when list() built [...]. Nothing was asked of the API.` | A filter named in `filtersInPath()` is in the criteria with an empty value, such as one a `list()` of the source wrote | Leave the filter out of the criteria when it has no value |
 | A filter of a source goes in the query, and the API answers 404 or ignores it | The filter is part of the address of the endpoint, and is not named in `filtersInPath()` | Name it in `$config->request->url->filtersInPath()` of the source, and read it in `path()` with `$criteria?->filter()` |
 
 ## Next

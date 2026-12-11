@@ -16,8 +16,8 @@ Toggle buttons are a <PageLink href="/components/form/checkbox-and-radio/">radio
 
 `$field` is the `FieldFactory`.
 
-:::caution[Not on a page yet]
-A page has no form yet, and a radio is not a filter of a table, so no page of a panel can place it today. It is drawn in the gallery, where its states can be seen and tried.
+:::caution[Not in a form yet]
+A page has no form yet. A radio drawn as buttons is placed today as a <PageLink href="/components/table/table-filters/#a-radio-as-a-filter">filter of a table</PageLink>: the table of pull requests of the demo filters by state that way.
 :::
 
 ## What it looks like
@@ -33,7 +33,7 @@ A page has no form yet, and a radio is not a filter of a table, so no page of a 
 |---|---|---|
 | `buttons()` on a radio | The options drawn as buttons side by side, the one chosen pressed | Round buttons |
 
-Every other method is the one of a radio: `options()`, `label()`, `required()`, `disabled()` and `hint()`.
+Every other method is the one of a radio: `options()`, `selected()`, `label()`, `required()`, `disabled()` and `hint()`.
 
 :::note[Coming from Filament]
 There is no `ToggleButtons` field: it is a radio with `buttons()`.

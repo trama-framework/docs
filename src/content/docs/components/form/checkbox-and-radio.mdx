@@ -16,8 +16,8 @@ A checkbox is a yes or no, with its label beside the box. Its value is `true` or
 
 `$field` is the `FieldFactory`.
 
-:::caution[Not on a page yet]
-A page has no form yet, and a checkbox or a radio is not a filter of a table, so no page of a panel can place them today. They are drawn in the gallery, where their states can be seen and tried.
+:::caution[Not in a form yet]
+A page has no form yet. A radio is placed today as a <PageLink href="/components/table/table-filters/#a-radio-as-a-filter">filter of a table</PageLink>. A checkbox is not a filter, so no page of a panel can place it today: it is drawn in the gallery, where its states can be seen and tried.
 :::
 
 ## What it looks like
@@ -34,6 +34,7 @@ A page has no form yet, and a checkbox or a radio is not a filter of a table, so
 | Field | Method | What it does | Default |
 |---|---|---|---|
 | Radio | `options(array $options)` | The options, as value => label, in the order they are shown. There is at least one | None |
+| Radio | `selected(string $value)` | For a filter: the option that comes chosen when the screen opens. A radio takes what a <PageLink href="/components/form/select/">select</PageLink> takes, `optionsFrom()` and `selectedFirst()` among it | Nothing chosen |
 | Radio | `buttons()` | The options drawn as buttons side by side. See <PageLink href="/components/form/toggle-buttons/">Toggle buttons</PageLink> | Round buttons |
 | Both | `label(string $label)` | The label beside the box, or the legend of the group | Made from the name |
 | Both | `required()` | Marks the field as required, for the person. Your API still validates | Not required |

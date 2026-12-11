@@ -147,7 +147,7 @@ A table on a dashboard is a table as on a list page, written with `$block->table
 
 `config()` gives it pages of six, and `withoutControls()` takes away the numbers, the arrows and the total: the table shows its first page and nothing else. <PageLink href="/components/table/pagination-and-sort/#one-page-and-no-way-to-another">Show one page and no way to another</PageLink> covers it.
 
-The tables of commits and of pull requests have a select of the repository, filled by a source, that asks again as soon as it changes. <PageLink href="/components/form/select/#options-read-from-a-source">Select: options read from a source</PageLink> goes through them.
+The table of commits has a select of the repository, filled by a source, and the table of pull requests a radio of the state drawn as buttons; both ask again as soon as they change. Each draws its first column from pieces: the message or the title in two lines at most, and its repository as a badge under it. <PageLink href="/components/table/raw-cell/">Raw cell</PageLink>, <PageLink href="/components/form/select/#options-read-from-a-source">Select: options read from a source</PageLink> and <PageLink href="/components/table/table-filters/">Table filters</PageLink> go through them.
 
 ### 6. Let each block load when it is seen
 

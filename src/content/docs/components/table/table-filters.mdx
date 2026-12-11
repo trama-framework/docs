@@ -1,13 +1,13 @@
 ---
 title: Table filters
-description: A row of fields above a table, a text or a select, applied together on a button, kept in the address of the page, and sent to your API each under its own name.
+description: A row of fields above a table, a text, a select or a radio, applied together on a button, kept in the address of the page, and sent to your API each under its own name.
 ---
 
 import Example from '../../../../components/Example.astro';
 import PageLink from '../../../../components/PageLink.astro';
 import ThemedPicture from '../../../../components/ThemedPicture.astro';
 
-The filters of a table are fields, in a row above it: the person fills them, presses "Apply", and the list shows what your API answered for them. A filter is a <PageLink href="/components/form/text-field/">text field</PageLink> or a <PageLink href="/components/form/select/">select</PageLink>, and it travels to the source of the table under its own name. The filters are in the address of the page, so reloading keeps them, and a link to a filtered list can be sent to someone.
+The filters of a table are fields, in a row above it: the person fills them, presses "Apply", and the list shows what your API answered for them. A filter is a <PageLink href="/components/form/text-field/">text field</PageLink>, a <PageLink href="/components/form/select/">select</PageLink> or a <PageLink href="/components/form/checkbox-and-radio/">radio</PageLink>, and it travels to the source of the table under its own name. The filters are in the address of the page, so reloading keeps them, and a link to a filtered list can be sent to someone.
 
 <Example file="demo/app/Customers/CustomerTable.php" />
 
@@ -17,9 +17,12 @@ The label of a filter is written from its name: `name` becomes "Name". `->label(
 
 ## What it looks like
 
-This is the list of customers of the demo application, which opens on the customers that are not blocked:
+A row of a select, a select whose options a source answers, and a text, as the gallery draws it:
 
-![The list of customers of the demo in dark mode. Above the header of the table, a row with two filters, each under its label: Name, an empty text field, and Blocked, a select that shows "Active" with a small cross to clear it. Under the two fields a lime button "Apply" and a grey button "Clear". Under them the header of the table, Name, Email and Group, and its first rows, from Ada Lovelace](../../../../assets/filters.png)
+<ThemedPicture
+  name="table-filters-row"
+  alt="A row of three filters above a table: a select Blocked showing Blocked with a small cross, a select City showing Any with an (i) by its label, and an empty text Name, then the buttons Apply and Clear on the same line, and two rows of the table under them."
+/>
 
 And the gallery, in each of its states:
 
@@ -28,14 +31,14 @@ And the gallery, in each of its states:
   alt="The gallery screen Table filters. Rows of filters above a table of five people: a select of the state, a select of the city from a source, and a text of the name, with the buttons Apply and Clear; a row with the labels inside the fields; blank and filled filters; a filter with no results; and a select with an option that comes selected."
 />
 
-**The row is a grid.** It has a set number of columns for each width of the screen, and each filter takes one cell. A field never grows wider than its cell, so two filters do not stretch across a wide table, and every field of the row has the same height.
+**The bar is one row**: the fields, each the width it needs, and "Apply" and "Clear" right after the last one, at the foot of the fields. It goes on to a second row only when it does not fit, and every control of the row has one height. The row is measured by the width of the table, not of the screen: a table in half a dashboard has the row of its own width. A text or a select never takes the whole row.
 
 ## Methods
 
 | Method | What it does | Default |
 |---|---|---|
 | `filters(FieldFactory $field)` in the table | The filters, in the order they are drawn: text fields and selects | No filters |
-| `selected(string $value)` on a select | The option that comes chosen when the screen opens. The person clears it as any filter. See [An option that comes selected](#an-option-that-comes-selected) | Nothing chosen |
+| `selected(string $value)` on a select or a radio | The option that comes chosen when the screen opens. The person clears it as any filter. See [An option that comes selected](#an-option-that-comes-selected) | Nothing chosen |
 | `selectedFirst()` on a select | The first option comes chosen, for a list read from a source | Nothing chosen |
 | `$config->filters->applyOnButton()` | The filters apply together, on "Apply" | This one |
 | `$config->filters->applyOnChange()` | Asks again as soon as a filter changes, with no "Apply". See [Apply as a field changes](#apply-as-a-field-changes) | `applyOnButton()` |
@@ -63,10 +66,24 @@ The second filter of the demo ends with `->selected('false')`. It says which opt
 |---|---|---|
 | `TextField` | `$field->text('name')` | A text field. Its value is trimmed and cut at 200 characters. An empty text is no filter |
 | `SelectField` | `$field->select('blocked')->options([...])`, or `->optionsFrom(...)` | A select with the options you wrote, or the ones a source answers, and one more at the top that Trama puts there: "Any", which means this filter is not used |
+| `RadioField` | `$field->radio('state')->options([...])`, with `->buttons()` | Its options in sight, as they are, with no "Any": what clears it is "Clear", as for a text. See [A radio as a filter](#a-radio-as-a-filter) |
 
-A class of your project that extends one of the two is a filter too. **Anything else in `filters()` is an error**, with a message that names the table and the field, given when a page that places the table opens, before anything of the page is drawn. See [When it goes wrong](#when-it-goes-wrong).
+A class of your project that extends one of the three is a filter too. **Anything else in `filters()` is an error**, with a message that names the table and the field, given when a page that places the table opens, before anything of the page is drawn. See [When it goes wrong](#when-it-goes-wrong).
 
 A boolean is a select of two options. A filter of a boolean has three answers, yes, no and either, and "Any" is the third.
+
+## A radio as a filter
+
+A short choice reads best with its options in sight. A radio takes what a select takes, its options, the option it comes with and the rules of a filter, and draws them as round buttons, or side by side with `buttons()`. The table of pull requests of the demo filters by state that way, and opens on the open ones:
+
+<Example file="demo/app/GitHub/PullRequests/PullRequestTable.php" />
+
+Among the filters, the buttons stand on one line, at the height of a select, the width they need. Its label is above them, as the label of any filter; with [the labels inside the fields](#labels-inside-the-fields) it is read by a screen reader and not seen.
+
+<ThemedPicture
+  name="table-filters-radio"
+  alt="A row of filters above a table: a radio State drawn as two buttons, Active pressed in the colour of the panel and Blocked, an empty text Name, then the buttons Apply and Clear on the same line, and three rows of active customers under them."
+/>
 
 ## Apply as a field changes
 
@@ -74,7 +91,7 @@ A table with one select, on a dashboard, does not need "Apply". `$config->filter
 
 | A filter | Applies |
 |---|---|
-| A select | When an option is chosen |
+| A select or a radio | When an option is chosen |
 | A text | On Enter, and when the person leaves the field. Never for each key |
 
 There is no "Apply" then. "Clear" is still shown when there is something to clear, and each change is one step of the history and is written in the address, as an applied filter is. It holds for every filter of the table. A table whose filters apply as they change, and whose every filter is a select with `selectedFirst()`, draws no "Clear": there is nothing to go back to that the person would want.
@@ -85,7 +102,10 @@ The tables of commits and of pull requests of the dashboard of the demo apply th
 
 `$config->filters->labelsInside()` draws no label above the fields of that table. With nothing chosen, the label takes the place of the value, faded. With a value chosen, the value. A screen reader hears the label in every case. The tables of the dashboard of the demo write it, so a section with one select is one line.
 
-![A row of filters of the gallery of the demo in dark mode, with the labels inside the fields: a select that shows "Blocked" with a small cross, a select with "City" faded and an (i) before its arrow, and a text with "Name" faded, then the buttons "Apply" and "Clear", and a table under them](../../../../assets/gallery-filters-labels-inside.png)
+<ThemedPicture
+  name="table-filters-inside"
+  alt="A row of filters with no label above them: a radio drawn as two buttons, Active pressed and Blocked, a select with City faded and an (i) before its arrow, and a text with Name faded, then the buttons Apply and Clear, and the table under them."
+/>
 
 ## Explain a filter, and mark its box
 
@@ -187,7 +207,10 @@ The list opens with "Open" selected. GitHub, asked with no `state`, answers the 
 
 A filter can match nobody. An empty list with at least one filter that is not blank shows a fixed message, "No results", with a button that clears the filters:
 
-![The list of customers of the demo in dark mode with the text "nobody" in the filter Name and "Any" in the filter Blocked. Under the row of filters, where the table was, the title "No results", the line "No record matches these filters." and a button "Clear filters"](../../../../assets/filters-no-results.png)
+<ThemedPicture
+  name="table-filters-no-results"
+  alt="A row of filters with the text nobody in the filter Name and Any in the filter Blocked, the buttons Apply and Clear beside them. Under the row, where the table was, the title No results, the line No record matches these filters. and a button Clear filters."
+/>
 
 | The list is empty and | It shows |
 |---|---|
@@ -198,7 +221,7 @@ The two say different things. "No results" says the filters are the reason, and 
 
 ## On a narrow screen
 
-The filters stack, one under the other, each as wide as the table, and the buttons come after the last one:
+When the table is narrower than 24rem, as on a phone, the filters stack, one under the other, each as wide as the table, and the buttons come after the last one:
 
 ![The list of customers of the demo at the width of a phone, in dark mode: under the title "Customers", the filter Name, under it the filter Blocked showing "Active", under it the buttons "Apply" and "Clear", and then the header and the first rows of the table](../../../../assets/filters-narrow.png)
 
@@ -221,7 +244,7 @@ The filters stack, one under the other, each as wide as the table, and the butto
 
 ## What it cannot do yet
 
-- **Only a text and a select.** No toggle, no date, and no select that asks a source as the person types.
+- **Only a text, a select and a radio.** No checkbox, no toggle, no date, and no select that asks a source as the person types.
 - **No `searchable()` on the table.** A search in free text is a text filter, with the name your API reads.
 - **No option that comes filled in a text.** `selected()` is of a select.
 - **No filter out of the address.** Every filter is written there.
@@ -233,7 +256,7 @@ The first three stop the page with an error when it opens, before anything is dr
 
 | Message, or what you see | Cause | What to do |
 |---|---|---|
-| `The table [...] lists the field [...], a [...] in filters(). A filter is a text or a select: a TextField, a SelectField, or a class that extends one of them.` | `filters()` returns a field that is neither a text nor a select, or something that is not a field | Use `$field->text()` or `$field->select()`. A boolean is a select of two options |
+| `The table [...] lists the field [...], a [...] in filters(). A filter is a text, a select or a radio: a TextField, a SelectField, a RadioField, or a class that extends one of them.` | `filters()` returns a field that is not a text, a select or a radio, or something that is not a field | Use `$field->text()`, `$field->select()` or `$field->radio()`. A boolean is a select or a radio of two options |
 | `The table [...] lists two filters named [...] in filters(). Each filter has a name of its own.` | Two filters have the same name | Give each a name of its own: it is the name of its parameter |
 | `The table [...] says [...] comes selected in the filter [...], and that is not one of its options.` | The value given to `selected()` is not a key of `options()` | Write in `selected()` the value of the option, not its label |
 | The list does not change while a filter is filled | Filters are applied together | Press "Apply", or Enter in a text field |

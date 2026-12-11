@@ -84,7 +84,7 @@ To know who is signed in, it asks the request:
 |---|---|
 | `CurrentSession::from($request)` | The `Session` of whoever is signed in to the panel the request is for, or `null` when nobody is |
 
-A `Session` has `user`, with `id`, `name` and `email`, `scopes`, the list your API sent, and `hasScope('customers.delete')`, which answers taking `*` and `customers.*` into account.
+A `Session` has `user`, a `User` with `id`, `name`, `email` and `username` (one of the two may be `null`, never both), `scopes`, the list your API sent, and `hasScope('customers.delete')`, which answers taking `*` and `customers.*` into account.
 
 Three things to keep in mind when writing one:
 
