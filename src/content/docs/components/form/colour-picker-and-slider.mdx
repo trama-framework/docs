@@ -1,0 +1,59 @@
+---
+title: Colour picker and slider
+description: A colour picked with the picker of the browser and written in hexadecimal, and a number chosen by sliding between a least and a most, in steps.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A colour field is the picker of the browser, with the colour written in hexadecimal beside it, which is its value: `#d73a4a`. A slider chooses a number by sliding between a least and a most, in steps, with the number chosen beside it. Its value is the number. Both are controls of the browser: nothing is added to the weight of a page.
+
+<GalleryExample
+  story="ColorSlider"
+  cases={['A colour, picked', 'A slider from 0 to 100, in steps of 5']}
+/>
+
+`$field` is the `FieldFactory`.
+
+:::caution[Not on a page yet]
+A page has no form yet, and a colour field or a slider is not a filter of a table, so no page of a panel can place them today. They are drawn in the gallery, where their states can be seen and tried.
+:::
+
+## What it looks like
+
+<ThemedPicture
+  name="color-slider"
+  alt="The gallery screen Colour picker and slider. A field Colour of the label with a red square and #d73a4a written beside it; a required colour field with an error under it; a slider Discount with the number 25 beside it; and a disabled slider at 3."
+/>
+
+## Methods
+
+`$field->color(string $name)` and `$field->slider(string $name)` build the fields.
+
+| Field | Method | What it does | Default |
+|---|---|---|---|
+| Slider | `range(int\|float $min, int\|float $max)` | The least and the most the slider reaches. The most is larger than the least | 0 to 100 |
+| Slider | `step(int\|float $step)` | How far one step goes, larger than 0 | 1 |
+| Both | `label(string $label)` | The label | Made from the name |
+| Both | `hint(string $text)` | An (i) next to the label, with the text in a tooltip | None |
+| Both | `disabled()` | Shows the value and does not let the person change it | Enabled |
+| Both | `required()` | Marks the field as required, for the person. Your API still validates | Not required |
+
+A prefix and a suffix are drawn by a text field and a select only: on a colour field or a slider they are refused. There is no code editor.
+
+:::note[Coming from Filament]
+These are `ColorPicker` and `Slider`, drawn with the controls of the browser.
+:::
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The slider [...] reaches from a least to a larger most, and was given [...] to [...].` | `range()` with a most not larger than the least | Give a larger most |
+| `The slider [...] moves in steps larger than 0, and was given [...].` | `step()` of 0 or less | Give a step larger than 0 |
+| `The field [...], at [...], has a prefix or a suffix, which a color does not draw. A prefix and a suffix stand inside the box of a text field or of a select; say it in the label or in hint() instead.` | `prefix()`, `suffix()`, `prefixIcon()` or `suffixIcon()` on a colour field, or the same with `slider` | Say it in the label, or in `hint()` |
+
+## In the Reference
+
+<PageLink href="/reference/screen/form/field-factory/">FieldFactory</PageLink>, <PageLink href="/reference/screen/form/color-field/">ColorField</PageLink> and <PageLink href="/reference/screen/form/slider-field/">SliderField</PageLink>.

@@ -1,0 +1,46 @@
+---
+title: Text field
+description: A field of one line of text, with its label, a placeholder, a hint, and a text or an icon inside the box before and after the value.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A text field takes one line of text. Its label is made from its name unless it is given one.
+
+<GalleryExample
+  story="TextField"
+  cases={['Required, with its own label and a placeholder', 'With a hint: an (i) by the label, its text in the tooltip', 'With a prefix and a suffix']}
+/>
+
+`$field` is the `FieldFactory`. **A page has no form yet**: today a text field is placed as a <PageLink href="/components/table/table-filters/">filter of a table</PageLink>, in `filters()`, which receives the factory. It is also drawn in the gallery, where every state can be seen and tried. <PageLink href="/components/table/table-filters/">Table filters</PageLink> covers it as a filter.
+
+## What it looks like
+
+<ThemedPicture
+  name="text-field"
+  alt="The gallery screen Text field. An empty field labelled Name; a field with an email; a required field Company name with the placeholder Acme Ltd; a field with an error under it in red; a disabled field; a field with an (i) by its label; a field with a prefix and a suffix inside the box; and a field with a magnifying glass before the value."
+/>
+
+## Methods
+
+`$field->text(string $name)` builds the field.
+
+| Method | What it does | Default |
+|---|---|---|
+| `label(string $label)` | The label | Made from the name: `billingAddress.zipCode` is "Zip code" |
+| `placeholder(string $placeholder)` | The text shown inside the field while it is empty | None |
+| `type(TextType $type)` | The kind of text it takes. See <PageLink href="/components/form/text-types/">Text types</PageLink> | `TextType::Text` |
+| `required()` | Marks the field as required, for the person. Your API still validates | Not required |
+| `disabled()` | Shows the value and does not let the person change it | Enabled |
+| `hint(string $text)` | An (i) next to the label, with the text in a tooltip | None |
+| `prefix(string $text)` | A short text inside the box, before the value, only to be read | None |
+| `suffix(string $text)` | A short text inside the box, after the value | None |
+| `prefixIcon(Icon $icon)` | An icon inside the box, before the value | None |
+| `suffixIcon(Icon $icon)` | An icon inside the box, after the value | None |
+| `useView(string $view)` | Another Blade view for this field, at this place only. It receives the same `$data` | `trama::fields.text` |
+
+## In the Reference
+
+<PageLink href="/reference/screen/form/field-factory/">FieldFactory</PageLink>, <PageLink href="/reference/screen/form/text-field/">TextField</PageLink> and <PageLink href="/reference/screen/form/field/">Field</PageLink>.

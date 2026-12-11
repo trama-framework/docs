@@ -1,0 +1,58 @@
+---
+title: Text area
+description: A field of many lines of text, such as a comment, that shows three lines unless it says another number, and that the person may pull taller.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A text area takes many lines of text, such as a comment. It shows three lines unless it says another number. The person may pull it taller, and a longer text scrolls inside it.
+
+<GalleryExample
+  story="TextArea"
+  cases={['Empty, with a placeholder', 'With a text longer than its lines, and five lines']}
+/>
+
+`$field` is the `FieldFactory`.
+
+:::caution[Not on a page yet]
+A page has no form yet, and a text area is not a filter of a table, so no page of a panel can place it today. It is drawn in the gallery, where its states can be seen and tried.
+:::
+
+## What it looks like
+
+<ThemedPicture
+  name="text-area"
+  alt="The gallery screen Text area. An empty text area with the placeholder Write what happened; a text area of five lines with a longer text that scrolls inside it; a required one with an error under it; and a disabled one."
+/>
+
+## Methods
+
+`$field->textarea(string $name)` builds the field.
+
+| Method | What it does | Default |
+|---|---|---|
+| `rows(int $rows)` | How many lines the field shows before its text scrolls, at least 1 | 3 |
+| `placeholder(string $placeholder)` | The text shown inside the field while it is empty | None |
+| `label(string $label)` | The label | Made from the name |
+| `required()` | Marks the field as required, for the person. Your API still validates | Not required |
+| `disabled()` | Shows the value and does not let the person change it | Enabled |
+| `hint(string $text)` | An (i) next to the label, with the text in a tooltip | None |
+
+A prefix and a suffix are drawn by a text field and a select only: on a text area they are refused.
+
+:::note[Coming from Filament]
+This is a `Textarea` with no `autosize()`: a fixed number of lines keeps the height of a form steady while the person types.
+:::
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The text area [...] shows at least 1 line, and was given [...].` | `rows()` below 1 | Give 1 or more |
+| `The field [...], at [...], has a prefix or a suffix, which a text area does not draw. A prefix and a suffix stand inside the box of a text field or of a select; say it in the label or in hint() instead.` | `prefix()`, `suffix()`, `prefixIcon()` or `suffixIcon()` on a text area | Say it in the label, or in `hint()` |
+
+## In the Reference
+
+<PageLink href="/reference/screen/form/field-factory/">FieldFactory</PageLink> and <PageLink href="/reference/screen/form/text-area-field/">TextAreaField</PageLink>.

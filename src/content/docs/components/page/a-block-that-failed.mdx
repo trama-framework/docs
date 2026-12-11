@@ -1,0 +1,33 @@
+---
+title: A block that failed
+description: What a block shows in its place when the API it reads fails, while the other blocks of the page draw.
+---
+
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+When the API of a block fails, that block says so in its own place, and the other blocks of the page draw as they do. **Nothing is written for it**: every table and every display fails alone. There is no code on this page because there is none to write. <PageLink href="/guides/dashboard/#7-let-a-block-fail-alone">Let a block fail alone</PageLink> covers it.
+
+## What it looks like
+
+<ThemedPicture
+  name="failed-block"
+  alt="The gallery screen A block that failed. Three frames, each with a warning triangle and a Try again button: the first with the message of the API, This customer does not exist; the second and the third with Something went wrong and a code to quote to support."
+/>
+
+| The API answered | The block shows |
+|---|---|
+| `403`, `404`, `409` or `422`: a refusal that says what happened | The message the API wrote |
+| Any other status, such as a `500`, or no answer | "Something went wrong.", and the code of the request to quote to support |
+
+**"Try again"** asks again for that block alone. The code is the trace id of the request, the one on the lines Trama wrote to the log for it. The message of an error nobody expected is never shown.
+
+A display whose record is not found (a `404`) can show an <PageLink href="/components/page/empty-state/">empty state</PageLink> instead of failing.
+
+## Methods
+
+None: a block fails alone with nothing declared.
+
+## In the Reference
+
+<PageLink href="/reference/screen/block/block/">Block</PageLink>.

@@ -1,0 +1,49 @@
+---
+title: Text types
+description: A text field says the kind of text it takes, an email, a password, a number, a telephone or an address, and the browser offers the keyboard of that kind and checks what is typed.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A <PageLink href="/components/form/text-field/">text field</PageLink> says the kind of text it takes. The browser offers the keyboard of that kind on a phone and checks what is typed, and a password is not shown. The value is still the text typed, as your API receives it.
+
+<GalleryExample
+  story="TextType"
+  cases={['An email', 'A password: what is typed is not shown', 'A number']}
+/>
+
+`$field` is the `FieldFactory`. **A page has no form yet**: a text field is placed today as a <PageLink href="/components/table/table-filters/">filter of a table</PageLink>, and drawn in the gallery.
+
+## What it looks like
+
+<ThemedPicture
+  name="text-type"
+  alt="The gallery screen Text types. An email field; a password field with dots in place of what is typed; a number field; a telephone field; and an address field with an error under it, asking for the whole address."
+/>
+
+## Methods
+
+| Method | What it does | Default |
+|---|---|---|
+| `type(TextType $type)` on a text field | The kind of text the field takes | `TextType::Text` |
+
+| `TextType` | The field takes |
+|---|---|
+| `Text` | Any text. The default |
+| `Email` | An email |
+| `Password` | A secret: what is typed is not shown |
+| `Number` | A number: a phone offers the keyboard of digits |
+| `Telephone` | A telephone number |
+| `Url` | The address of a page |
+
+`TextType` is an enum of Trama, in `Trama\Screen\Form`. A mask, which would change the value on its way to the API, is not there.
+
+:::note[Coming from Filament]
+There is no `email()`, `password()` or `numeric()` on the field: one `type()` with an enum says the kind.
+:::
+
+## In the Reference
+
+<PageLink href="/reference/screen/form/text-field/">TextField</PageLink> and <PageLink href="/reference/screen/form/text-type/">TextType</PageLink>.

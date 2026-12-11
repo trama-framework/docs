@@ -1,0 +1,22 @@
+---
+// Code of the gallery: the cases of a story, read from the framework repository when the site is built,
+// shown the way the gallery shows them under each case. A story or a case that is gone stops the build.
+// See src/lib/story.mjs and README.md.
+import { Code } from '@astrojs/starlight/components';
+
+import { readStoryCase, readStoryTitle } from '../lib/story.mjs';
+
+interface Props {
+  /** The story, as its class is named without "Story": "Avatar" is AvatarStory. */
+  story: string;
+  /** The names of its cases, as the gallery shows them, in the order they are shown here. */
+  cases: string[];
+}
+
+const { story, cases } = Astro.props;
+const from = Astro.url.pathname;
+const title = readStoryTitle({ story, from });
+const code = cases.map((name) => readStoryCase({ story, name, from })).join('\n\n');
+---
+
+<Code code={code} lang="php" title={`Gallery, ${title} (fragment)`} />

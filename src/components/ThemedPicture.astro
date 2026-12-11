@@ -1,0 +1,20 @@
+---
+// A picture of the gallery in the theme the page is read in: the light one in the light theme, the dark
+// one in the dark theme. Both are files of public/components/, named <name>-light.png and <name>-dark.png.
+import { address } from '../lib/address.mjs';
+
+interface Props {
+  /** The name of the picture, as the address of its story in the gallery: "checkbox-radio". */
+  name: string;
+  /** What the picture shows, for whoever does not see it. */
+  alt: string;
+}
+
+const { name, alt } = Astro.props;
+const base = import.meta.env.BASE_URL;
+---
+
+<figure class="themed-picture">
+  <img class="themed-picture-light" src={address(`/components/${name}-light.png`, base)} alt={alt} loading="lazy" />
+  <img class="themed-picture-dark" src={address(`/components/${name}-dark.png`, base)} alt={alt} loading="lazy" />
+</figure>

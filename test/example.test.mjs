@@ -42,8 +42,8 @@ test('a part is returned without markers and without its indentation', () => {
 
 test('a file that does not exist stops with a message that names it and the page', () => {
   assert.throws(
-    () => readExample({ file: 'demo/routes/api.php', from: '/tasks/installation/', root }),
-    /The file "demo\/routes\/api\.php" does not exist in the framework repository\. Referenced by the page "\/tasks\/installation\/"/,
+    () => readExample({ file: 'demo/routes/api.php', from: '/guides/installation/', root }),
+    /The file "demo\/routes\/api\.php" does not exist in the framework repository\. Referenced by the page "\/guides\/installation\/"/,
   );
 });
 
@@ -80,10 +80,10 @@ test('the language comes from the name of the file', () => {
 });
 
 test('an address from the root of the documentation gets the base path', () => {
-  assert.equal(address('/tasks/installation/', '/docs'), '/docs/tasks/installation/');
-  assert.equal(address('/tasks/installation/', '/docs/'), '/docs/tasks/installation/');
-  assert.equal(address('/tasks/installation/', '/'), '/tasks/installation/');
+  assert.equal(address('/guides/installation/', '/docs'), '/docs/guides/installation/');
+  assert.equal(address('/guides/installation/', '/docs/'), '/docs/guides/installation/');
+  assert.equal(address('/guides/installation/', '/'), '/guides/installation/');
   assert.equal(address('/', '/docs'), '/docs/');
-  assert.throws(() => address('tasks/installation/', '/docs'), /must start with/);
+  assert.throws(() => address('guides/installation/', '/docs'), /must start with/);
   assert.throws(() => address('https://example.org/', '/docs'), /must start with/);
 });

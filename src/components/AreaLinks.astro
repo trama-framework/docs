@@ -1,0 +1,23 @@
+---
+// The three areas of the documentation at the top of the home page, each with a line of what is in it:
+// the way in for whoever comes back. They are the areas of src/lib/sidebar.mjs, in their order.
+import { address } from '../lib/address.mjs';
+import { areas } from '../lib/sidebar.mjs';
+
+const base = import.meta.env.BASE_URL;
+---
+
+<nav class="not-content area-links" aria-label="Areas of the documentation">
+  <ul>
+    {
+      areas.map(({ id, label, link, what }) => (
+        <li>
+          <a href={address(link, base)} data-area={id}>
+            <span class="name">{label}</span>
+            <span class="what">{what}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>

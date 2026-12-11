@@ -1,12 +1,29 @@
 ---
-// The link of the header, written as a word in the way the website writes its navigation.
-// It leads to the website.
+// The links of the header, written as words in the way the website writes its navigation: the three
+// areas of the documentation, the one the page is in marked, then the link to the website.
 const t = Astro.locals.t;
+const topics = Astro.locals.starlightSidebarTopics?.topics ?? [];
 ---
 
+<nav class="areas" aria-label="Areas of the documentation">
+  {
+    topics.map((topic) => (
+      <a class:list={['header-link', { current: topic.isCurrent }]} href={topic.link} aria-current={topic.isCurrent ? 'true' : undefined}>
+        {topic.label}
+      </a>
+    ))
+  }
+</nav>
 <a class="header-link" href={t('trama.websiteAddress')}>{t('trama.website')}</a>
 
 <style>
+  .areas {
+    display: flex;
+    gap: 1.5rem;
+    align-items: center;
+    margin-inline-end: 0.5rem;
+  }
+
   .header-link {
     color: var(--trama-text);
     font-family: var(--trama-font-display);
@@ -20,5 +37,14 @@ const t = Astro.locals.t;
 
   .header-link:hover {
     border-bottom-color: var(--trama-text);
+  }
+
+  .header-link.current {
+    border-bottom-color: var(--trama-lime);
+  }
+
+  /* In the menu of a phone the areas are at its top, above the sidebar: not again at its foot. */
+  :global(.mobile-preferences) .areas {
+    display: none;
   }
 </style>

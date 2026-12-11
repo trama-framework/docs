@@ -1,0 +1,43 @@
+---
+title: Keys and values
+description: A map of a record, such as its headers or its metadata, drawn under its label as two columns, a key and its value in each line.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+Keys and values draw a map of the record, such as its headers or its metadata, under its label, as two columns: a key and its value in each line, in the order of the map. A long map shows its first lines and says how many more it has. A map that is `null` or empty is missing: the label stays, and a short dash takes its place.
+
+<GalleryExample story="KeyValues" cases={['A map, a long one cut after three lines, and an empty one']} />
+
+`$display` is the `DisplayFactory` the function of a display receives, and `$block` is the `BlockFactory` that lays the values out in <PageLink href="/components/page/columns-and-sections/">columns</PageLink>. In a display of your own, the map comes from the record, such as `$request?->headers`.
+
+## What it looks like
+
+<ThemedPicture
+  name="key-values"
+  alt="The gallery screen Keys and values. Three values side by side: Headers, four lines of a key and its value, with a short dash for a value that is null; Metadata, three lines and a line saying there are three more; and Labels, a short dash. Under them, the skeleton of a display with a grey bar under the label."
+/>
+
+## Methods
+
+| Method | What it does | Default |
+|---|---|---|
+| `$display->keyValues(string $label, ?array $entries, int $shown = 10)` | The map under its label. `$shown` is how many lines are shown, at least 1 | 10 lines |
+
+A value is written as it is, a yes or no as `true` or `false`, and `null` as the short dash.
+
+:::note[Coming from Filament]
+This is a `KeyValueEntry`. The record is in hand in the function of the display, so the map is passed, not named by a property.
+:::
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The keys and values [...] show at least 1 line, and were given [...].` | `$shown` is below 1 | Give 1 or more |
+
+## In the Reference
+
+<PageLink href="/reference/screen/display/display-factory/">DisplayFactory</PageLink> and <PageLink href="/reference/screen/display/display-value/">DisplayValue</PageLink>.

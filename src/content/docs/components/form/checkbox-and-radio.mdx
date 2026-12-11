@@ -1,0 +1,58 @@
+---
+title: Checkbox and radio
+description: A checkbox, a yes or no with its label beside the box, and a radio, one choice of a short list with every option in sight.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A checkbox is a yes or no, with its label beside the box. Its value is `true` or `false`. A radio is one choice of a short list, every option in sight, a round button each, in a group whose legend is its label. Its value is the value of the option chosen. A longer list is a <PageLink href="/components/form/select/">select</PageLink>.
+
+<GalleryExample
+  story="CheckboxRadio"
+  cases={['A checkbox, required, with an error', 'A radio, with an option chosen']}
+/>
+
+`$field` is the `FieldFactory`.
+
+:::caution[Not on a page yet]
+A page has no form yet, and a checkbox or a radio is not a filter of a table, so no page of a panel can place them today. They are drawn in the gallery, where their states can be seen and tried.
+:::
+
+## What it looks like
+
+<ThemedPicture
+  name="checkbox-radio"
+  alt="The gallery screen Checkbox and radio. A ticked checkbox, Send me the monthly letter; a required checkbox, I accept the terms of Acme, with an error under it; a radio Plan with Free, Team and Enterprise, Team chosen; and a disabled radio Billing with Every year chosen."
+/>
+
+## Methods
+
+`$field->checkbox(string $name)` and `$field->radio(string $name)` build the fields.
+
+| Field | Method | What it does | Default |
+|---|---|---|---|
+| Radio | `options(array $options)` | The options, as value => label, in the order they are shown. There is at least one | None |
+| Radio | `buttons()` | The options drawn as buttons side by side. See <PageLink href="/components/form/toggle-buttons/">Toggle buttons</PageLink> | Round buttons |
+| Both | `label(string $label)` | The label beside the box, or the legend of the group | Made from the name |
+| Both | `required()` | Marks the field as required, for the person. Your API still validates | Not required |
+| Both | `disabled()` | Shows the value and does not let the person change it | Enabled |
+| Both | `hint(string $text)` | An (i) next to the label, with the text in a tooltip | None |
+
+A prefix and a suffix are drawn by a text field and a select only: on a checkbox or a radio they are refused. There is no list of checkboxes yet.
+
+:::note[Coming from Filament]
+These are `Checkbox` and `Radio`. There is no `Toggle` and no `CheckboxList` yet.
+:::
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The radio [...] has no option. Write them with options(['value' => 'Label', ...]).` | A radio with no `options()`, or an empty list | Give it its options |
+| `The field [...], at [...], has a prefix or a suffix, which a checkbox does not draw. A prefix and a suffix stand inside the box of a text field or of a select; say it in the label or in hint() instead.` | `prefix()`, `suffix()`, `prefixIcon()` or `suffixIcon()` on a checkbox, or the same with `radio` | Say it in the label, or in `hint()` |
+
+## In the Reference
+
+<PageLink href="/reference/screen/form/field-factory/">FieldFactory</PageLink>, <PageLink href="/reference/screen/form/checkbox-field/">CheckboxField</PageLink> and <PageLink href="/reference/screen/form/radio-field/">RadioField</PageLink>.

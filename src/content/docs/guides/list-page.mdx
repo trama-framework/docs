@@ -1,0 +1,201 @@
+---
+title: Build a list page
+description: Write a model, a source, a table, a page and a resource, name the resource in the panel, and a page of the panel lists the records your API returns.
+sidebar:
+  order: 5
+---
+
+import Example from '../../../components/Example.astro';
+import PageLink from '../../../components/PageLink.astro';
+
+At the end your panel has a page that lists records of your API in a table, at an address you chose.
+
+This is the list of customers of the demo application, at `/admin/customers`:
+
+![The list of customers of the demo in dark mode: the Trama logo at the top, a menu on the left with two entries, Customers, highlighted in lime, and Activity, the title "Customers" and a table with the columns Name, Email and Group, whose first row is Ada Lovelace, ada.lovelace@example.com, Retail. Above the header of the table, a row of two filters, Name and Blocked, with "Active" selected, and the buttons "Apply" and "Clear". The headers of Name and Email have a small arrow, the control to sort by them. At the foot, the bar of the debug panel: Debug, GET /admin/customers, the time, 1 API call, and a link Gallery](../../../assets/demo-customers.png)
+
+It takes five classes, each with one job:
+
+| Class | Extends | Says |
+|---|---|---|
+| `Customer` | `Model` | What one record is in the panel |
+| `CustomerSource` | `ApiSource` | Where the records are in the API, and how an answer becomes a `Customer` |
+| `CustomerTable` | `Table` | Which source gives the rows, and which columns are shown |
+| `CustomerListPage` | `Page` | The title of the screen and its blocks |
+| `CustomerResource` | `Resource` | At which address the page opens |
+
+## Before you start
+
+- A panel behind a login. <PageLink href="/guides/login/">Add a login to a panel</PageLink> ends with one. A source that reads an API needs the session of whoever is signed in, so the page of this task has to require one.
+- An API that lists the records. The source of Trama reads an answer written like the one of the [demo API](https://github.com/trama-framework/demo-api#the-protocol-in-short): a JSON object with the records in `items`, each record a flat object with an `id`.
+
+## The steps
+
+### 1. Write the model
+
+A model is one record, typed and immutable: a `final readonly` class that implements `Model`, with a constructor, public properties and nothing else. This is the customer of the demo application:
+
+<Example file="demo/app/Customers/Customer.php" />
+
+Every model has `id`, a text, and `meta`, what the API said about the record besides its data. The other properties are the ones your screens need. A property that points to another record, such as the group of a customer, is a `Ref`: the `id` and the `label` of that record.
+
+### 2. Write the source
+
+A source is where records come from. One that reads an API extends `ApiSource` and says two things: the address of the records, in `path()`, and how one record of the answer becomes a model, in `toModel()`:
+
+<Example file="demo/app/Customers/CustomerSource.php" />
+
+`path()` is written under the address in `TRAMA_API_URL`, so this source reads `/customers` of the API. It receives the context of the screen and the criteria of the list: the filters, the page and the order asked. A source whose address depends on a filter reads it there, with `$criteria?->filter('owner')`; the criteria are `null` when one record is read. <PageLink href="/guides/api-contract/#one-endpoint-its-own-choices">One endpoint, its own choices</PageLink> shows one.
+
+The names of the model are converted to snake case on the way out and back on the way in: a property `createdAt` is `created_at` for the API. An API that uses the names of the model writes `$config->model->withoutSnakeCase()` in `config()` of the source, or of its contract.
+
+`toModel()` receives a `Payload`, one record as the API answered it, and reads each value with the method of its type: `string()`, `int()`, `bool()`, `dateTime()`, `ref()` and the others, each with a `nullable` twin for a value that may be missing. A value that is missing, or that is not of the type asked, stops the page with an error that names it, so a change in the API is never read as an empty cell.
+
+### 3. Write the table
+
+A table is one list of records: a class that extends `Table`. `source()` returns the name of the class of the source, and `columns()` returns the columns, in the order they are drawn. The table of the demo also has `filters()`, which a table does not need: <PageLink href="/components/table/table-filters/">Table filters</PageLink> covers it.
+
+<Example file="demo/app/Customers/CustomerTable.php" />
+
+`$column->text('name')` is a column that shows the property `name` of each model as text. A `Ref` is shown by its label, which is why the column `group` shows "Retail" and not an id.
+
+The header of a column is written from its name: `name` becomes "Name". To write another one, add `->label('Full name')` to the column.
+
+`->sortable()` puts in the header the control to sort by that column. <PageLink href="/components/table/pagination-and-sort/">Pagination and sort</PageLink> covers it.
+
+A text column can say more of how its text is drawn. [More of a column](#more-of-a-column), below, covers it.
+
+### 4. Write the page
+
+Every screen of a panel is a page: a class that extends `Page`, with a title and a list of blocks. This page has one block, the table:
+
+<Example file="demo/app/Customers/CustomerListPage.php" />
+
+`title()` is shown above the content and in the tab of the browser, followed by the name of the panel: "Customers - Trama Demo".
+
+`blocks()` returns the content, in the order it is drawn. `$block->table(CustomerTable::class)` is a block that shows that table.
+
+The page appears at once, with the skeleton of the table: its header, and a grey row for each record. The table asks its source when it is seen, in a request of its own, and draws the records when they come. <PageLink href="/guides/dashboard/#6-let-each-block-load-when-it-is-seen">Let each block load when it is seen</PageLink> says more.
+
+### 5. Give the page an address, in a resource
+
+A resource says that a set of pages is about one source, and at which address each page opens. It extends `Resource`:
+
+<Example file="demo/app/Customers/CustomerResource.php" />
+
+`$route->page('/customers', CustomerListPage::class)` is one address and the page it opens. The address is written under the one of the panel: in a panel at `/admin`, this page is at `/admin/customers`. Routes are written one by one. None is made from the name of a class.
+
+### 6. Name the resource in the panel
+
+The panel lists its resources in `resources()`. This is the panel of the demo application:
+
+<Example file="demo/app/Panels/AdminPanel.php" />
+
+A resource that is not in that list does not exist for the panel. Nothing is found by looking through folders.
+
+`RequireSession` in `middleware()` is what makes the page ask for a session, and `menu()` is what put "Customers" in the menu. <PageLink href="/guides/menu/">Add a menu to a panel</PageLink> covers the second.
+
+Open `/admin/customers`.
+
+## What just happened
+
+- **Each class has one job, and none knows the others' work.** The page does not know where the rows come from, the table does not know its address, and the resource has no table and no fields. To show the same table in another page, name it in that page.
+- **The table shows one page of what the source lists.** The block asks the source for a page of 25 records and draws what comes back. The demo API says how many customers the list has in its answer, 57 that are not blocked, so the list of the demo opens on the first 25, with the numbers of its three pages at its foot. <PageLink href="/components/table/pagination-and-sort/">Pagination and sort</PageLink> covers the pages.
+- **A block is a component of its own.** It reads its own records, each time it is drawn, and keeps none of them between two requests.
+- **The API is asked with the token of whoever is signed in.** No source writes the `Authorization` header. That is why the page has to require a session.
+
+:::note[Coming from Filament]
+- There is no `ListRecords` page to extend and no page a command generates. A list page is a `Page` like any other, with a table block in it.
+- A resource has no `table()`, no `form()` and no navigation. It has a source and addresses. The table is a class of its own, and the menu belongs to the panel.
+- There is no Eloquent model and no query. A model is a plain immutable class, and a column reads one of its properties.
+- Resources are not discovered. Each one is named in `resources()` of the panel.
+:::
+
+## More of a column
+
+A text column has more methods. None of the tables of the customers uses them; the tables of the panel of the demo over GitHub do.
+
+| Method | What it does |
+|---|---|
+| `format(Closure $format)` | Writes the text of each row from the row: a cut, a join of two properties, a translation |
+| `wrap()` | The text breaks in lines where it needs to, instead of staying on one line and widening the table: for a title or a message |
+| `badge(Color\|Closure $color)` | The text of each row in a small rounded label, on a background of its colour, so a state reads at a glance |
+| `avatar(string $property, Shape\|Closure $shape = Shape::Circle)` | A picture before the text of each row, at the address the property of the row gives |
+| `verticalAlignment(VerticalAlignment\|Closure $alignment)` | Where the text stands in the height of its row: `Top`, the default, `Center` or `Bottom` |
+
+This is the table of the commits of the dashboard of the demo, with `format()`, `wrap()` and `avatar()`:
+
+<Example file="demo/app/GitHub/Commits/CommitTable.php" />
+
+**`format()`** receives the row and answers the text, or `null` for a missing value, drawn as a short dash. The column of the commits cuts a long message to about one line, with `Str::limit()` of Laravel. Any change of what is shown is written so: a cut, a join of two properties, a translation, with the row in hand. The text is escaped as any value.
+
+It changes only what is shown. The sort and the filters ask your API by the name of the column, not by the text. A badge shows the formatted text, and its colour still comes from its own function. An avatar is not changed.
+
+![A table of the gallery of the demo in dark mode with the columns Name, Note and State: the names are joined with their city, "Ada Lovelace (London)"; the note of the first row is cut and ends in three dots; the second row has a short dash for a missing note; the states are badges](../../../assets/gallery-table-format.png)
+
+**`wrap()`** is for a long text, such as the message of a commit. Without it, a text stays on one line.
+
+![A table of the gallery of the demo in dark mode with the columns Title and State: the first title, long, breaks in two lines inside its column](../../../assets/gallery-table-wrap.png)
+
+**`badge()`** takes a colour for every row, or a function that receives the row and answers its colour. The colour is a meaning, `Color::Success`, `Color::Danger` and the others, and the theme of the panel gives its shades. The text of the badge is the text of the column, written by your project. A missing value draws no badge, and a short dash takes its place.
+
+The table of the pull requests of the dashboard, in `demo/app/GitHub/PullRequests/PullRequestTable.php`, gives each state its colour with a function of the row.
+
+![A table of the gallery of the demo in dark mode with the columns Title and State, where each state is a badge of its colour: Open in green, Draft in grey, Closed in red, Due soon in amber, In review in blue, Pinned in lime, Imported in grey, and a short dash for a row with no state](../../../assets/gallery-badge-column.png)
+
+**`avatar()`** takes the name of the property of the row that holds the address of the picture. Dots reach a nested value. The shape is the same for every row, or a function that receives the row and answers its shape. The column of the owner in `demo/app/GitHub/Repositories/RepositoryTable.php` answers the shape with a function of the row: `Shape::Rounded` for an organisation, and `Shape::Circle` for a person.
+
+![A table of the gallery of the demo in dark mode with the columns Owner and Name: the owner acme with a square picture with rounded corners, and acme-ana and acme-rui with their initials in a circle, each before its name](../../../assets/gallery-avatar-column.png)
+
+The picture is drawn at the size of the text. Trama keeps no picture and fetches none: the browser of the person loads it. With no address, or a picture that does not load, the initials of the text are drawn in its place. The picture is decoration: a screen reader reads the text.
+
+The avatar and its text are two columns: a text that breaks stays beside the avatar, and never goes under it.
+
+**`verticalAlignment()`** places the text, and its avatar, in the height of the row, which is the height of its tallest cell. Every cell is at the top unless a column says otherwise. It takes one alignment for every row, or a function that receives the row and answers its alignment. `VerticalAlignment` is an enum of Trama, in `Trama\Screen`. No column of the demo writes it, so this is typed by hand:
+
+```php title="A column in the middle of its row (fragment)"
+$column->text('owner')
+    ->avatar('ownerAvatarUrl')
+    ->verticalAlignment(VerticalAlignment::Center),
+```
+
+## A page that belongs to no resource
+
+A dashboard, a report over several sources or a settings screen is about no source in particular. Such a page is registered by the panel itself, in `pages()`, with the same `$route->page(...)` a resource uses. The panel at `/acme` of the demo application has no resource, and registers its only page this way:
+
+<Example file="demo/app/Panels/AcmePanel.php" />
+
+`WelcomePage` is a page that comes with Trama. A page of your own goes in the same list, or in its place: `$route->page('/', ...)` is the address of the panel itself, and any other path, such as `/reports/sales`, is written under it.
+
+The page is a class that extends `Page`, like the one of step 4. Nothing in it says which of the two places registered it.
+
+## What a list page cannot do yet
+
+- **No search across every column.** A table has pages, sorting, an empty state and <PageLink href="/components/table/table-filters/">filters</PageLink>, a text and a select. There is no `searchable()`.
+- **One kind of column.** A column is `text`. A page has two kinds of block, a table and a display, and two that place them, columns and sections: <PageLink href="/guides/dashboard/">Build a dashboard</PageLink>.
+- **No page of one record.** A route cannot have `{id}` yet, so there is no detail page and no edit page.
+
+## When it goes wrong
+
+All but the last stop the application with an error. The ones about a route, a resource or two pages appear when the routes of the panel are registered, so on every address of the application. The others appear when the page is opened.
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The page [...] shows records of [...], which reads an API, and nobody is signed in there. Add RequireSession to the middleware of the route of the page, of its resource or of its panel.` | The page has a table over an `ApiSource` and nothing requires a session on it | Add `RequireSession` to `middleware()` of the panel, as in <PageLink href="/guides/login/">Add a login to a panel</PageLink> |
+| `The panel [...] lists [...] in resources(), and it does not extend Resource.` | A class in `resources()` is not a resource | List only classes that extend `Resource` |
+| `The route [...] of [...] opens [...], and it does not extend Page.` | The second argument of `$route->page(...)` is not a page | Give it a class that extends `Page` |
+| `The pages [...] and [...] have the same address [...]. Every page needs its own.` | Two routes of the panel, in its resources or in `pages()`, have the same path | Give each page its own address |
+| `The route [...] of [...] is an address the panel uses itself. Give the page another one.` | The path is `login`, `login/redirect`, `login/callback` or `logout`, or starts with `_trama` | Choose another path |
+| `The route [...] of [...] has a marker. A page of one record cannot be opened yet: only pages without {id} and {parentId} can be registered.` | A route of a resource has `{id}` or `{parentId}` | Leave the route out. See [What a list page cannot do yet](#what-a-list-page-cannot-do-yet) |
+| `The route [...] in pages() of [...] has {id} or {parentId}. Only a resource loads a record: register this page in routes() of a resource.` | A route in `pages()` of the panel has one of the two markers | A page of no resource receives no record |
+| `The column [...] has a format whose function answered something that is not a text or null: a [...].` | The function of `format()` answered a number, an array or an object | Answer a string, or `null` |
+| `The column [...] has a vertical alignment whose function answered something that is not a VerticalAlignment: a [...].` | The function of `verticalAlignment()` answered something else | Answer a case of `VerticalAlignment` |
+| `The table block was given [...], and it does not extend Table.` | `$block->table(...)` received a class that is not a table | Give it a class that extends `Table` |
+| `[...] is not a source. A source extends ApiSource, or Source when its records do not come from an API.` | `source()` of the table returns a class that is not a source | Return the class of a source |
+| The address of the page answers 404 | The resource is not in `resources()` of the panel, or the path is not the one you opened | Name the resource in the panel, as in step 6 |
+
+## Next
+
+- <PageLink href="/components/table/pagination-and-sort/">Pagination and sort</PageLink>: the pages of the list, the columns it is sorted by, what it shows when it is empty, and its address.
+- <PageLink href="/guides/menu/">Add a menu to a panel</PageLink>: an entry that leads to the page you wrote.
+- <PageLink href="/reference/data/api-source/">ApiSource</PageLink> and <PageLink href="/reference/data/payload/">Payload</PageLink> in the Reference: every method, with its signature.

@@ -1,0 +1,46 @@
+---
+title: Badge
+description: A short text in a small rounded label, on a background of its colour, so a state reads at a glance, in a display and in a column.
+---
+
+import Example from '../../../../components/Example.astro';
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A badge draws a short text in a small rounded label, on a background of its colour, so a state reads at a glance and takes little room. The text is the one your project wrote. The colour is a meaning, whose shades the theme gives. A missing value draws no badge.
+
+<GalleryExample
+  story="Badge"
+  cases={['A missing value: no badge, its short dash', 'Each colour, in a column, by row']}
+/>
+
+In a display, `$display` is the `DisplayFactory` its function receives. In a table, `$column` is the `ColumnFactory` that `columns()` receives, and a function answers the colour of each row. The table of pull requests of the demo colours its state by row:
+
+<Example file="demo/app/GitHub/PullRequests/PullRequestTable.php" />
+
+## What it looks like
+
+<ThemedPicture
+  name="badge"
+  alt="The gallery screen Badge. Seven badges in a display, Imported, Draft, Team plan, Open, Due soon, Closed and In review, each in its colour; a badge beside a missing label drawn as a short dash; and a table of issues whose states are badges coloured by row, with no badge for a state nobody said."
+/>
+
+## Methods
+
+| Where | Method | What it does | Default |
+|---|---|---|---|
+| A value | `badge(Color $color)` | The text in a badge of the colour | No badge |
+| A column | `badge(Color\|Closure $color)` | The text of each row in a badge. The colour holds for every row, or a function receives the row and answers its colour | No badge |
+
+`Color` is an enum of Trama, in `Trama\Screen`: `Default`, `Muted`, `Primary`, `Success`, `Warning`, `Danger` or `Info`. In a column, a badge shows the text `format()` wrote. A badge goes with a <PageLink href="/components/display/colour/">swatch</PageLink>.
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The column [...] has a badge whose function answered something that is not a Color: [...]` | The function of the badge returned something else | Return a `Color` |
+
+## In the Reference
+
+<PageLink href="/reference/screen/display/display-value/">DisplayValue</PageLink>, <PageLink href="/reference/screen/table/text-column/">TextColumn</PageLink> and <PageLink href="/reference/screen/color/">Color</PageLink>.

@@ -1,6 +1,6 @@
 /**
  * The address of a page of the documentation, with the base path the site is published under.
- * `path` is written from the root of the documentation, such as "/tasks/installation/",
+ * `path` is written from the root of the documentation, such as "/guides/installation/",
  * so the same link works at "/" and at "/docs/".
  */
 export function address(path, base = '/') {

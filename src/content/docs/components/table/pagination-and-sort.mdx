@@ -1,0 +1,220 @@
+---
+title: Pagination and sort
+description: A table cuts its list in pages by what your API answers, sorts by the columns marked sortable, lets the person choose the size of a page, and keeps all of it in the address of the page.
+---
+
+import Example from '../../../../components/Example.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A table shows numbered pages, or previous and next, by what the answer of your API says about pages: nothing is declared for it. A column marked `sortable()` has a control in its header, and your API sorts. The size of a page, the order a list starts in, and the sizes a person may choose are written in `config()` of the table. The page and the sort are in the address: reloading keeps them, and a link to them can be sent to someone.
+
+<Example file="demo/app/GitHub/Repositories/RepositoryTable.php" />
+
+This is the list of repositories of the panel over GitHub of the demo: pages of 10, sizes of 10 to 100 to choose from, and the ones pushed to last first, until the person sorts by a column.
+
+## What it looks like
+
+The list of customers of the demo at `/admin/customers?page=2&sort=name`, the second page of the list sorted by name:
+
+![The list of customers of the demo in dark mode, with a menu of two entries, Customers and Activity. The header of the column Name has an arrow pointing up, the header of Email an arrow pointing down in grey, and Group has none. Above the header, the row of filters, with "Active" selected in Blocked. The table has 25 rows, from Frances Johnson to Margaret Turing. At its foot, on the left, "Showing 26 to 50 of 57 results", and on the right an arrow to the previous page, the numbers 1, 2 and 3, with 2 highlighted in lime, and an arrow to the next page](../../../../assets/table-pages-customers.png)
+
+And the gallery, in each of its states:
+
+<ThemedPicture
+  name="table"
+  alt="The gallery screen Table. Among its cases, a table in numbered pages with the total and the numbers at its foot, a table with a select of the size of a page, a table in pages by cursor with only Previous and Next, and a table without controls of its pages."
+/>
+
+## Methods
+
+| Method | What it does | Default |
+|---|---|---|
+| `sortable()` on a column | Shows the control to sort by the column. See [Sort](#sort) | Not sortable |
+| `$config->request->pageSize(int $records)` | How many records a page has | 25 |
+| `$config->request->sortBy(string $field, SortDirection $direction)` | The order the list starts in, until the person sorts by a column. See [The order a list starts in](#the-order-a-list-starts-in) | The order of the source |
+| `$config->pagination->sizes(array $records)` | The sizes of a page the person may choose, in a select at the foot. See [Sizes a person may choose](#sizes-a-person-may-choose) | No select |
+| `$config->pagination->withoutControls()` | The first page and nothing at its foot. See [One page and no way to another](#one-page-and-no-way-to-another) | The controls are shown |
+
+**`config()` is how a table takes a choice.** It receives the configuration with every default set, changes what it wants different, and returns it. The choices are grouped by what they are about: `$config->request`, what the table puts in the call to its source; `$config->pagination`, what the person sees of the pages; and `$config->filters`, in <PageLink href="/components/table/table-filters/">Table filters</PageLink>. Each method of a group returns the group, so `$config->request->pageSize(10)->sortBy('name')` writes two choices of the request. A table that does not write `config()` keeps every default. A choice given a value that makes no sense, such as a page of 0 records, stops the page with an error that names the table.
+
+`SortDirection` is in `Trama\Data`.
+
+## The pages, by what your API answers
+
+A table never says which kind of pagination it has. It asks its source for one page of records, and draws what the answer of the API says about pages:
+
+| The API answers | The table draws |
+|---|---|
+| A total and the number of the page | A line such as "Showing 26 to 50 of 57 results", the number of each page, and an arrow to the previous and to the next page |
+| Where the next and the previous pages are, as two cursors, and no total | Two buttons, "Previous" and "Next", each one only when there is a page on that side |
+| Nothing about pages | The records, and nothing at their foot |
+
+The list of customers of the demo is of the first kind, as in the picture above. Its numbers are the first two pages, the last two, and two on each side of the page you are on, with "..." where pages are left out. A list that fits in one page shows its total and no numbers.
+
+The list "Activity" of the demo, at `/admin/activity`, is of the second kind: its API does not count what happened, so nobody can say how many pages there are. This is its second page:
+
+![The list Activity of the demo in dark mode: the entry Activity highlighted in the menu, the title "Activity" and a table with the columns What happened, Customer and When, with 20 rows, the first one "Barbara Hamilton was moved to another group.", Barbara Hamilton, 2026-12-18 15:00. At the foot of the table a button "Previous" on the left and a button "Next" on the right, and no numbers and no total](../../../../assets/table-pages-activity.png)
+
+Nothing in its source says how it is paginated either, and its table asks for pages of 20:
+
+<Example file="demo/app/Events/EventSource.php" />
+
+<Example file="demo/app/Events/EventTable.php" />
+
+The texts of the pagination are written in the language of your application. A list with numbered pages always shows its total. How the rest is drawn follows the width of the table:
+
+| Width of the table | At its foot |
+|---|---|
+| About 48rem or more | The total and the numbers, in one line |
+| Between 34rem and 48rem | The total, and the numbers under it |
+| Less than 34rem, as on a phone | The total, and "Previous" and "Next" under it, in the place of the numbers |
+
+## Sort
+
+`->sortable()` on a column makes its header a button. A sort has three states, and a click on the header goes from one to the next: ascending, descending, and none, which is the order your API gives. Each click takes the list back to its first page. The arrow of the header says the direction of the column the list is sorted by.
+
+**The API sorts, not the table.** The click sends the name of the column and the direction to your API, and the table draws the records in the order they come back. So mark as sortable only a column your API can sort by. A list nobody sorted is in the order the table says, or its source says, or else in the order of your API.
+
+### The order a list starts in
+
+`$config->request->sortBy('pushedAt', SortDirection::Descending)`, in the table above, says the order a list starts in, until the person sorts by a column. The field is a field of the model, and it travels with the name the API takes for it: converted to snake case, or the word the source or its contract gives in `$config->model->sortableAs()`. A source may say the order too, in its own `config()`, for every table that reads it; the table wins. <PageLink href="/guides/api-contract/#one-endpoint-its-own-choices">One endpoint, its own choices</PageLink> shows a source that does.
+
+When the field of that order is a column marked `->sortable()`, the column shows its arrow, as if the person had chosen it, from the skeleton on. The address stays without a sort while the list is in the order it starts in.
+
+- **A click on that column turns the order the other way**, and writes it in the address.
+- **A second click brings back the order the list starts in**, with the address clean again.
+- **A sort taken off any other column** brings the list back to the order it starts in, never to an order the screen does not show.
+
+## Sizes a person may choose
+
+`$config->pagination->sizes([...])` draws a select at the foot of the table, before the line that says what is shown. The list of issues of the panel of the demo over GitHub lets the person choose among four sizes:
+
+<Example file="demo/app/GitHub/Issues/IssueTable.php" />
+
+![The foot of a table of the gallery of the demo in dark mode: "Per page" with a select that shows 5, then "Showing 1 to 5 of 47 results", and at the right the numbers of the pages 1, 2, 3, ..., 9, 10 and an arrow to the next page](../../../../assets/gallery-table-sizes.png)
+
+- **The size given by `pageSize()` is one of `sizes()`.** It is the one the list opens with. A table whose size is not among them stops with an error that names it.
+- **A size is sent, never checked.** Trama asks your API for the size chosen. An API that answers fewer records, or refuses the size, is answering, and its error is shown as any other.
+- **Changing the size goes back to the first page**, and keeps the sort and the filters. It is one step of the history of the browser.
+- **The size chosen is in the address**, as `size=50`. The size given by `pageSize()` is not written.
+
+Without `sizes()` no select is drawn, and the size is the one of `pageSize()`.
+
+## One page and no way to another
+
+A short list on a page that is not about it needs no numbers and no arrows. `$config->pagination->withoutControls()` shows the first page and nothing at its foot: no numbers, no previous and next, no total, and no select of the size. Nothing of a page is read from the address or written to it. The dashboard of the panel of the demo over GitHub shows the six repositories pushed to last that way:
+
+<Example file="demo/app/GitHub/Repositories/RecentRepositoryTable.php" />
+
+![A table of the gallery of the demo in dark mode with three rows and nothing under them: no total, no numbers and no arrows](../../../../assets/gallery-table-without-controls.png)
+
+An empty list shows what `emptyState()` of the table says: <PageLink href="/components/page/empty-state/#the-empty-state-of-a-table">Empty state</PageLink>.
+
+## The address of a list
+
+The page and the sort of a table are written in the address of its page, each time the person changes them:
+
+| In the address | Means | Left out when |
+|---|---|---|
+| `page` | The number of the page, of a list with numbered pages | It is the first page |
+| `cursor` | The cursor of the page, of a list paginated by cursor, as the API gave it | It is the first page |
+| `sort` | The name of the column the list is sorted by | Nobody sorted the list |
+| `dir` | `desc`, for the descending direction | The direction is ascending |
+| `size` | The size of a page the person chose, of a table with `sizes()` | It is the size of `pageSize()` |
+
+So `/admin/customers?sort=name&dir=desc&page=2` is the second page of the customers sorted by name, from the last to the first. Three things follow:
+
+- **Reloading the page keeps the page and the sort.**
+- **The back button of the browser goes back one step of the list.** Each click on a page or on a header is one step of the history of the browser, and a sort that also goes back to the first page is one step, not two.
+- **A link can be shared.** Whoever opens it, and may open the page, lands on the same page of the list, sorted in the same way.
+
+The filters are in the address too: <PageLink href="/components/table/table-filters/#the-filters-in-the-address">The filters in the address</PageLink>.
+
+### A value that is not valid is ignored
+
+What is in an address is whatever somebody typed there, so the table checks each value before using it. One that is not valid is ignored, and the table opens as if it were not there:
+
+| In the address | The table opens |
+|---|---|
+| `page=0`, `page=-2`, `page=two`, `page=2.5` | On the first page |
+| `sort=group`, the name of a column that is not marked with `->sortable()`, or of no column at all | In the order of the API. The name is not sent to the API |
+| `dir=sideways`, or anything that is not `desc` | In the ascending direction |
+| `dir=desc` with no `sort` | In the order of the API |
+| `cursor=...`, a cursor your API refuses | On the first page. The table asks once more, without the cursor |
+| `page=99`, in a list with three numbered pages | On the last page there is, the third |
+| `size=7`, a size that is not one of `sizes()`, or any `size` in a table without `sizes()` | With the size of `pageSize()` |
+
+### A page with more than one table
+
+The first table of a page uses the plain names: `page`, `cursor`, `sort`, `dir` and `size`. Every other table of the same page uses them after a prefix: the name of the class of the table, without `Table` and in snake case. The second table of a page, of the class `OrderItemTable`, keeps its state in `order_item_page`, `order_item_cursor`, `order_item_sort`, `order_item_dir` and `order_item_size`.
+
+A click on one table changes its own names in the address and asks the API for that table only. The first table is the first one `blocks()` of the page returns. Move another table to the first place and the addresses people kept stop meaning what they meant.
+
+Two tables after the first one cannot have the same prefix, because they would read each other's page. A page with them stops with an error when it is opened. See [When it goes wrong](#when-it-goes-wrong).
+
+## What your API has to answer
+
+A source that extends `ApiSource` reads the pagination from `_meta.pagination` of the answer of a list, written in one of two ways. The [protocol of the demo API](https://github.com/trama-framework/demo-api#the-protocol-in-short) is the same one, in short.
+
+| | Numbered pages | By cursor |
+|---|---|---|
+| `_meta.pagination` of the answer | `total`, `page`, `page_size`, `total_pages` | `next_cursor`, `previous_cursor`, `page_size`, and no `page` |
+| The table asks for a page with | `page` and `page_size` | `cursor`, as the API gave it, and `page_size` |
+| There is no next page when | `page` is the last one | `next_cursor` is `null` |
+
+A cursor is a text only your API understands. The table sends it back as it came, and never reads it.
+
+### The first page is asked with `page=1`
+
+The first page of every list is asked with no cursor and with `page=1`, because the table does not know which kind the list is before its first answer. **An API that paginates by cursor answers its first page to that request, and ignores `page`.** From the second page on, the request carries the cursor and no `page`.
+
+These are the two requests of the list Activity of the demo, as the <PageLink href="/guides/debug-panel/#api-calls">debug panel</PageLink> shows them: the opening of the page, then a click on "Next".
+
+| Request | What the API was asked |
+|---|---|
+| The first page | `GET /events?page=1&page_size=20` |
+| The next page | `GET /events?cursor=eyJzaWRlIjoib2xkZXIiLCJpZCI6MTYxfQ&page_size=20` |
+
+A list that is sorted is asked with two more parameters: `order_by`, the name of the column in snake case, and `order_dir`, `asc` or `desc`.
+
+An answer with no `_meta.pagination` is a list that is not cut in pages: the table draws every record that came, and nothing at its foot.
+
+### An API that answers another way
+
+Everything above is what `TramaApiContract` asks and reads, the contract every source uses unless it says otherwise. An API that names its parameters another way, says its pages in a header, or cannot ignore `page` on [the first page](#the-first-page-is-asked-with-page1) gets a contract of its own. <PageLink href="/guides/api-contract/">Use an API you cannot change</PageLink> writes one, over the API of GitHub.
+
+**The answer decides what is drawn, and the API is the authority on the order.** The same table class works over an API that counts and over one that does not. The table shows a control and passes the choice on; it only refuses a column in the address that it does not show as sortable, which is a check of what a stranger typed, not of what your API allows.
+
+:::note[Coming from Filament]
+- There is no `paginated()` and no `paginationMode()`. The kind of pagination is the one your API answers with.
+- `paginationPageOptions()` is `$config->pagination->sizes()`, and `defaultPaginationPageOption()` is `$config->request->pageSize()`. A table takes its choices in `config()`.
+- `defaultSort()` is `$config->request->sortBy()`.
+- `->sortable()` takes no columns and no query. It shows the control, and the API sorts.
+- There is no `searchable()`.
+- There is no `queryStringIdentifier()`. The page and the sort are in the address with nothing declared, and a second table of a page gets its prefix from the name of its class.
+:::
+
+## What it cannot do yet
+
+- **No search across every column.** A table has <PageLink href="/components/table/table-filters/">filters</PageLink>, and no `searchable()`.
+
+## When it goes wrong
+
+| What you see | Cause | What to do |
+|---|---|---|
+| `The page [...] has two tables that would keep their page and their sort under the same names in its address, [...page] and the others: [...] and another one of the same name. Only the first table of a page may share its name with another one.` | Two tables after the first one of the page have the same prefix: the same class placed twice, or two classes with the same name in different namespaces. It appears when the page is opened | Give one of the two a class with another name |
+| Nothing at the foot of the table | The API answered no `_meta.pagination`, or the list has no page to go to: no record at all, or, by cursor, no cursor on either side | Open the <PageLink href="/guides/debug-panel/">debug panel</PageLink> and unfold the entry of the page, or of the update of the table, and unfold the answer of the call in **API calls**. It says how many records came and the pagination the contract read: "not cut in pages" means no `_meta.pagination` was read, and "by cursor" with "no next page" and "no previous page" means a cursor on neither side. The body itself is not in the panel: to see what your API wrote, ask the API itself |
+| "Previous" and "Next" where you expected numbers | `_meta.pagination` of the answer has a cursor and no `page`, so it was read as a list by cursor. Or the table has less than 34rem of width, and the total is above the two buttons | Answer `total`, `page`, `page_size` and `total_pages`. On a narrow table it is how the numbers are drawn |
+| A page has another number of records than `pageSize()` says | Your API does not read `page_size`, or has a limit of its own | Read `page_size` in the API |
+| `The table [...] has pageSize(). The size of a page is written in config(): $config->request->pageSize(...).` | The table still writes `pageSize()`, which Trama no longer calls | Write the size in `config()` |
+| `The table [...] has a page of [...] records, which is not one of the sizes a person may choose ([...]). [...]` | `pageSize()` is not among `sizes()` | Write it among them |
+| `The table [...] wrote a choice that makes no sense in config(): [...]` | A choice was given a value such as `size(0)` or `sizes([])` | Read the rest of the message: it says which choice, and what it was given |
+| A click on a header changes the arrow and not the order | Your API ignores `order_by` | Sort in the API, or take `->sortable()` away from the column |
+| An address with `cursor` opens the first page of the list | The cursor is not one your API gave for that list, and the API refused it. The demo API answers `400` to it, and the table asked once more without it | Nothing. A cursor is only good for the list that gave it |
+| An error of the API after a click on a header | Your API refused to sort by that column. The demo API answers `400` to a column it does not sort by | Mark as sortable only a column the API sorts by |
+| A value typed in the address does nothing | It is not valid, and it was ignored | See [A value that is not valid is ignored](#a-value-that-is-not-valid-is-ignored) |
+
+## In the Reference
+
+<PageLink href="/reference/screen/table/table/">Table</PageLink>, <PageLink href="/reference/screen/table/table-config/">TableConfig</PageLink>, <PageLink href="/reference/screen/table/table-request-config/">TableRequestConfig</PageLink>, <PageLink href="/reference/screen/table/table-pagination-config/">TablePaginationConfig</PageLink> and <PageLink href="/reference/data/api/trama-api-contract/">TramaApiContract</PageLink>.

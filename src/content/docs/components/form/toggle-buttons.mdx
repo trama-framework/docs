@@ -1,0 +1,44 @@
+---
+title: Toggle buttons
+description: A radio drawn as buttons side by side, the one chosen pressed, for a short choice read at a glance, such as a period or a view.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+Toggle buttons are a <PageLink href="/components/form/checkbox-and-radio/">radio</PageLink> drawn as buttons side by side, the one chosen pressed in the colour of the panel, for a short choice read at a glance, such as a period or a view. It is the same field: one choice, the same value, and the same keys of a keyboard. The round buttons stay inside, out of sight, so a screen reader meets the same radio.
+
+<GalleryExample
+  story="ToggleButtons"
+  cases={['A period, with one chosen', 'Two options, with an error']}
+/>
+
+`$field` is the `FieldFactory`.
+
+:::caution[Not on a page yet]
+A page has no form yet, and a radio is not a filter of a table, so no page of a panel can place it today. It is drawn in the gallery, where its states can be seen and tried.
+:::
+
+## What it looks like
+
+<ThemedPicture
+  name="toggle-buttons"
+  alt="The gallery screen Toggle buttons. A field Period with the buttons Day, Week, Month and Year side by side, Month pressed in the colour of the panel; and a required field View with the buttons List and Board, none pressed, with an error under them."
+/>
+
+## Methods
+
+| Method | What it does | Default |
+|---|---|---|
+| `buttons()` on a radio | The options drawn as buttons side by side, the one chosen pressed | Round buttons |
+
+Every other method is the one of a radio: `options()`, `label()`, `required()`, `disabled()` and `hint()`.
+
+:::note[Coming from Filament]
+There is no `ToggleButtons` field: it is a radio with `buttons()`.
+:::
+
+## In the Reference
+
+<PageLink href="/reference/screen/form/radio-field/">RadioField</PageLink>.

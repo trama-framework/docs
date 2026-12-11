@@ -1,0 +1,47 @@
+---
+title: Image
+description: A picture in the place of the text of a value or of a cell, a logo, a photo or a preview, at a height of the scale of the panel, with the text as its alternative.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+An image is a picture in the place of the text of a value or of a cell: a logo, a photo, a preview, at a height of the scale of the panel, never wider than its room. The text is its alternative: a screen reader reads it, and it is seen where the picture does not load. With no address, the text is drawn.
+
+<GalleryExample
+  story="Image"
+  cases={['In a display, at each height; no address draws the text, and a missing value keeps its dash', 'In a column: the picture of each row from a property of the row; a row with none draws its text']}
+/>
+
+In a display, `$display` is the `DisplayFactory` its function receives, and the address comes from the record, such as `$company?->logoUrl`. `GalleryPictures::LOGO` is a picture the gallery carries with it. In a table, `$column` is the `ColumnFactory` that `columns()` receives, and the address is read from a property of the row by its name. The small round picture of a person, before the text, is the <PageLink href="/components/display/avatar/">avatar</PageLink>. An image alone on a page is a <PageLink href="/components/page/page-pieces/">page piece</PageLink>.
+
+## What it looks like
+
+<ThemedPicture
+  name="image"
+  alt="The gallery screen Image. The Acme logo at a small, a medium and a large height; a value with no address drawn as its text Acme Loom; a missing value as a short dash; the skeleton of a display with a grey bar for the picture; and a table whose brand is the logo in one row and the text Acme in the row with no address."
+/>
+
+## Methods
+
+| Where | Method | What it does | Default |
+|---|---|---|---|
+| A value | `image(?string $url, Size $size = Size::Medium)` | The picture at the address, at the height of the size, in the place of the text | No image |
+| A column | `image(string $property, Size $size = Size::Small)` | The picture at the address a property of each row gives. The row grows to it | No image |
+
+`Size` is an enum of Trama, in `Trama\Screen`: `Small`, `Medium`, `Large` or `ExtraLarge`. An image with an icon, a swatch or an avatar is refused.
+
+:::note[Coming from Filament]
+There is no `ImageColumn` or `ImageEntry`: an image is a choice of a value and of a text column, and its text is its alternative.
+:::
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The value [...] of a display has an image and [...]. An image takes the place of the text: write one of them.` | An image with an icon, a swatch or an avatar. A column says the same with `The column [...]` | Write one of them |
+
+## In the Reference
+
+<PageLink href="/reference/screen/display/display-value/">DisplayValue</PageLink>, <PageLink href="/reference/screen/table/text-column/">TextColumn</PageLink> and <PageLink href="/reference/screen/size/">Size</PageLink>.

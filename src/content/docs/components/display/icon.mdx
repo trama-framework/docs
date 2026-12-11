@@ -1,0 +1,52 @@
+---
+title: Icon
+description: An icon in the place of the text of a value or of a cell, for a yes or no or a state, in the colour of the value, with the text kept for a screen reader.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+An icon takes the place of the text of a value or of a cell, for a yes or no or a state, in the colour of the value. The text stays, for a screen reader. `null` draws the text, so a function may answer an icon for some records only.
+
+<GalleryExample
+  story="Icon"
+  cases={['In a display: at the size and in the colour of the value; null draws the text, and a missing value its dash', 'In a column: the icon and the colour a function answers for each row; null draws the text']}
+/>
+
+In a display, `$display` is the `DisplayFactory` its function receives, and the icon is chosen from the record, such as `$account?->verified ? Icon::CheckCircle : null`. In a table, `$column` is the `ColumnFactory` that `columns()` receives, and a function receives the row, of the type the source answers, and answers its icon and its colour. An icon alone on a page, outside a display, is a <PageLink href="/components/page/page-pieces/">page piece</PageLink>.
+
+## What it looks like
+
+<ThemedPicture
+  name="icon"
+  alt="The gallery screen Icon. In a display, Verified as a large green check in a circle and Blocked as a large red cross in a circle, Two steps as its text Not asked, and Plan as a short dash; the skeleton of a display with a grey bar for the icon; and a table whose state is a green check for paid, a red triangle for overdue, and the text draft for the rest."
+/>
+
+## Methods
+
+| Where | Method | What it does | Default |
+|---|---|---|---|
+| A value | `icon(?IconSet $icon)` | The icon in the place of the text, at the size of the value and in its colour | No icon |
+| A value | `color(Color $color)` | What the colour of the value, and of its icon, means | `Color::Default` |
+| A column | `icon(IconSet\|Closure $icon)` | The icon of every row, or a function that answers the icon of each row, or `null` to draw its text | No icon |
+| A column | `color(Color\|Closure $color)` | What the colour of the text, or of the icon, means, for every row or by row | The colour of the table |
+
+An icon is a case of `Icon`, in `Trama\Screen\Icon`, or of an enum of your project that implements `IconSet`. A missing value keeps its short dash. A swatch, an avatar or an image with an icon is refused.
+
+:::note[Coming from Filament]
+There is no `IconColumn` or `IconEntry`. An icon is a way of showing a value, as a badge is, written the same on a value and on a text column.
+:::
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The value [...] of a display has both an icon and a swatch. [...]` | An icon and a swatch on one value. A column says the same with `The column [...]` | Write one of them |
+| `The value [...] of a display has both an icon and an avatar. [...]` | An icon and an avatar on one value | Write one of them |
+| `The column [...] has an icon whose function answered something that is not an icon: [...]` | The function returned something else | Return an `IconSet`, or `null` |
+| `The column [...] has a colour whose function answered something that is not a Color: [...]` | The function of `color()` returned something else | Return a `Color` |
+
+## In the Reference
+
+<PageLink href="/reference/screen/display/display-value/">DisplayValue</PageLink>, <PageLink href="/reference/screen/table/text-column/">TextColumn</PageLink> and <PageLink href="/reference/screen/icon/icon/">Icon</PageLink>.

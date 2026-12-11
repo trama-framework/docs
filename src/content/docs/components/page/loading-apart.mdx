@@ -1,0 +1,41 @@
+---
+title: Loading apart
+description: What a block shows until it loads, in a request of its own, when it enters the visible area, and how a block comes ready with its page instead.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+Every block of a page loads apart: the page appears at once with the skeleton of each block, in the shape it will have, and each block asks its source when it enters the visible area, in a request of its own. Nothing is written for it. What a display writes is a function that takes a record that may be `null`, because its skeleton is drawn by calling it with `null`:
+
+<GalleryExample story="LoadingApart" cases={['A display: its labels, and a grey bar the size of each value']} />
+
+`$city` is the record of the display, typed `?GalleryCity` in the gallery: your display types its own record as nullable, such as `?Account`, and reads it with `?->`. <PageLink href="/guides/dashboard/#6-let-each-block-load-when-it-is-seen">Let each block load when it is seen</PageLink> covers it, with a block that comes with its page.
+
+## What it looks like
+
+<ThemedPicture
+  name="loading-apart"
+  alt="The gallery screen Loading apart. The skeleton of a table: its header Name, Email and City, and five rows of grey bars. The skeleton of a display: the labels City and Id, each with a grey bar under it. The skeleton of a display with sections: two cards titled City and Record, with grey bars under their labels."
+/>
+
+What does not depend on the records is already in the skeleton: the header of a table, the labels of a display, the title of a section, and the columns and sections a display is laid out in. Nothing moves when the records arrive. While a block asks again, for a page, a sort or a filter, a thin bar runs along its top edge and what it shows stays, faded.
+
+## Methods
+
+| Method | What it does | Default |
+|---|---|---|
+| `withPage()` on any block | The block is ready in the answer of the page and never loads apart. Its display never receives `null`. On columns or a section, it holds for every block inside | Loads when it is seen |
+
+A page piece (a text, an icon, an image, a list) is always drawn with its page: there is nothing to load.
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The page [...] has a display whose function does not take null for its record. [...]` | The function of a display types its record as not nullable | Type the record as nullable and read it with `?->`, or write `->withPage()` on the display |
+
+## In the Reference
+
+<PageLink href="/reference/screen/block/block/">Block</PageLink> and <PageLink href="/reference/screen/block/display-block/">DisplayBlock</PageLink>.

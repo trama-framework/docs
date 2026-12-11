@@ -1,0 +1,17 @@
+---
+// The sidebar of the area the page is in. On a phone the header has no room for the names of the areas,
+// so they stand at the top of the menu, above the sidebar; on a wide screen they are in the header.
+import Default from '@astrojs/starlight/components/Sidebar.astro';
+import Topics from 'starlight-sidebar-topics/components/Sidebar.astro';
+---
+
+<div class="areas-in-menu"><Topics /></div>
+<Default><slot /></Default>
+
+<style>
+  @media (min-width: 50rem) {
+    .areas-in-menu {
+      display: none;
+    }
+  }
+</style>

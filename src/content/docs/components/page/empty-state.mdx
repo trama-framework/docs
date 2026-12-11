@@ -1,0 +1,59 @@
+---
+title: Empty state
+description: What a display shows in its place when its record is not there, and what a table shows when it has no records, with a title, and a description and an icon when the page wants them.
+---
+
+import Example from '../../../../components/Example.astro';
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+An empty state answers a block that has nothing to show: a table with no records, or a display whose record is not there. It has a title, and a description and an icon when you want them. It is one piece, written the same way for both.
+
+<GalleryExample story="EmptyState" cases={['A title, a description and an icon', 'A title alone']} />
+
+`$emptyState` is the `EmptyStateFactory`. It reaches you in two places:
+
+- **On a display**, in the function given to `emptyState()` on the block: `->emptyState(fn (EmptyStateFactory $emptyState, DataContext $context): EmptyState => $emptyState->title('No plan yet'))`. It is shown when the source of the display answers that it does not find the record (a `404`). Without it, a record that is not found fails the block, with the message of the API and "Try again", and any other error still fails the block.
+- **On a table**, in the method `emptyState()` of the table class, shown when the list has no records:
+
+<Example file="demo/app/Events/EventTable.php" />
+
+[The empty state of a table](#the-empty-state-of-a-table) says what a table shows when you write nothing.
+
+## What it looks like
+
+<ThemedPicture
+  name="empty-state"
+  alt="The gallery screen Empty state. A frame with a credit card icon, the title No plan yet and the line The plan of this account shows up here once it chooses one. Beside it, a frame with only the title Nothing to show."
+/>
+
+## Methods
+
+| Method | What it does | Default |
+|---|---|---|
+| `$emptyState->title(string $title)` | Builds the empty state with its main sentence | |
+| `description(string $description)` | One supporting line, under the title | No description |
+| `icon(IconSet $icon)` | The icon drawn above the title: a case of `Icon`, or of an enum of your project that implements `IconSet` | No icon |
+| `emptyState(Closure $emptyState)` on a display block | What the display shows when its record is not there. The function receives the factory and the context of the page, and returns the empty state | The block fails |
+| `emptyState(EmptyStateFactory $emptyState, DataContext $context)` in a table class | What the table shows when its list has no records | "No records found." |
+
+A section has no empty state: it always holds a block, and that block says it is empty itself.
+
+## The empty state of a table
+
+A list with no records shows one sentence, "No records found.", in the language of your application. To say something of your own, write `emptyState()` in the table, as `EventTable` above does. `$context` is the situation the table is in: in a list it carries who is signed in, in `$context->session`.
+
+The list "Activity" of the demo always has records, so its empty state is not seen there. This is an empty state with the three parts, as the gallery of the demo draws it in "With no rows":
+
+![An empty table in dark mode, as a story of the gallery called "With no rows": in the middle of an empty frame, a round grey icon of two people, under it the title "No customers yet" in white, and under the title the line "Customers you create will show up here." in grey](../../../../assets/table-empty-state.png)
+
+A list that is empty because of its filters shows "No results" instead, with a button that clears them: <PageLink href="/components/table/table-filters/#a-list-with-no-results">A list with no results</PageLink>. An empty state has no buttons yet.
+
+:::note[Coming from Filament]
+`emptyStateHeading()`, `emptyStateDescription()` and `emptyStateIcon()` are the title, the description and the icon of what `emptyState()` of the table returns.
+:::
+
+## In the Reference
+
+<PageLink href="/reference/screen/table/empty-state-factory/">EmptyStateFactory</PageLink>, <PageLink href="/reference/screen/table/empty-state/">EmptyState</PageLink>, <PageLink href="/reference/screen/block/display-block/">DisplayBlock</PageLink> and <PageLink href="/reference/screen/table/table/">Table</PageLink>.

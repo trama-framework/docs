@@ -1,0 +1,48 @@
+---
+title: Avatar
+description: A picture before the text of a value or of a cell, at its size, of a person or an organisation, with the initials of the text when there is no picture.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+An avatar is a picture before a text, at the size of that text: of a person or an organisation, at an address your project gives. With no address, or a picture that does not load, the initials of the text are drawn in its place. It is decoration: a screen reader reads the text. Trama keeps no picture and fetches none: the browser of the person loads it.
+
+<GalleryExample story="Avatar" cases={['Each shape', 'In a column, its shape by row']} />
+
+In a display, `$display` is the `DisplayFactory` its function receives. In a table, `$column` is the `ColumnFactory` that `columns()` receives, and the avatar is read from a property of the row. `self::PICTURE` is a picture the gallery carries: your project gives an address, such as a property of its record. A display with an avatar is in <PageLink href="/guides/dashboard/#4-show-the-values-of-a-record">Build a dashboard</PageLink>, and tables with one are in the demo, such as `RepositoryTable` in <PageLink href="/components/table/pagination-and-sort/">Pagination and sort</PageLink>.
+
+## What it looks like
+
+<ThemedPicture
+  name="avatar"
+  alt="The gallery screen Avatar. The picture of a loom before the text Acme Loom, cut round, square with rounded corners, square, and as it came; initials in place of a missing picture; initials in place of a picture that does not load; avatars at the four sizes of the text; and a column of owners whose avatar is rounded for an organisation and round for a person."
+/>
+
+## Methods
+
+| Where | Method | What it does | Default |
+|---|---|---|---|
+| A value | `avatar(?string $url, Shape $shape = Shape::Circle)` | The picture at the address, cut to the shape. `null` draws the initials | No avatar |
+| A column | `avatar(string $property, Shape\|Closure $shape = Shape::Circle)` | The picture at the address a property of the row gives (dots reach nested values). The shape holds for every row, or a function answers it for each row | No avatar |
+
+| `Shape` | The picture |
+|---|---|
+| `Circle` | Round. The default |
+| `Rounded` | Square, with rounded corners |
+| `Square` | Square |
+| `None` | As it came, not cut. With no picture, nothing is drawn |
+
+`Shape` is an enum of Trama, in `Trama\Screen`. The avatar has the size of the text: write `size()` on the value to make both larger. An icon or a swatch with an avatar is refused, and so is an image.
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The value [...] of a display has both [...] and an avatar. [...]` | An icon or a swatch with an avatar, on a value. A column says the same with `The column [...]` | Write one of them |
+| `The column [...] has an avatar whose function answered something that is not a Shape: [...]` | The function of the shape returned something else | Return a `Shape` |
+
+## In the Reference
+
+<PageLink href="/reference/screen/display/display-value/">DisplayValue</PageLink>, <PageLink href="/reference/screen/table/text-column/">TextColumn</PageLink> and <PageLink href="/reference/screen/shape/">Shape</PageLink>.

@@ -1,0 +1,249 @@
+---
+title: Table filters
+description: A row of fields above a table, a text or a select, applied together on a button, kept in the address of the page, and sent to your API each under its own name.
+---
+
+import Example from '../../../../components/Example.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+The filters of a table are fields, in a row above it: the person fills them, presses "Apply", and the list shows what your API answered for them. A filter is a <PageLink href="/components/form/text-field/">text field</PageLink> or a <PageLink href="/components/form/select/">select</PageLink>, and it travels to the source of the table under its own name. The filters are in the address of the page, so reloading keeps them, and a link to a filtered list can be sent to someone.
+
+<Example file="demo/app/Customers/CustomerTable.php" />
+
+`filters()` of the table returns them, in the order they are drawn, built with `$field`, the `FieldFactory` it receives: the same fields a form has. `$field->text('name')` is a filter where the person types. `$field->select('blocked')` is a filter where the person chooses one of the options written in `options()`, as value and label. A select can also take its options from a source: <PageLink href="/components/form/select/#options-read-from-a-source">Select: options read from a source</PageLink>.
+
+The label of a filter is written from its name: `name` becomes "Name". `->label('Customer')` writes another one. A table without `filters()` has no row of filters.
+
+## What it looks like
+
+This is the list of customers of the demo application, which opens on the customers that are not blocked:
+
+![The list of customers of the demo in dark mode. Above the header of the table, a row with two filters, each under its label: Name, an empty text field, and Blocked, a select that shows "Active" with a small cross to clear it. Under the two fields a lime button "Apply" and a grey button "Clear". Under them the header of the table, Name, Email and Group, and its first rows, from Ada Lovelace](../../../../assets/filters.png)
+
+And the gallery, in each of its states:
+
+<ThemedPicture
+  name="table-filters"
+  alt="The gallery screen Table filters. Rows of filters above a table of five people: a select of the state, a select of the city from a source, and a text of the name, with the buttons Apply and Clear; a row with the labels inside the fields; blank and filled filters; a filter with no results; and a select with an option that comes selected."
+/>
+
+**The row is a grid.** It has a set number of columns for each width of the screen, and each filter takes one cell. A field never grows wider than its cell, so two filters do not stretch across a wide table, and every field of the row has the same height.
+
+## Methods
+
+| Method | What it does | Default |
+|---|---|---|
+| `filters(FieldFactory $field)` in the table | The filters, in the order they are drawn: text fields and selects | No filters |
+| `selected(string $value)` on a select | The option that comes chosen when the screen opens. The person clears it as any filter. See [An option that comes selected](#an-option-that-comes-selected) | Nothing chosen |
+| `selectedFirst()` on a select | The first option comes chosen, for a list read from a source | Nothing chosen |
+| `$config->filters->applyOnButton()` | The filters apply together, on "Apply" | This one |
+| `$config->filters->applyOnChange()` | Asks again as soon as a filter changes, with no "Apply". See [Apply as a field changes](#apply-as-a-field-changes) | `applyOnButton()` |
+| `$config->filters->labelsInside()` | No label above the fields. See [Labels inside the fields](#labels-inside-the-fields) | Labels above the fields |
+
+What a text field and a select can say of themselves, such as `hint()`, `prefix()` or `searchable()`, is on their own pages, and in [Explain a filter, and mark its box](#explain-a-filter-and-mark-its-box).
+
+## Apply and clear
+
+**Nothing is asked of your API while a field changes.** The person fills as many filters as they want and presses **Apply**: the API is asked once, with every filter. Enter in a text field applies too. Applying goes back to the first page of the list and keeps the sort. It is one step of the history of the browser, as a change of page is: the back button goes to the list as it was before.
+
+**Clear** puts every filter at the blank, goes back to the first page, keeps the sort, and asks your API again. In the demo it shows the 64 customers. The button is shown when at least one filter is not blank, wherever its value came from: the person, the address, or `selected()`. With every filter blank there is nothing to clear, and the button is not drawn.
+
+The texts "Apply", "Clear" and "Any" are of Trama, in the language of your application.
+
+## An option that comes selected
+
+The second filter of the demo ends with `->selected('false')`. It says which option is already chosen when the screen opens: the list of customers opens on "Active", with 57 of the 64 customers the demo API has. `selected()` is a method of a select, and its value is one of the options.
+
+**It is not a default.** The default of every filter is the blank: the empty text, and the option "Any". `selected()` only says what is chosen when the screen opens, and the person clears it as any other filter. [Moment by moment](#an-option-that-comes-selected-moment-by-moment) follows it through the address.
+
+## Which fields can be a filter
+
+| Field | Written as | What the person sees |
+|---|---|---|
+| `TextField` | `$field->text('name')` | A text field. Its value is trimmed and cut at 200 characters. An empty text is no filter |
+| `SelectField` | `$field->select('blocked')->options([...])`, or `->optionsFrom(...)` | A select with the options you wrote, or the ones a source answers, and one more at the top that Trama puts there: "Any", which means this filter is not used |
+
+A class of your project that extends one of the two is a filter too. **Anything else in `filters()` is an error**, with a message that names the table and the field, given when a page that places the table opens, before anything of the page is drawn. See [When it goes wrong](#when-it-goes-wrong).
+
+A boolean is a select of two options. A filter of a boolean has three answers, yes, no and either, and "Any" is the third.
+
+## Apply as a field changes
+
+A table with one select, on a dashboard, does not need "Apply". `$config->filters->applyOnChange()`, in `config()` of the table, asks again as soon as a filter changes:
+
+| A filter | Applies |
+|---|---|
+| A select | When an option is chosen |
+| A text | On Enter, and when the person leaves the field. Never for each key |
+
+There is no "Apply" then. "Clear" is still shown when there is something to clear, and each change is one step of the history and is written in the address, as an applied filter is. It holds for every filter of the table. A table whose filters apply as they change, and whose every filter is a select with `selectedFirst()`, draws no "Clear": there is nothing to go back to that the person would want.
+
+The tables of commits and of pull requests of the dashboard of the demo apply that way. `$config->filters->applyOnButton()` is the default, and writes it back.
+
+## Labels inside the fields
+
+`$config->filters->labelsInside()` draws no label above the fields of that table. With nothing chosen, the label takes the place of the value, faded. With a value chosen, the value. A screen reader hears the label in every case. The tables of the dashboard of the demo write it, so a section with one select is one line.
+
+![A row of filters of the gallery of the demo in dark mode, with the labels inside the fields: a select that shows "Blocked" with a small cross, a select with "City" faded and an (i) before its arrow, and a text with "Name" faded, then the buttons "Apply" and "Clear", and a table under them](../../../../assets/gallery-filters-labels-inside.png)
+
+## Explain a filter, and mark its box
+
+A field can say more of itself, in three ways. No filter of the demo writes them, so the code below is typed by hand. The pictures are of the gallery of the demo.
+
+```php title="A hint, a prefix and a suffix (fragment)"
+$field->select('repository')
+    ->optionsFrom(RepositorySource::class, 'fullName', 'fullName')
+    ->hint('Only the repositories you can push to.')
+    ->prefixIcon(Icon::Folder),
+
+$field->text('name')->prefixIcon(Icon::MagnifyingGlass),
+
+$field->text('price')->prefix('USD')->suffix('/month'),
+```
+
+| Method | What it draws |
+|---|---|
+| `hint(string $text)` | An (i) next to the label of the field, with the text in a tooltip |
+| `prefix(string $text)`, `suffix(string $text)` | A short text inside the box, before or after the value |
+| `prefixIcon(Icon $icon)`, `suffixIcon(Icon $icon)` | An icon inside the box, before or after the value |
+
+**A hint** shows on hover and on focus by the keyboard, is read by a screen reader, and closes with Escape. What Trama itself has to say of a field, such as "Shows the first 100." of a select filled by a source, goes in the same tooltip, under your hint. With the labels inside the fields, the (i) goes inside the box, before the arrow.
+
+**A prefix and a suffix are only read.** Nothing happens on a click.
+
+![A text field of the gallery of the demo in dark mode with the label Price, a prefix before the value and a suffix after it, each in a part of the box of its own](../../../../assets/gallery-field-affixes.png)
+
+![A select of the gallery of the demo in dark mode with the label Folder, an icon of a folder in a part of the box before the value, and the value Inbox](../../../../assets/gallery-select-icon.png)
+
+## What travels to your API
+
+Each filter that is not blank travels as a parameter of the call, under its own name, next to the page and the sort. A blank filter is not sent. This is what the demo API is asked, as the <PageLink href="/guides/debug-panel/#api-calls">debug panel</PageLink> shows it:
+
+| On the screen | The call |
+|---|---|
+| The list opens, with "Active" selected | `GET /customers?blocked=false&page=1&page_size=25` |
+| Name "ada" and Blocked "Blocked", applied | `GET /customers?name=ada&blocked=true&page=1&page_size=25` |
+| Cleared | `GET /customers?page=1&page_size=25` |
+| "Active" applied on a list sorted by name | `GET /customers?blocked=false&order_by=name&order_dir=asc&page=1&page_size=25` |
+
+A source that extends `ApiSource` writes the name of a filter in snake case on the way out, as it does with the column of a sort: a filter `billingCity` travels as `billing_city`.
+
+## The filters in the address
+
+The filters are in the address of the page, grouped under `filter`:
+
+```text title="The address of a filtered list (fragment)"
+/admin/customers?filter[name]=ada&filter[blocked]=true
+```
+
+So a filtered list survives a reload, the back and the forward buttons of the browser go through the filters as they go through the pages, and a link opens the list it describes.
+
+**What a person types in a filter is in the address.** So it is in the history of the browser, and in the access log of the server your panel runs on. Do not make a filter of something that must not be written there.
+
+| Rule | Detail |
+|---|---|
+| When the address is written | When the filters are applied or cleared. A change of page or a sort writes no filter |
+| A blank filter | Is not in the address, with one exception: [a select with `selected()`](#an-option-that-comes-selected-moment-by-moment) |
+| What is read from the address | Only a filter the table declared. A text is trimmed and cut at 200 characters, and a select takes only one of its options |
+| Anything else | A name the table did not declare, or a value that is not an option, is ignored, as if it were not there |
+| A second table of the page | Uses its prefix: `order_item_filter[status]=open`. <PageLink href="/components/table/pagination-and-sort/#a-page-with-more-than-one-table">A page with more than one table</PageLink> says what the prefix is |
+
+### An option that comes selected, moment by moment
+
+For a select with `selected()`, a filter that is absent from the address means "the option that comes selected". So its blank has to be written, present and empty: `filter[blocked]=`. That is how a list that was cleared stays cleared when the page is reloaded, gone back to, or sent to someone.
+
+These are the five moments of the filter "Blocked" of the demo, which comes with "Active" selected:
+
+| Moment | The field shows | The address | Asked of the API |
+|---|---|---|---|
+| 1. The screen opens | Active | No `filter` | `blocked=false` |
+| 2. "Apply" with nothing changed | Active | `filter[blocked]=false` | The same |
+| 3. Changed to Blocked, applied | Blocked | `filter[blocked]=true` | `blocked=true` |
+| 4. "Clear" | Any | `filter[blocked]=` | No `blocked` |
+| 5. Reloaded after "Clear" | Any | `filter[blocked]=` | No `blocked` |
+
+The button "Clear" is shown in the first three moments, where the filter is not blank, and not in the last two.
+
+An option that only came selected is not written while the person goes through the pages: the second page of the list as it opens is `/admin/customers?page=2`, and the API is still asked with `blocked=false`.
+
+### A blank your API does not read as everything
+
+A blank filter is not sent, and for most APIs a parameter that is absent means "do not filter by this". Some APIs read it another way. The list of issues of the panel of the demo over GitHub is a second example of `selected()`, and of such an API:
+
+<Example file="demo/app/GitHub/Issues/IssueTable.php" />
+
+The list opens with "Open" selected. GitHub, asked with no `state`, answers the open issues, not all of them. So "Clear", which sends no `state`, would show the same list. The source of that table says what the blank means for this API: it sends `state=all`, and a filter the person filled takes its place.
+
+| The filter State shows | The panel sends | The source asks GitHub with |
+|---|---|---|
+| Open, as the screen opens | `state=open` | `state=open` |
+| Closed, applied | `state=closed` | `state=closed` |
+| Any, after "Clear" | No `state` | `state=all` |
+
+<PageLink href="/guides/api-contract/#one-endpoint-its-own-choices">One endpoint, its own choices</PageLink> speaks of that source.
+
+## A list with no results
+
+A filter can match nobody. An empty list with at least one filter that is not blank shows a fixed message, "No results", with a button that clears the filters:
+
+![The list of customers of the demo in dark mode with the text "nobody" in the filter Name and "Any" in the filter Blocked. Under the row of filters, where the table was, the title "No results", the line "No record matches these filters." and a button "Clear filters"](../../../../assets/filters-no-results.png)
+
+| The list is empty and | It shows |
+|---|---|
+| At least one filter is not blank, wherever its value came from | "No results", "No record matches these filters." and the button "Clear filters". The texts are of Trama, in the language of your application |
+| Every filter is blank | What `emptyState()` of the table says. See <PageLink href="/components/page/empty-state/#the-empty-state-of-a-table">Empty state</PageLink> |
+
+The two say different things. "No results" says the filters are the reason, and the way out is to clear them. The empty state of your table says there is nothing yet. An option that comes selected counts as a filter: a list that opens empty because of it shows "No results".
+
+## On a narrow screen
+
+The filters stack, one under the other, each as wide as the table, and the buttons come after the last one:
+
+![The list of customers of the demo at the width of a phone, in dark mode: under the title "Customers", the filter Name, under it the filter Blocked showing "Active", under it the buttons "Apply" and "Clear", and then the header and the first rows of the table](../../../../assets/filters-narrow.png)
+
+## What your API has to do
+
+- **Read each filter as a parameter with its own name**, next to `page`, `page_size`, `order_by` and `order_dir`: `GET /customers?name=ada&blocked=true&page=1&page_size=25`.
+- **Decide what a filter means.** The panel sends what the person typed or chose, as text. Whether `name=ada` matches a part of the name or the whole of it is for your API to say. The demo API matches a part.
+- **Count with the filters.** The total and the number of pages of `_meta.pagination` are the ones of the filtered list, as in <PageLink href="/components/table/pagination-and-sort/#what-your-api-has-to-answer">What your API has to answer</PageLink>.
+- **Ignore or reject a filter it does not know.** The panel does not check that your API knows a filter. A filter your API ignores changes nothing in the list, and one it rejects is an error of the call.
+
+**A filter is a field, and the API filters.** The panel sends the filters and draws what comes back. It never filters the records it has.
+
+:::note[Coming from Filament]
+- There is no `Filter` and no `SelectFilter`. A filter is a field of `FieldFactory`, and it changes no query: it is sent to your API.
+- Filters are applied on a button, as they are by default in Filament 5. `$config->filters->applyOnChange()` makes them apply as a field changes, where Filament writes `deferFilters(false)`.
+- There is no `->default()` on a filter. `selected()`, on a select, is the option that comes chosen, and it is cleared as any other.
+- The filters are always in the address of the page. There is no `persistFiltersInSession()`.
+- They are a row above the table, not a dropdown behind a button, and that layout cannot be changed. `labelsInside()` is the one choice of how they are drawn.
+:::
+
+## What it cannot do yet
+
+- **Only a text and a select.** No toggle, no date, and no select that asks a source as the person types.
+- **No `searchable()` on the table.** A search in free text is a text filter, with the name your API reads.
+- **No option that comes filled in a text.** `selected()` is of a select.
+- **No filter out of the address.** Every filter is written there.
+- **No check of a filter your API does not know.**
+
+## When it goes wrong
+
+The first three stop the page with an error when it opens, before anything is drawn.
+
+| Message, or what you see | Cause | What to do |
+|---|---|---|
+| `The table [...] lists the field [...], a [...] in filters(). A filter is a text or a select: a TextField, a SelectField, or a class that extends one of them.` | `filters()` returns a field that is neither a text nor a select, or something that is not a field | Use `$field->text()` or `$field->select()`. A boolean is a select of two options |
+| `The table [...] lists two filters named [...] in filters(). Each filter has a name of its own.` | Two filters have the same name | Give each a name of its own: it is the name of its parameter |
+| `The table [...] says [...] comes selected in the filter [...], and that is not one of its options.` | The value given to `selected()` is not a key of `options()` | Write in `selected()` the value of the option, not its label |
+| The list does not change while a filter is filled | Filters are applied together | Press "Apply", or Enter in a text field |
+| "Apply" changes the address and not the list | Your API ignores that parameter | Open the <PageLink href="/guides/debug-panel/">debug panel</PageLink>, unfold the entry "Update of ...: applyFilters([not shown])" and read the call in **API calls**: the filter is in its query. Then read the parameter in your API |
+| A filter written in a link is not applied | The table does not declare a filter of that name, or the value is not one of the options of the select | Check the name against `filters()`, and write the value of an option, not its label |
+| A list opens filtered and nobody filled anything | A select has `selected()` | It is what `selected()` does. "Clear" shows the whole list |
+| The address has `filter[blocked]=`, with nothing after it | The list was cleared, and that select has `selected()` | Nothing: it is how the list stays cleared on a reload |
+| "No results" where you expected the empty state of your table | A filter is not blank, and an option that comes selected counts | Clear the filters: with every filter blank, an empty list shows `emptyState()` |
+| A long text in a filter arrives cut | A text filter is cut at 200 characters | Nothing: it is the limit |
+
+## In the Reference
+
+<PageLink href="/reference/screen/table/table/">Table</PageLink>, <PageLink href="/reference/screen/form/field-factory/">FieldFactory</PageLink>, <PageLink href="/reference/screen/form/select-field/">SelectField</PageLink> and <PageLink href="/reference/screen/table/table-filters-config/">TableFiltersConfig</PageLink>.

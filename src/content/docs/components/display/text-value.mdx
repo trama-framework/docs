@@ -1,0 +1,59 @@
+---
+title: Text value
+description: A value of a display, a label and a text your project already wrote, with its size, its weight, the meaning of its colour and where it stands across its room.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A display shows the values of one record, each with its label above it. A value is a label and a text your project already wrote. How large, how heavy and in which colour it is drawn can be said, and where it stands. Trama formats nothing: a currency, a date or capitals are written before the text is handed over.
+
+<GalleryExample
+  story="Display"
+  cases={['Each size', 'Each colour', 'A value that is missing']}
+/>
+
+The values are what the function of a display returns, built with `$display`, the `DisplayFactory` it receives with the record. <PageLink href="/guides/dashboard/#4-show-the-values-of-a-record">Show the values of a record</PageLink> writes a whole display, with its record, and lays its values out in <PageLink href="/components/page/columns-and-sections/">columns and sections</PageLink>.
+
+## What it looks like
+
+<ThemedPicture
+  name="display"
+  alt="The gallery screen Display. The same number in four sizes; a name in three weights; seven values in the seven colours; values in columns and in sections side by side; a long name beside its avatar at the top, in the middle and at the bottom; values at the left, in the center and at the right; and a display with a missing phone and missing notes, each a short dash."
+/>
+
+## Methods
+
+`$display->value(string $label, ?string $text)` builds a value. A text that is `null` or empty is missing: the label stays, and a short dash takes its place.
+
+| Method | What it does | Default |
+|---|---|---|
+| `size(Size $size)` | How large the value is drawn: `Small`, `Medium`, `Large` or `ExtraLarge`. The label keeps its size | `Size::Medium` |
+| `weight(Weight $weight)` | How heavy its letters are: `Normal`, `Medium` or `Bold` | `Weight::Normal` |
+| `color(Color $color)` | What its colour means: `Default`, `Muted`, `Primary`, `Success`, `Warning`, `Danger` or `Info`. The theme gives the shade | `Color::Default` |
+| `horizontalAlignment(HorizontalAlignment $alignment)` | Where the value stands across its room, its label and its text together: `Left`, `Center` or `Right` | `HorizontalAlignment::Left` |
+| `avatar(?string $url, Shape $shape = Shape::Circle)` | A picture before the text. See <PageLink href="/components/display/avatar/">Avatar</PageLink> | No avatar |
+| `badge(Color $color)` | The text in a small rounded label. See <PageLink href="/components/display/badge/">Badge</PageLink> | No badge |
+| `icon(?IconSet $icon)` | An icon in the place of the text. See <PageLink href="/components/display/icon/">Icon</PageLink> | No icon |
+| `swatch(?string $color)` | A small square of a colour before the text. See <PageLink href="/components/display/colour/">Colour</PageLink> | No swatch |
+| `image(?string $url, Size $size = Size::Medium)` | A picture in the place of the text. See <PageLink href="/components/display/image/">Image</PageLink> | No image |
+
+`Size`, `Weight`, `Color`, `Shape` and `HorizontalAlignment` are enums of Trama, in `Trama\Screen`. The factory also builds <PageLink href="/components/display/code/">code</PageLink> and <PageLink href="/components/display/keys-and-values/">keys and values</PageLink>.
+
+A value has no `wide()`: a value that needs more room takes it in columns, with `widths()`.
+
+:::note[Coming from Filament]
+This is a `TextEntry`, with no type of data: there is no `money()`, `date()` or `numeric()`. Your project writes the text.
+:::
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The page [...] has the value [...] outside a display. [...]` | `$display->value()` is in `blocks()` | Put the value in the function of a display |
+| `The value [...] of a display is written wide(), which is gone. [...]` | A value writes `wide()` | Give it more room in columns, with `widths([2, 1])` |
+
+## In the Reference
+
+<PageLink href="/reference/screen/display/display-factory/">DisplayFactory</PageLink> and <PageLink href="/reference/screen/display/display-value/">DisplayValue</PageLink>.

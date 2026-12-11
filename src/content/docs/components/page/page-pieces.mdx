@@ -1,0 +1,64 @@
+---
+title: Page pieces
+description: A paragraph of text, an icon alone, an image and a list, drawn with the page where they are written, among its blocks, in columns and in sections.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A page piece is a simple part of a page that your project writes: a paragraph of text, an icon alone, an image, or a list. A piece reads nothing and keeps nothing. It is drawn with the page, where it is written, among the blocks, in columns and in sections, and it never loads apart.
+
+<GalleryExample
+  story="PagePieces"
+  cases={['A text, a numbered list and a list with bullets, in a section', 'An icon alone, a text and an image, side by side']}
+/>
+
+The pieces are built with `$block`, the `BlockFactory` that `blocks()` of a page receives, as a table and a display are. <PageLink href="/guides/dashboard/">Build a dashboard</PageLink> shows a whole page. `GalleryPictures::LOGO` is the address of a picture the gallery carries with it: your project writes the address of its own picture.
+
+## What it looks like
+
+<ThemedPicture
+  name="page-pieces"
+  alt="The gallery screen Page pieces. A section titled Before the first sale holds a paragraph, a numbered list of three steps, a muted line and a list with bullets of three items. Under it, a row with a sparkles icon in the colour of the panel, a paragraph, and the Acme logo."
+/>
+
+## Methods
+
+The factory has one method for each piece:
+
+| Method | What it builds |
+|---|---|
+| `$block->text(string $text)` | A paragraph of text, escaped as any text |
+| `$block->icon(IconSet $icon)` | An icon alone, large: a case of `Icon`, or of an enum of your project that implements `IconSet` |
+| `$block->image(string $url, string $alternative)` | An image at the address you give, never wider than its room. The alternative is what a screen reader reads, and what is seen where the picture does not load |
+| `$block->list(array $items)` | A list of texts, with at least one item |
+
+What each piece can say of how it is drawn:
+
+| Piece | Method | What it does | Default |
+|---|---|---|---|
+| Text | `color(Color $color)` | What the colour of the text means. The theme gives the shade | `Color::Default` |
+| Icon | `color(Color $color)` | What the colour of the icon means | `Color::Muted` |
+| Icon | `label(string $label)` | What a screen reader reads of the icon | No label: the icon is decoration and is not read |
+| Image | `size(Size $size)` | How tall the image is drawn, on the scale of the panel: `Small`, `Medium`, `Large` or `ExtraLarge` | `Size::Large` |
+| List | `ordered()` | The items are numbered, in the order they are written, for steps | Bullets |
+
+`Color` and `Size` are enums of Trama, in `Trama\Screen`. `Icon` is in `Trama\Screen\Icon`.
+
+**A piece is a part of the page, not a value of a record.** Inside the function of a display, columns and sections hold values only, so a piece there stops the page. Place it on the page, beside the display.
+
+:::note[Coming from Filament]
+These are the `Text`, `Icon`, `Image` and `UnorderedList` of a schema. A numbered list is the same piece with `ordered()`. There is no `Html` piece: a text is always escaped.
+:::
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `A display of the page [...] holds a [...], a piece of a page. Inside a display, columns and sections hold values, $display->value(...): place the [...] on the page, beside the display.` | A piece is inside the function of a display | Place it in `blocks()`, beside the display |
+| `The page [...] has a list with no item. A list has at least one: $block->list(['...']).` | `$block->list([])` | Give the list at least one item |
+
+## In the Reference
+
+<PageLink href="/reference/screen/block/block-factory/">BlockFactory</PageLink>, <PageLink href="/reference/screen/block/text-block/">TextBlock</PageLink>, <PageLink href="/reference/screen/block/icon-block/">IconBlock</PageLink>, <PageLink href="/reference/screen/block/image-block/">ImageBlock</PageLink> and <PageLink href="/reference/screen/block/list-block/">ListBlock</PageLink>.

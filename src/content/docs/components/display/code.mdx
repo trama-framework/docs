@@ -1,0 +1,53 @@
+---
+title: Code
+description: A text of a display drawn as it is written, in a monospaced box that keeps its spaces and its lines, and coloured by its language when it says one.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+Code is a value of a display drawn as it is written, such as the body of a request or a payload, in a monospaced box that keeps its spaces and its lines. With `grammar()`, its words are coloured as its language colours them, in the light theme and in the dark one. A long line, and a long text past a height, scroll inside the box.
+
+<GalleryExample story="Code" cases={['A payload coloured as JSON', 'Code that is missing keeps its label and a dash']} />
+
+`$display` is the `DisplayFactory` the function of a display receives. In a display of your own, the text comes from the record, such as `$event?->payload`. <PageLink href="/guides/dashboard/#4-show-the-values-of-a-record">Show the values of a record</PageLink> writes a whole display.
+
+## What it looks like
+
+<ThemedPicture
+  name="code"
+  alt="The gallery screen Code. A JSON payload with its keys, texts, numbers and null in colours; an SQL query with its words in colours; a payload with no grammar, in one colour, whose last line is longer than the box and scrolls inside it; a missing payload drawn as a short dash; and the skeleton of a display, a grey bar under the label."
+/>
+
+## Methods
+
+`$display->code(string $label, ?string $code)` builds the value. A text that is `null` or empty is missing: the label stays, and a short dash takes its place.
+
+| Method | What it does | Default |
+|---|---|---|
+| `grammar(Grammar $grammar)` | The language the code is written in, for its colours | `Grammar::Plain`: the text as it is written, in one colour |
+
+| `Grammar` | The language |
+|---|---|
+| `Plain` | None: no colours. The default |
+| `Json`, `Php`, `Sql`, `Yaml`, `Xml`, `Html`, `Markdown` | That language |
+| `Shell` | A command of a shell, such as bash |
+
+`Grammar` is an enum of Trama, in `Trama\Screen`. **The colours are worked out on the server**, for both themes at once, and the panel shows the ones of its theme: nothing is added to the page in the browser. Every word is escaped, as any value.
+
+`grammar()` is only for code: a value of text with `grammar()` is refused.
+
+:::note[Coming from Filament]
+This is a `CodeEntry`. The language is an enum of Trama, not a grammar of a highlighter.
+:::
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The value [...] of a display has grammar(), which is of code: write it as $display->code('[...]', ...)->grammar(...).` | `grammar()` on `$display->value()` | Build it with `$display->code()` |
+
+## In the Reference
+
+<PageLink href="/reference/screen/display/display-factory/">DisplayFactory</PageLink>, <PageLink href="/reference/screen/display/display-value/">DisplayValue</PageLink> and <PageLink href="/reference/screen/grammar/">Grammar</PageLink>.

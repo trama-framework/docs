@@ -1,0 +1,92 @@
+---
+title: Add a menu to a panel
+description: Write the whole menu of a panel in one method, with items that lead to pages, groups of items, and an icon for each item, taken from an enum.
+sidebar:
+  order: 11
+---
+
+import Example from '../../../components/Example.astro';
+import PageLink from '../../../components/PageLink.astro';
+
+At the end your panel has a menu at the side: one entry for each page you chose, in the order you wrote them, each with its icon.
+
+This is the menu of the demo application. "Customers" and "Activity" are the entries the panel declared, and "Customers" is shown as the page being read:
+
+![The top of a panel in dark mode: the Trama logo, and at the left a menu with two entries, Customers with an icon of two people, highlighted in lime, and Activity with an icon of a clock. Beside it the title "Customers" and the top of a table, with its row of filters](../../../assets/menu-items.png)
+
+## Before you start
+
+- A panel with at least one page of its own. <PageLink href="/guides/list-page/">Build a list page</PageLink> ends with one.
+
+## The steps
+
+### 1. Write the menu in the panel
+
+The menu is one method of the panel, `menu()`. It receives a `MenuFactory` and returns the entries, in the order they are drawn. This is the panel of the demo application:
+
+<Example file="demo/app/Panels/AdminPanel.php" />
+
+`$menu->item('Customers', CustomerListPage::class)` is one entry: the text that is shown, and the class of the page it leads to. The panel finds the address of that page by itself, so the menu never writes an address.
+
+The page has to be one the panel registered, in a resource or in `pages()`. A menu that leads to any other page stops the application with an error that names the entry.
+
+### 2. Give the entry an icon
+
+`->icon(Icon::Users)` draws an icon before the text. An icon is a case of an enum and never a text: `Icon` is the enum that comes with Trama, with every icon of [Heroicons](https://heroicons.com) under its name, so `Icon::Users` is the icon "users" and `Icon::ShoppingCart` is "shopping-cart". A name that does not exist is an error of PHP, in your editor, before the page is opened.
+
+<PageLink href="/reference/screen/icon/icon/">Icon</PageLink> in the Reference lists every case.
+
+An entry without `->icon(...)` has no icon.
+
+### 3. Open the panel
+
+Open any page of the panel. The menu is at the side, and the entry of the page you are on is highlighted.
+
+## What just happened
+
+- **The whole menu is in one place.** It is not spread over the resources, and nothing is added to it by a class that exists somewhere. What `menu()` returns is the menu.
+- **The order is the order of the list.** There is no number to sort by.
+- **An entry leads to a page, not to a resource.** A resource may have no entry, or one for each of several pages.
+- **Every entry is one you wrote.** Trama adds none. The gallery is reached from the link "Gallery" of the <PageLink href="/guides/debug-panel/">debug panel</PageLink>, and from the welcome page.
+- **A panel without `menu()` has no menu.** The default is an empty menu, and a panel with nothing in its menu has no sidebar: the page takes the whole width.
+
+:::note[Coming from Filament]
+- A resource has no `$navigationLabel`, `$navigationIcon`, `$navigationGroup` or `$navigationSort`. The panel has all of it, in `menu()`.
+- A page or a resource does not appear in the menu because it exists. An entry is there because you wrote it.
+:::
+
+## Groups
+
+`$menu->group('Sales', [...])` is a group: a label and the entries under it. It receives the label and a list of entries made with `$menu->item(...)`. A click on the label folds the group and unfolds it.
+
+A group is written in the list `menu()` returns, next to the entries that are in no group, and the order of that list is still the order on the screen. Entries written one after the other, outside a group, are drawn together.
+
+## Icons of your own
+
+`->icon(...)` takes any case of an enum that implements `IconSet`. `Icon` is one such enum. For icons that are not in Heroicons, write another in your application.
+
+`IconSet` asks for one method, `svgPath(IconSize $size): string`. It returns the full path of the SVG file of that case, for the size it is asked for.
+
+| Case of `IconSize` | Pixels |
+|---|---|
+| `IconSize::Large` | 24 |
+| `IconSize::Medium` | 20 |
+| `IconSize::Small` | 16 |
+
+The place that draws an icon says the size. The menu asks for `IconSize::Large`. Heroicons has one drawing for each of the three sizes, and `Icon` answers with the right one: a large drawing made small is not the small drawing. An enum that has one drawing for each icon ignores the size and returns the same file every time.
+
+The file has to exist and to start with `<svg`. Trama writes it into the page as it is, and adds the classes of the place it is drawn in.
+
+## When it goes wrong
+
+Both stop the application with an error.
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The item [...] of the menu of [...] leads to [...], which the panel did not register. Add its route to a resource, or to pages() of the panel.` | An entry names a page that has no address in this panel. It appears when the routes of the panel are registered | Register the page, in `routes()` of a resource that is in `resources()` of the panel, or in `pages()` |
+| `The icon [...] has no SVG file at [...]. For this size, its svgPath() has to return the full path of a file that starts with <svg.` | `svgPath()` of an enum of your own returned a path with no file, or a file that is not an SVG. It appears when a page with the menu is drawn | Return the full path of the file, and check the size that was asked for |
+
+## Next
+
+- <PageLink href="/guides/middleware/">Guard pages with middleware</PageLink>: who may open each page the menu leads to.
+- <PageLink href="/reference/screen/menu/menu-factory/">MenuFactory</PageLink> in the Reference: every method, with its signature.

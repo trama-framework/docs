@@ -1,10 +1,15 @@
 ---
 title: Introduction
 description: What Trama is, the idea behind it, who it is for, and where to start.
+# The home page: it belongs to no area, and has no sidebar.
+template: splash
 ---
 
+import AreaLinks from '../../components/AreaLinks.astro';
 import PageLink from '../../components/PageLink.astro';
 import StartHere from '../../components/StartHere.astro';
+
+<AreaLinks />
 
 Trama is a framework for building admin panels in PHP. A panel built with it is a client of your API. It reads through the API, it writes through the API, and it has no connection to a database.
 
@@ -44,8 +49,8 @@ Trama is being built, and its versions are `0.x`: any of them may change the pub
 
 ## Where to start
 
-This documentation is about how to use it. Each page is one task, taken from start to a working screen, and every example on a page is a file of the demo application that ships with the framework.
+This documentation is about how to use it, in three areas. Components says what each component draws and how it is written. Guides takes one task from the start to a working screen. Reference lists every public class. Every example is a file of the framework that its tests run.
 
-<StartHere href="/tasks/installation/" name="Install Trama" what="From nothing to a panel that welcomes you at its address, ready to receive its first page." />
+<StartHere href="/guides/installation/" name="Install Trama" what="From nothing to a panel that welcomes you at its address, ready to receive its first page." />
 
-To see a panel running before you write one, open <PageLink href="/tasks/demo/">Run the demo</PageLink>: how to start it, who can sign in, and what each screen is made of.
+To see a panel running before you write one, open <PageLink href="/guides/demo/">Run the demo</PageLink>: how to start it, who can sign in, and what each screen is made of.

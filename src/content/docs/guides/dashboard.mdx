@@ -1,0 +1,238 @@
+---
+title: Build a dashboard
+description: Put blocks side by side and in boxes with a title, show the values of one record with a display, and let each block load when it is seen and fail alone.
+sidebar:
+  order: 10
+---
+
+import Example from '../../../components/Example.astro';
+import PageLink from '../../../components/PageLink.astro';
+
+At the end you have a page of blocks: the values of a record across the top, and short lists side by side under it, each in a box with a title. The page appears at once, each block loads when it is seen, and a block whose API fails says so in its own place while the others draw.
+
+**There is no widget.** A dashboard is a page, and what it shows are blocks, the same blocks any page has. A number in sight is a value of a display, and a short list is a table.
+
+The example is the dashboard of the panel of the demo over GitHub, at `/github`. It is seen only signed in on GitHub, so the pictures on this page are of the gallery of the demo, which draws the same blocks with data of its own.
+
+## Before you start
+
+- A list page. <PageLink href="/guides/list-page/">Build a list page</PageLink> ends with one, and says what a page, a source and a table are.
+- To see the dashboard of the demo, the panel over GitHub set up. <PageLink href="/guides/demo/#set-it-up">Run the demo</PageLink> says how.
+
+## The steps
+
+### 1. Write the page
+
+A dashboard is a class that extends `Page`, as a list page is. `blocks()` returns its blocks, in the order they are drawn. This is the dashboard of the demo:
+
+<Example file="demo/app/GitHub/Dashboard/DashboardPage.php" />
+
+It has three things in its list: a display of the account, laid out in two sections side by side, then two lines of two sections each. The panel names the page at `/` in `pages()`, as any page.
+
+The blocks are built with `$block`, the `BlockFactory`:
+
+| Method | Builds |
+|---|---|
+| `$block->table(TableClass::class)` | A table: a list of records |
+| `$block->display(fn (...) => [...])` | A display: the values of one record |
+| `$block->columns([...])` | Blocks side by side, or values of a display side by side |
+| `$block->section('Title', [...])` | Blocks, or values of a display, in a box with a title |
+
+Columns and sections hold what their place holds: blocks on a page or in a section of the page, and values inside the function of a display. They nest at any depth: a section can sit in a column, and columns in a section, each with its own `widths()`.
+
+### 2. Put blocks side by side
+
+`$block->columns([...])` puts its blocks side by side, one a column, in the order written. They are equal unless `widths()` says otherwise. In the dashboard above, the second item of `blocks()` gives the repositories three parts of the width and the organisations two, with `widths([3, 2])`, and the third has two equal columns.
+
+`widths()` has one proportion a block, in their order, and none is below 1. `widths([2, 1])` makes the first column twice as wide as the second.
+
+![Two blocks side by side in dark mode, as the gallery of the demo draws them in "Columns with widths": at the left, twice as wide, a display with Order "#1042" in large bold, Placed on "3 Dec 2026" and Status "Paid" in green; at the right, a display with Customer "Acme Ltd" and City "Lisbon"](../../../assets/gallery-layout-widths.png)
+
+On a narrow screen the columns stack, one under the other, in the order they were written.
+
+**Columns of one height.** By default each column has the height of what it holds. `->stretch()` gives each column the height of the tallest of its row. What grows is what has a frame: a section, a table, a display. It holds for those columns only: columns inside them choose for themselves. On a narrow screen, where the columns stack, it does nothing. The display of the account in the dashboard above writes it, so its two sections have one height.
+
+![Two sections side by side in dark mode, as the gallery of the demo draws them in "Columns that stretch": Order, with one value, and Shipping, with three; the section Order has the height of the section Shipping, and its value stands at its top](../../../assets/gallery-layout-stretch.png)
+
+**Where a stretched container places what it holds.** `->verticalAlignment(VerticalAlignment::Center)` places what a section, a display or a table holds in the height it has left: `Top`, the default, `Center` or `Bottom`. A container with no room left shows no difference, and it is not refused, because the same container may be stretched on a wide screen and stacked on a phone. `VerticalAlignment` is an enum of Trama, in `Trama\Screen`. No block of the demo writes it, so this is typed by hand:
+
+```php title="A section that places its block in the middle (fragment)"
+$block->columns([
+    $block->section('Open', [$block->table(OpenOrderTable::class)]),
+    $block->section('Totals', [$block->table(TotalTable::class)])->verticalAlignment(VerticalAlignment::Center),
+])->stretch(),
+```
+
+![Four sections of one height in dark mode, as the gallery of the demo draws them: At the top, with its value at the top; In the middle, with its value in the middle; At the bottom, with its value at the bottom; and The tallest, whose three values give the row its height](../../../assets/gallery-layout-vertical.png)
+
+### 3. Put blocks in a box with a title
+
+`$block->section('Title', [...])` puts its blocks one under the other, in a box with a title. A section has at least one block.
+
+`->flush()` takes the padding out of the box, and the block inside draws no frame of its own: it fills the box from edge to edge. Every section of the dashboard is flush, because a table and a display have a frame of their own, and a frame inside a frame is one too many. With more than one block in a flush section, a line parts them. A section inside a display holds values, which have no frame, so it is never written `flush()`.
+
+![A section in dark mode, as the gallery of the demo draws it in "A flush section with a table": a box with the title "Cities", and under the title, from edge to edge of the box, a table with the columns City and In an address and five rows, Lisbon, London, Manchester, New York and Porto](../../../assets/gallery-layout-flush-table.png)
+
+### 4. Show the values of a record
+
+A display shows the values of one record, each with its label above it. The first item of `blocks()` in the dashboard above is a display of the account of whoever signed in.
+
+The function receives the factory of values and the record, and returns the values in the order they are drawn, **laid out, when it wants, with the same `$block->columns()` and `$block->section()` of the page**. The function is written inside `blocks()`, where `$block` is at hand. The display of the account answers two sections side by side, "Account" and "Numbers", in columns of `widths([2, 3])` that stretch; the section "Account" holds its own columns of three values, `widths([2, 1, 1])`.
+
+**It is still one block**: one call for its record, one skeleton, one busy indicator, and it fails as a whole. A display that holds a section draws no frame of its own: the sections are its cards. A display with only values, or only columns of values, keeps its frame.
+
+![A display in dark mode, as the gallery of the demo draws it in "Values in sections, side by side": two cards, Account, with Signed in as "Ada Lovelace" in large bold and Login "ada", and Numbers, with Public repositories 12, Followers 1,204 and Following 38 in large](../../../assets/gallery-display-sections.png)
+
+![A display in dark mode, as the gallery of the demo draws it in "Values in columns": Signed in as "Ada Augusta King, Countess of Lovelace" in large bold, with twice the room of Login "ada" beside it, and Followers "1,204" under them](../../../assets/gallery-display-columns.png)
+
+A value outside a display, a block inside the function of a display, and an empty section stop the page with an error that names it.
+
+**`record()` says which record the display shows**: the source, and the id. The display asks that source for it, with `find()`. This is the source of the account, which has one record, the one of whoever signed in, whatever the id:
+
+<Example file="demo/app/GitHub/Account/AccountSource.php" />
+
+A page has no record of its own yet, so every display writes `record()`. A display without it stops the page with an error that names it.
+
+**The record may be `null`.** A display loads when it is seen, and meanwhile draws its skeleton by calling its function with `null` for the record: the labels come out as they will be, and each value is a grey bar. So the function types its record as nullable, `?Account`, and reads it with `?->`. A function that does not take `null` stops the page with an error that names it.
+
+**A value is a label and a text that is already written.** `$display->value('Followers', '1,204')`. The display knows no type of data: the format of a number, of a date or of money is written by your project before the text is handed over. A text that is `null` or empty is missing: the label stays, and a short dash takes the place of the value.
+
+What a value can say of how it is drawn:
+
+| Method | Default | What it does |
+|---|---|---|
+| `size(Size $size)` | `Size::Medium` | `Small`, `Medium`, `Large` or `ExtraLarge` |
+| `weight(Weight $weight)` | `Weight::Normal` | `Normal`, `Medium` or `Bold` |
+| `color(Color $color)` | `Color::Default` | `Default`, `Muted`, `Primary`, `Success`, `Warning`, `Danger` or `Info`: a meaning, whose shade the theme of the panel gives |
+| `horizontalAlignment(HorizontalAlignment $alignment)` | `HorizontalAlignment::Left` | Where the value stands across its room, its label and its text together: `Left`, `Center` or `Right`. It is of the value alone: a container gives its values none |
+| `avatar(?string $url, Shape $shape = Shape::Circle)` | No avatar | A picture before the text, at its size |
+| `badge(Color $color)` | No badge | The text in a small rounded label, on a background of the colour |
+
+`Size`, `Weight`, `Color`, `Shape` and `HorizontalAlignment` are enums of Trama, in the namespace `Trama\Screen`.
+
+A value has no `wide()`: a value that needs more room takes it in columns, with `widths()`, as the name of the account does.
+
+![The four sizes of a value in dark mode, as the gallery of the demo draws them in "Each size": the same number, 1,204, under the labels Small, Medium, the default, Large and Extra large, each larger than the one before](../../../assets/gallery-display-sizes.png)
+
+![The seven colours of a value in dark mode, as the gallery of the demo draws them in "Each colour": Default "Active" in white, Muted "Archived" in grey, Primary "Team plan" in lime, Success "Paid" in green, Warning "Due in 3 days" in amber, Danger "Overdue" in red and Info "In review" in blue](../../../assets/gallery-display-colours.png)
+
+![Values of a display in dark mode, as the gallery of the demo draws them: At the left, In the center and At the right, each with its label and the text Acme Loom where its name says; under them, a long name in the center, broken in two lines, with its avatar beside it](../../../assets/gallery-display-alignment.png)
+
+**An avatar** is drawn before the text, at the size of that text. Trama keeps no picture and fetches none: the browser of the person loads it from the address your project gives. With no address, or a picture that does not load, the initials of the text are drawn in its place. The picture is decoration: a screen reader reads the text beside it.
+
+**The avatar and its text are two columns.** A text that breaks stays in its own column and never goes under the avatar. The avatar has no alignment of its own: it follows the container it is in, beside the first line of the text at the top, in the middle of the text, or beside its last line at the bottom.
+
+![Three sections in dark mode, as the gallery of the demo draws them in "A long name with its avatar": At the top, In the middle and At the bottom, each with Signed in as and a long name broken in four lines beside an avatar with the initials AA; the avatar stands beside the first line, in the middle, and beside the last line](../../../assets/gallery-display-avatar-text.png)
+
+| `Shape` | The picture |
+|---|---|
+| `Circle` | Round. The default |
+| `Rounded` | Square, with rounded corners |
+| `Square` | Square |
+| `None` | As it came, not cut. With no picture, nothing is drawn |
+
+![The four shapes of an avatar in dark mode, as the gallery of the demo draws them in "Each shape": the same picture of the Acme Loom before the text "Acme Loom", round, square with rounded corners, square, and as it came](../../../assets/gallery-avatar-shapes.png)
+
+**A badge** draws the text of the value in a small rounded label, on a background of its colour, so a state reads at a glance. The text is the one your project wrote. A missing value draws no badge.
+
+![The colours of a badge in a display, in dark mode, as the gallery of the demo draws them in "Each colour, in a display": Imported, Draft, Team plan, Open, Due soon, Closed and In review, each in a small rounded label of its colour](../../../assets/gallery-badge-display.png)
+
+On a narrow screen a display shows one value a line.
+
+### 5. Put short lists on it
+
+A table on a dashboard is a table as on a list page, written with `$block->table()`. A list in a corner of a page needs no way to its other pages. This is the table of the repositories pushed to last:
+
+<Example file="demo/app/GitHub/Repositories/RecentRepositoryTable.php" />
+
+`config()` gives it pages of six, and `withoutControls()` takes away the numbers, the arrows and the total: the table shows its first page and nothing else. <PageLink href="/components/table/pagination-and-sort/#one-page-and-no-way-to-another">Show one page and no way to another</PageLink> covers it.
+
+The tables of commits and of pull requests have a select of the repository, filled by a source, that asks again as soon as it changes. <PageLink href="/components/form/select/#options-read-from-a-source">Select: options read from a source</PageLink> goes through them.
+
+### 6. Let each block load when it is seen
+
+Nothing has to be written for this. **Every block loads when it is seen.** The page appears at once with the skeleton of each block, in the shape it will have. Each block asks its source when it enters the visible area, in a request of its own. A block that is in sight when the page opens asks at once, and a block nobody scrolls to never asks anything.
+
+![The skeleton of a table in dark mode, as the gallery of the demo draws it in "Loading apart": the header with Name, Email and City, and under it five rows of grey bars and a grey bar at the foot, where the records and the pagination will be](../../../assets/gallery-loading-table.png)
+
+What does not depend on the records is already there: the header of a table, the labels of a display, the title of a section, and the columns and sections a display is laid out in. Nothing moves when the records arrive.
+
+![The skeleton of a display with sections in dark mode, as the gallery of the demo draws it: two cards with their titles, City and Record, and under each label a grey bar where the value will be](../../../assets/gallery-loading-display-sections.png)
+
+So a page with several blocks is seen before its slowest call comes back, and an API with a limit of rate is not asked for what nobody looks at.
+
+**A block that has to come with its page** writes `->withPage()`. It is ready in the answer of the page, and its display never receives `null`. No block of the demo does it:
+
+```php title="A block that comes with its page (fragment)"
+$block->table(CustomerTable::class)->withPage(),
+```
+
+`withPage()` on a section or on columns holds for every block inside them.
+
+**A block says it is busy.** While a request of a block is on its way (its first load, a page, a sort, a filter, a size, "Try again"), a thin bar runs along its top edge, what it already shows stays, faded, and its controls are disabled. It shows only after about 150 ms, so a quick answer does not blink, and only on that block: the others are not faded. A screen reader hears that the block is busy. With reduced motion asked by the system, the bar does not move.
+
+In the <PageLink href="/guides/debug-panel/#the-update-of-a-block">debug panel</PageLink>, the load of a block is an entry of its own: "Update of CustomerTable: load()".
+
+### 7. Let a block fail alone
+
+When the API of a block fails, that block says so in its own place, and the other blocks of the page draw as they do. What it says depends on the answer:
+
+| The API answered | The block shows |
+|---|---|
+| `403`, `404`, `409` or `422`: a refusal that says what happened | The message the API wrote |
+| Any other status, such as a `500`, or no answer | "Something went wrong.", and "If you need help, quote the code" followed by the trace id of the request |
+
+![A block that failed in dark mode, as the gallery of the demo draws it: a frame with a warning triangle, the message of the API "This customer does not exist." and a lime button "Try again"](../../../assets/gallery-failed-told.png)
+
+![A block that failed with a status nobody expects, in dark mode, as the gallery of the demo draws it: a warning triangle, "Something went wrong.", the line "If you need help, quote the code" with a code of 32 hexadecimal characters, and a lime button "Try again"](../../../assets/gallery-failed-generic.png)
+
+**"Try again"** asks again for that block alone. The code is the trace id of the request, the same one on the lines Trama wrote to the log for it, so whoever reads the log finds the call that failed. The message of an error that nobody expected is never shown: it may say more than a person should read.
+
+The texts are of Trama, in the language of your application.
+
+## What just happened
+
+- **A dashboard is a page.** It is written, guarded and placed in the menu as any page. Its blocks could be on any other page, and a table on it is the same table as on a list.
+- **The project writes the values.** A display draws a label and a text, and three things of how it is drawn. How a number, a date or money is written is code of your project.
+- **Each block is on its own.** It loads when it is seen, says when it is busy, and fails alone. A page with an API that refuses one call still shows everything else.
+- **What is in sight is asked, and nothing else.** A block that is never seen never calls your API.
+
+:::note[Coming from Filament]
+- There is no `Widget`, no `StatsOverviewWidget` and no dashboard class. A dashboard is a `Page`, and a number is a value of a display.
+- There is no chart widget yet.
+- Blocks load when they are seen, with nothing declared. `->withPage()` is the exception, for a block that must come with its page.
+- A value has no type of data, no `money()` and no `date()`: its text is written by your project.
+:::
+
+## What it cannot do yet
+
+- **No chart**, and no block that asks again by itself after a time.
+- **No tabs**, and no card or block made only for a dashboard.
+- **No record of the page.** Every display says its record with `record()`.
+- **No loading of several blocks in one request.** Each block that loads apart is a request of its own.
+
+## When it goes wrong
+
+The errors below stop the page when it opens, with a message that names it.
+
+| Message, or what you see | Cause | What to do |
+|---|---|---|
+| `The page [...] has a display with no record(). A page has no record of its own yet: write ->record(SourceClass::class, $id) on the display, to say which record it shows.` | The display does not say which record it shows | Write `->record()` on the display |
+| `The page [...] has a display whose function does not take null for its record. [...]` | The function of a display types its record as not nullable | Type the record `?Account` and read it with `?->`, or write `->withPage()` on the display |
+| `A display of the page [...] answered something that is not a list of values. [...]` | The function returned something else | Return `[$display->value(...), ...]`, laid out in `$block->columns()` and `$block->section()` when it wants |
+| `A display of the page [...] holds a [...]. Inside a display, columns and sections hold values, $display->value(...), and no block: [...]` | A table or a display is inside the function of a display | Place it on the page, beside the display |
+| `The page [...] has the value [...] outside a display. [...]` | `$display->value()` is in `blocks()`, outside the function of a display | Put the value in the function of a display |
+| `A display of the page [...] has the section [...] written flush(). [...]` | A section inside a display is written `flush()` | Take `flush()` away: a value has no frame to take off |
+| `A display of the page [...] has the section [...] with no value. [...]` | A section inside a display has an empty list | Give it at least one value |
+| `The value [...] of a display is written wide(), which is gone. [...]` | A value still writes `wide()` | Give the value more room in columns, with `widths([2, 1])` |
+| `The page [...] has the section [...] with no block. [...]` | `$block->section()` was given an empty list | Give the section at least one block |
+| `The page [...] has columns of [...] with [...] widths. [...]` | `widths()` has not one proportion for each block, or each value | Write one proportion for each, in their order |
+| `The page [...] has columns with the width [...]. A width is a proportion of 1 or more: [...]` | A proportion is below 1 | Write proportions of 1 or more: `widths([2, 1])` |
+| A block shows "Something went wrong." and a code | Its API failed with a status nobody expects, or did not answer | Look for the code in the log, or open the <PageLink href="/guides/debug-panel/">debug panel</PageLink>: the entry of that block has the call and its status |
+| A block shows a message of your API and "Try again" | Your API refused the call with `403`, `404`, `409` or `422` | It is the answer of your API. Read the call in the debug panel |
+| A block stays grey | It has not been seen yet, or its request is still on its way | Scroll to it. If it stays grey in sight, open the debug panel: its entry "load()" says what happened |
+
+## Next
+
+- <PageLink href="/components/form/select/#options-read-from-a-source">Select: options read from a source</PageLink>: the select of the repository of the commits and the pull requests.
+- <PageLink href="/reference/screen/block/block-factory/">BlockFactory</PageLink> and <PageLink href="/reference/screen/display/display-value/">DisplayValue</PageLink> in the Reference: every method, with its signature.

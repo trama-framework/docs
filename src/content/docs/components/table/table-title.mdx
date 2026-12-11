@@ -1,0 +1,38 @@
+---
+title: Table title
+description: A title of a table in the head of its own frame, written by the page that places it, with no section around the table.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A table can have a title in the head of its own frame, above its filters and its rows, and in its skeleton too. The page that places the table writes it, so the same table class can be placed on several pages under other titles. No section is needed around a table for a title.
+
+<GalleryExample
+  story="TableTitle"
+  cases={['A table with a title of its own', 'Tables with titles, side by side']}
+/>
+
+`$block` is the `BlockFactory` that `blocks()` of a page receives. `GalleryCityTable` is a table class of the gallery: your page names a table class of its own. <PageLink href="/guides/list-page/">Build a list page</PageLink> writes a table class and the page that places it.
+
+## What it looks like
+
+<ThemedPicture
+  name="table-title"
+  alt="The gallery screen Table title. A table of cities with the title Cities in the head of its frame; two tables side by side, titled Cities and Where Acme has a loom; and a table with no title."
+/>
+
+## Methods
+
+| Method | What it does | Default |
+|---|---|---|
+| `title(string $title)` on a table block | The title in the head of the frame of the table | No title |
+
+:::note[Coming from Filament]
+The title is not a method of the table class, as `heading()` of a Filament table is. It is written where the table is placed.
+:::
+
+## In the Reference
+
+<PageLink href="/reference/screen/block/table-block/">TableBlock</PageLink> and <PageLink href="/reference/screen/block/block-factory/">BlockFactory</PageLink>.

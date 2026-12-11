@@ -1,0 +1,150 @@
+---
+title: Guard pages with middleware
+description: Say what guards each page of a panel with middleware of Laravel, on the panel, on a resource or on one route, require a session where it is needed, and write a guard of your own that knows who is signed in.
+sidebar:
+  order: 12
+---
+
+import Example from '../../../components/Example.astro';
+import PageLink from '../../../components/PageLink.astro';
+
+At the end each page of your panel is guarded by what you wrote for it, and by nothing else: a page that requires a session sends whoever has none to the login, and a page nobody guards is open.
+
+This is what a person without a session sees when they open a guarded page of the demo application, at `/admin/login?redirectTo=%2Fadmin%2Fcustomers`:
+
+![The login page of a panel in dark mode: on the left the Trama logo, the title "Sign in", the line "to Trama Demo", the fields Email and Password and a lime button "Sign in". On the right a drawing of a loom, grey vertical threads crossed by lime ones in the lower half](../../../assets/login-page.png)
+
+## Before you start
+
+- A panel that names an authenticator. <PageLink href="/guides/login/">Add a login to a panel</PageLink> covers it.
+- Middleware as Laravel writes it. What guards a page of Trama is a middleware of Laravel, and nothing about it is special.
+
+## The steps
+
+### 1. Choose where the middleware is written
+
+There are three places, and each reaches a different set of pages:
+
+| Where | Reaches |
+|---|---|
+| `middleware()` of the panel | Every page of the panel, and the screens Trama puts in it, such as the gallery |
+| `middleware()` of a resource | Every route of that resource |
+| `->middleware([...])` on a route | That page alone |
+
+All three return, or take, a list as Laravel takes it: the name of a class, an alias, a group, `name:parameters` or a closure. All three are empty by default.
+
+**They add up, in that order.** A page goes through the middleware of its panel, then of its resource, then of its own route.
+
+**Nothing takes a middleware away.** There is no way to say "every page but this one". A page that must be open is written where no middleware reaches it.
+
+### 2. Require a session
+
+`RequireSession` is the middleware that comes with Trama for the commonest guard: with nobody signed in, it sends the person to the login of the panel, with the address they asked for in `redirectTo`, and brings them back after they sign in.
+
+The panel of the demo application requires a session on every page, by naming it in its own `middleware()`:
+
+<Example file="demo/app/Panels/AdminPanel.php" />
+
+For a panel with pages that are open and pages that are not, leave `middleware()` of the panel without it, and write `RequireSession` in `middleware()` of the resources, or on the routes, that need a session. In `pages()` of the panel, a route is guarded with `$route->page(...)->middleware([RequireSession::class])`.
+
+A panel that names no authenticator has no login to send people to, so `RequireSession` in it is refused with an error.
+
+### 3. Leave a page open
+
+Write nothing. The panel at `/acme` of the demo application declares no middleware, so its page and its gallery open for anybody:
+
+<Example file="demo/app/Panels/AcmePanel.php" />
+
+**A page nobody guards is open.** That is true in a panel with a login too: naming an authenticator gives the panel a login page and guards nothing.
+
+### 4. Open the pages
+
+Open a guarded page without a session: you are sent to the login, and back to the page after signing in. Open a page nobody guards: it answers.
+
+## What just happened
+
+- **A route says what guards it.** There is one list for each page, made of what the panel, the resource and the route declared, and it is the list Laravel runs when the page opens. `php artisan route:list -v` shows it, after the middleware around the panel and the step of Trama that finds the session. In debug mode, in a panel that names the <PageLink href="/guides/debug-panel/">debug panel</PageLink>, a marker of Trama, `NotesTheStep`, stands in front of each middleware you declared: it is how the debug panel tells which one answered.
+- **Finding who is signed in and requiring that somebody is are two things.** Trama finds the session before any middleware you declared runs, on every page of a panel that names an authenticator. `RequireSession` only requires it. So where a middleware is written in a list does not change what it sees: it only decides which one answers first.
+- **The login and the files of the theme are outside.** The login page, the way out, the logo and the fonts of the theme are not reached by `middleware()` of the panel, or nobody could sign in.
+- **The middleware around the panel still applies.** What surrounds the line of the panel in `routes/web.php`, such as the `web` group, comes before everything on this page.
+
+:::note[Coming from Filament]
+- There is no `->authMiddleware([...])` next to `->middleware([...])`. A panel has one list, and requiring a session is one of its entries.
+- A page is not closed because the panel has a login. It is closed where `RequireSession` reaches it.
+- There is no `canAccess()` on a page and no policy. What may open a page is a middleware, and what may change a record is decided by your API.
+:::
+
+## A middleware of your own
+
+A guard such as "only the finance team" is a middleware of your application, written as any middleware of Laravel: a class with `handle(Request $request, Closure $next)`, named in one of the three places.
+
+To know who is signed in, it asks the request:
+
+| Call | Answers |
+|---|---|
+| `CurrentSession::from($request)` | The `Session` of whoever is signed in to the panel the request is for, or `null` when nobody is |
+
+A `Session` has `user`, with `id`, `name` and `email`, `scopes`, the list your API sent, and `hasScope('customers.delete')`, which answers taking `*` and `customers.*` into account.
+
+Three things to keep in mind when writing one:
+
+- **It may be asked with nobody signed in.** On a page `RequireSession` does not guard, or when it is written before `RequireSession` in the list, `CurrentSession::from()` answers `null`. Decide what the middleware does then. One that only narrows who may pass lets the request through and leaves the login to `RequireSession`.
+- **It refuses by answering.** `abort(403)`, an exception of HTTP or any response that is not a pass stops the page, as in Laravel.
+- **It hides nothing by itself.** A middleware guards a page. Your API is still the one that allows or denies each call the page makes.
+
+`CurrentSession::from()` can be asked only from a middleware named in the panel, in a resource or on a route. One that surrounds the panel in `routes/web.php` runs before the session is found.
+
+## What a page receives
+
+A page and its blocks receive who is signed in in their `DataContext`, as `$context->session`. It is a `?Session`: the session, or `null` when nobody is signed in.
+
+| The page | `$context->session` |
+|---|---|
+| Is reached by `RequireSession` | Always a `Session` |
+| Is open, in a panel that names an authenticator | A `Session` for whoever is signed in, `null` for anybody else |
+| Is in a panel with no authenticator | Always `null` |
+
+On an open page, check for `null` before reading anything of the session.
+
+## Blocks are guarded too
+
+A page is made of blocks, and each block is a component of its own: after the page opened, a block talks to the server by itself, without passing through the address of the page. Trama applies the middleware of the page to it again.
+
+| When | The middleware of the page |
+|---|---|
+| The page opens, with its blocks | Runs once, for the page |
+| A block is updated | Runs again, for that block alone, before the block does anything |
+| Two blocks are updated in one request | Runs once for each, and nothing is shared between them |
+
+On an update, the middleware sees a request to the address of the page, with the route of the page, and `CurrentSession::from()` answers as it does on the page. The address comes from what the panel registered, never from the browser.
+
+What the middleware answers decides what happens to the block:
+
+| The middleware | The block |
+|---|---|
+| Lets it pass | Is updated |
+| Answers with a redirect, as `RequireSession` does | Does nothing, and the browser follows the redirect |
+| Answers anything else, such as a `403` or a `429` | Does nothing, and draws a message in its own place: "You have no access to this." |
+
+**A block that is stopped is stopped alone.** The other blocks of the same request are updated as usual. The message is written in the language of your application, and it shows nothing of what the middleware answered.
+
+So a person who loses a permission, or whose session ends, with the page already open, is stopped at the next thing they do, and not only at the next page they open.
+
+Two things a middleware does on a page have no effect on the update of a block, because there is no answer of a page there: what it changes in the response, and `terminate()`.
+
+## When it goes wrong
+
+| What you see | Cause | What to do |
+|---|---|---|
+| `The panel [...] asks for a session with RequireSession in middleware(), and has no login. Name the class that signs people in, in authenticator(), or take RequireSession away to leave the panel open.` | `RequireSession` is in `middleware()` of a panel with no `authenticator()` | Name the authenticator in the panel, or take the line away |
+| `The route [...] of [...] asks for a session with RequireSession, and the panel [...] has no login. Name the class that signs people in, in authenticator() of the panel, or take RequireSession away to leave the page open.` | The same, for `RequireSession` in a resource or on a route | The same |
+| `CurrentSession::from() was asked who is signed in before Trama found it. The middleware that asks runs too early: around the panel, or ahead of the session of Laravel in the middleware priority of the application. Name it in middleware() of the panel, of a resource or of a route, and keep it out of the top of that priority.` | A middleware that asks who is signed in surrounds the panel in `routes/web.php`, or was moved ahead of the session in the priority of the application | Name it in one of the three places of step 1 |
+| `RequireSession guards a page of a panel. Name it in middleware() of the panel, of a resource, or on a route of one of them.` | `RequireSession` was put on a route that is not of a panel | Use it only in the three places of step 1 |
+| `The page [...] shows records of [...], which reads an API, and nobody is signed in there. Add RequireSession to the middleware of the route of the page, of its resource or of its panel.` | An open page has a table that reads an API, and nobody is signed in | Require a session on that page |
+| A page you meant to close opens without a login | No middleware reaches it. An authenticator alone closes nothing | Add `RequireSession` in one of the three places |
+| A block shows "You have no access to this." | A middleware of its page refused the update of that block | It is the guard working. To see which middleware refused it, and with which status, open the <PageLink href="/guides/debug-panel/">debug panel</PageLink>: the update of the block is an entry of its own |
+
+## Next
+
+- <PageLink href="/guides/debug-panel/">Read the debug panel</PageLink>: what each middleware answered, on every page and every update of a block.
+- <PageLink href="/reference/screen/auth/current-session/">CurrentSession</PageLink> and <PageLink href="/reference/screen/auth/require-session/">RequireSession</PageLink> in the Reference.

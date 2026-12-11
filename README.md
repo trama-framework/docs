@@ -41,25 +41,36 @@ SITE_URL=https://trama-framework.github.io SITE_BASE=/docs docker compose run --
 | Path | Holds |
 |---|---|
 | `src/content/docs/` | The pages in English. `index.mdx` is the first page of the site |
-| `src/content/docs/tasks/` | The task pages |
+| `src/content/docs/guides/` | The guides |
 | `src/content/i18n/en.json` | The texts of the interface written here |
 | `src/assets/` | The pictures |
 | `src/components/Example.astro`, `src/lib/example.mjs` | The examples, read from the framework repository |
 | `src/pages/reference/`, `src/components/Reference*.astro`, `src/lib/reference.mjs` | The reference, generated from the code of the framework |
 | `compose.yaml` | The containers that generate the reference, serve the site and build it |
+| `src/content/docs/components/` | The pages of the components, one folder for each piece: `page`, `table`, `display`, `form` |
+| `src/components/GalleryExample.astro`, `src/lib/story.mjs` | Code of the gallery, read from the framework repository |
+| `src/components/ThemedPicture.astro`, `public/components/` | The pictures of the gallery, in the light and the dark theme |
+| `src/lib/components.mjs` | The order of the Components section of the sidebar |
 | `src/components/PageLink.astro`, `src/lib/address.mjs` | Links from one page to another |
 | `src/components/` (the rest) | The parts of Starlight that are replaced: the theme, the link of the header, the foot of a page |
 | `src/styles/docs.css` | The look of Trama applied to Starlight |
 | `src/lib/code-theme.mjs` | The colours of the code blocks |
-| `astro.config.mjs` | The configuration of the site and the sections of the sidebar |
+| `astro.config.mjs` | The configuration of the site and of the sidebar |
+| `src/lib/sidebar.mjs` | The three areas, in their order, and the categories of the guides |
+| `src/components/HeaderLinks.astro`, `src/components/Sidebar.astro` | The names of the areas, in the header and, on a phone, at the top of the menu |
+| `src/components/AreaLinks.astro` | The three areas at the top of the home page, each with a line of what is in it |
+| `src/lib/redirects.mjs` | The addresses the documentation had before, and where each one is now |
 
 ## The sections
 
-The sidebar has six sections, in this order: Introduction, Coming from Filament, Principles, Tasks, Reference, Components.
-They are listed in `astro.config.mjs`. A section is one page (`src/content/docs/introduction.mdx`) or a folder of pages (`src/content/docs/tasks/`).
-A section appears in the sidebar only when it has a page. There are no empty pages kept as placeholders.
+The documentation is three areas, each with a sidebar of its own: Components, Guides and Reference, in this order. Their names are links in the header, the area the page is in underlined; on a phone, where the header has no room, they stand at the top of the menu, above the sidebar. The introduction, `src/content/docs/index.mdx`, is the home page: it belongs to no area and has no sidebar.
+The areas are listed in `src/lib/sidebar.mjs`, each with the first page its name leads to. The plugin [`starlight-sidebar-topics`](https://github.com/HiDeoo/starlight-sidebar-topics) shows the sidebar of the area a page is in; `astro.config.mjs` gives it the three sidebars. A page that is in no area stops the build.
 
-A task page exists only for what runs in the framework. It has the same parts every time: what you will have at the end, before you start, the steps, what just happened, when it goes wrong, next.
+The guides are in four categories, in this order: Getting started, Data, Screens, Panel. `guideCategories` in `src/lib/sidebar.mjs` names the guides of each, and inside a category they are in the alphabetical order of their titles. A guide that is in no category stops the build. `test/sidebar.test.mjs` fails when the areas, the categories or the pages inside them are out of their order, or when the name of an area does not lead to the first page of its sidebar.
+
+What a component is and does is on its page in Components, and only there: a guide that needs it links to it.
+
+A guide exists only for what runs in the framework. It has the same parts every time: what you will have at the end, before you start, the steps, what just happened, when it goes wrong, next.
 
 ## Examples
 
@@ -93,6 +104,30 @@ The marker lines are never shown, in a part or in a whole file. A part that does
 
 A fragment that is typed by hand, because no file of the demo application holds it, says so in its title, as in `composer.json (fragment)`.
 
+## Components
+
+The Components section has one page for each component, in four groups, one for each piece: Page, Table, Display and Form, in the order of the gallery. Inside a group the pages are in the alphabetical order of their titles, as the gallery lists its stories, so a reader finds a component under the same piece in both. `src/lib/components.mjs` builds that order from the titles, and `test/components.test.mjs` fails when a group is not alphabetical. A new page is a file in the folder of its piece: the sidebar finds it.
+
+A page starts with the code of the component, then what it looks like, then its methods, then its classes in the Reference.
+
+**The code of the gallery.** Most components are not in the demo application yet, but every one has a story in the gallery, whose code is run when the gallery is drawn and whose pictures are compared in the browser tests of the framework. A page shows the code of cases of a story by name:
+
+```mdx
+import GalleryExample from '../../../../components/GalleryExample.astro';
+
+<GalleryExample story="CheckboxRadio" cases={['A checkbox, required, with an error']} />
+```
+
+`story` is the class of the story without `Story`, and each case is named as the gallery names it. The code is shown as the gallery shows it under the case, `$this->field` written `$field`. A story or a case that does not exist stops the build. Where the demo application has the component, prefer `Example` and its whole file.
+
+**The pictures of the gallery** are in `public/components/`, as `<name>-light.png` and `<name>-dark.png`, copied from `packages/trama/tests/Browser/pictures/` of the framework repository without the header and the sidebar of the gallery. `ThemedPicture` shows the one of the theme the page is read in:
+
+```mdx
+<ThemedPicture name="checkbox-radio" alt="What the picture shows" />
+```
+
+They are copied again when the gallery changes how a component looks.
+
 ## The reference
 
 The Reference section has one page for each public class of Trama: its properties and its methods, public and protected, with their signatures and the sentence that describes each one. Nobody writes these pages. The `reference` container runs `packages/trama/bin/reference.php` of the framework repository, on the PHP image of the framework, and writes `src/generated/reference.json`, which is not kept in Git. `src/pages/reference/` turns it into pages.
@@ -107,7 +142,7 @@ The site is published under a path, so a page never writes the address of anothe
 ```mdx
 import PageLink from '../../../components/PageLink.astro';
 
-<PageLink href="/tasks/installation/">Install Trama</PageLink>
+<PageLink href="/guides/installation/">Install Trama</PageLink>
 ```
 
 Markdown links are for other sites and for the anchors of the same page.
@@ -128,7 +163,7 @@ The look is the one of the website. The files below are copies of files of the f
 | `brand/logo/lockup.svg`, `brand/logo/lockup-on-light.svg` | `brand/logo/` |
 | `public/favicon.svg` | `brand/logo/favicon.svg` |
 
-Dark is the theme of the documentation, and there is no button to change it. The light theme is still there. Add `?theme=light` to an address, as in http://127.0.0.1:4322/tasks/theme/?theme=light: it shows the light theme and keeps it for the next pages.
+Dark is the theme of the documentation, and there is no button to change it. The light theme is still there. Add `?theme=light` to an address, as in http://127.0.0.1:4322/guides/theme/?theme=light: it shows the light theme and keeps it for the next pages.
 
 `?theme=dark` is the way back, and it is kept too. The choice lives in the browser under the key `starlight-theme`, the same one the website uses, so it carries over between the two.
 
