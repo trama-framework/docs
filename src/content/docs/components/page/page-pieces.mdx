@@ -14,7 +14,7 @@ A piece is a simple part that your project writes: a text, a badge, an icon, an 
   cases={['A text, a numbered list and a list with bullets, in a section', 'An icon alone, a text and an image, side by side']}
 />
 
-On a page the pieces are built with `$block`, the `BlockFactory` that `blocks()` of a page receives, and stand among the blocks, in columns and in sections. `GalleryPictures::LOGO` is the address of a picture the gallery carries with it: your project writes the address of its own picture. <PageLink href="/guides/dashboard/">Build a dashboard</PageLink> shows a whole page.
+On a page the pieces are built with `$block`, the `BlockFactory` that `blocks()` of a page receives, and stand among the blocks, in a grid and in sections. In a grid, a piece has `span()` and `start()`, as a block has: <PageLink href="/components/page/grid/#an-item">Grid</PageLink>. `GalleryPictures::LOGO` is the address of a picture the gallery carries with it: your project writes the address of its own picture. <PageLink href="/guides/dashboard/">Build a dashboard</PageLink> shows a whole page.
 
 ## What it looks like
 
@@ -29,23 +29,23 @@ Every factory below has these methods. Each returns a piece, and some pieces tak
 
 | Method | What it draws | Its options |
 |---|---|---|
-| `text(string $text)` | A text, escaped | `size(Size)`, `color(Color)`, `weight(Weight)`, `lineClamp(int $lines)`: so many lines at most, cut with an ellipsis, the whole text in its title |
+| `text(string $text)` | A text, escaped | `size(Size, from:)`, `color(Color)`, `weight(Weight)`, `lineClamp(int $lines)`: so many lines at most, cut with an ellipsis, the whole text in its title |
 | `badge(string $text, Color $color = Color::Default)` | A text in a small rounded label, on a background of its colour. A text longer than its place is cut with an ellipsis, the whole text in its title | |
 | `icon(IconSet $icon)` | An icon: a case of `Icon`, or of an enum of your project that implements `IconSet`. Decoration, unless it has a label | `color(Color)`, `label(string)`: what a screen reader reads |
-| `image(?string $url, string $alternative)` | A picture at the address. The alternative is read by a screen reader, and seen where the picture does not load. With no address, nothing is drawn | `size(Size)`: its height on the scale of the panel |
-| `avatar(?string $url, string $name, Shape $shape = Shape::Circle)` | The small picture of a person or of an organisation, or the initials of the name where there is none. Decoration | |
+| `image(?string $url, string $alternative)` | A picture at the address. The alternative is read by a screen reader, and seen where the picture does not load. With no address, nothing is drawn | `size(Size, from:)`: its height on the scale of the panel |
+| `avatar(?string $url, string $name, Shape $shape = Shape::Circle)` | The small picture of a person or of an organisation, or the initials of the name where there is none. Decoration | `size(Size, from:)`: how large the picture is, by default the size of the text beside it |
 | `swatch(?string $color)` | A small square of a colour written in hexadecimal, such as `d73a4a`. A colour not written so draws nothing | |
 | `code(string $label, ?string $code)` | Code with its label above it. See <PageLink href="/components/display/code/">Code</PageLink> | `grammar()`, `size()`, `horizontalAlignment()`, `hideLabel()` |
 | `newLine()` | The pieces after it start on a new line. Only in a cell | |
-| `separator()` | A line across the place, between the pieces before it and the ones after it | |
+| `separator()` | A line across the place, between the pieces before it and the ones after it. It has no space of its own around it | `spacing(Size, from:)`: the space above the line and under it |
 
-`Size`, `Color`, `Weight` and `Shape` are enums of Trama, in `Trama\Screen`. `Icon` is in `Trama\Screen\Icon`. A text, an icon and an image take the size and the colour of their place unless they are given one.
+`Size`, `Color`, `Weight` and `Shape` are enums of Trama, in `Trama\Screen`. `from:` takes a `Screen`: the option holds from that screen up, and on every screen without it. <PageLink href="/components/page/grid/#by-screen">By screen</PageLink> explains it once. `Icon` is in `Trama\Screen\Icon`. A text, an icon and an image take the size and the colour of their place unless they are given one.
 
 ## Where they go
 
 | Place | Factory | How the pieces stand |
 |---|---|---|
-| A page | `$block`, the `BlockFactory` of `blocks()` | One under the other, among the blocks, in columns and in sections. A text is a paragraph, an icon is large and grey unless a colour is said, and an image is large unless a size is said |
+| A page | `$block`, the `BlockFactory` of `blocks()` | One under the other, among the blocks, in a grid and in sections. A text is a paragraph, an icon is large and grey unless a colour is said, and an image is large unless a size is said |
 | A display | `$display`, the `DisplayFactory` of the function of a display | One under the other, among the values, the width of the display. See <PageLink href="/components/display/text-value/">Text value</PageLink> |
 | The cell of a raw column | `$cell`, the `CellFactory` of the function of `raw()` | One after the other, on a line, as words do. See <PageLink href="/components/table/raw-cell/">Raw cell</PageLink> |
 

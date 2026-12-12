@@ -28,8 +28,8 @@ Code is one of the <PageLink href="/components/page/page-pieces/">pieces every p
 |---|---|---|
 | `grammar(Grammar $grammar)` | The language the code is written in, for its colours | `Grammar::Plain`: the text as it is written, in one colour |
 | `hideLabel()` | The label is not seen. A screen reader still reads it | The label is seen |
-| `size(Size $size)` | How large the code is drawn: `Small`, `Medium`, `Large` or `ExtraLarge` | `Size::Medium` |
-| `horizontalAlignment(HorizontalAlignment $alignment)` | Where it stands across its room: `Left`, `Center` or `Right` | `HorizontalAlignment::Left` |
+| `size(Size $size, ?Screen $from = null)` | How large the code is drawn: `Small`, `Medium`, `Large` or `ExtraLarge`, from a screen up with `from:`. See <PageLink href="/components/page/grid/#by-screen">By screen</PageLink> | `Size::Medium` |
+| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Where it stands across its room: `Left`, `Center` or `Right`, from a screen up with `from:` | `HorizontalAlignment::Left` |
 
 | `Grammar` | The language |
 |---|---|

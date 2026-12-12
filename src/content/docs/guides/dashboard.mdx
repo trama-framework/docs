@@ -27,7 +27,7 @@ A dashboard is a class that extends `Page`, as a list page is. `blocks()` return
 
 <Example file="demo/app/GitHub/Dashboard/DashboardPage.php" />
 
-It has three things in its list: a display of the account, laid out in two sections side by side, then two lines of two sections each. The panel names the page at `/` in `pages()`, as any page.
+It has three things in its list, three grids. The first is a grid of three columns: the account at the left, and at its right, two columns wide, a stack of two displays, the numbers of the activity and the numbers of the account; the account is as tall as the two. Under it, the repositories and the organisations side by side, three to two, then the commits and the pull requests, half and half. The panel names the page at `/` in `pages()`, as any page.
 
 The blocks are built with `$block`, the `BlockFactory`:
 
@@ -35,63 +35,52 @@ The blocks are built with `$block`, the `BlockFactory`:
 |---|---|
 | `$block->table(TableClass::class)` | A table: a list of records |
 | `$block->display(fn (...) => [...])` | A display: the values of one record |
-| `$block->columns([...])` | Blocks side by side, or values of a display side by side |
+| `$block->grid([...])` | Blocks in columns, or values of a display in columns |
+| `$block->stack([...])` | Blocks one under the other, as one item of a grid |
 | `$block->section('Title', [...])` | Blocks, or values of a display, in a box with a title |
+| `$block->record(SourceClass::class, $id)` | A reference to a record, read once for every block that uses it |
 
-Columns and sections hold what their place holds: blocks on a page or in a section of the page, and values inside the function of a display. They nest at any depth: a section can sit in a column, and columns in a section, each with its own `widths()`.
+A grid and a section hold what their place holds: blocks on a page, and values inside the function of a display. They nest at any depth.
 
-### 2. Put blocks side by side
+### 2. Put blocks in a grid
 
-`$block->columns([...])` puts its blocks side by side, one a column, in the order written. They are equal unless `widths()` says otherwise. In the dashboard above, the second item of `blocks()` gives the repositories three parts of the width and the organisations two, with `widths([3, 2])`, and the third has two equal columns.
+`$block->grid([...])` places its blocks in columns, in the order written. `->columns(3, from: Screen::Medium)` says the first grid of the dashboard has three columns from a medium screen up, 48rem; under it, everything stacks. The stack takes two of them, `->span(2)`. The second grid has five columns from the same screen, `->columns(5, from: Screen::Medium)`, and its sections take three and two. The third writes no `columns()`: it has as many equal columns as blocks, two, from `Screen::Medium`.
 
-`widths()` has one proportion a block, in their order, and none is below 1. `widths([2, 1])` makes the first column twice as wide as the second.
+**The screen is the width of the window.** A grid in a narrow column of a wide screen keeps the columns of the wide screen, so the page writes, for each grid, what suits the room it is in: inside the account, Login and Since are always side by side, `->columns(2)` with no screen. <PageLink href="/components/page/grid/#by-screen">By screen</PageLink> has every option that takes `from: Screen`.
 
-![Two blocks side by side in dark mode, as the gallery of the demo draws them in "Columns with widths": at the left, twice as wide, a display with Order "#1042" in large bold, Placed on "3 Dec 2026" and Status "Paid" in green; at the right, a display with Customer "Acme Ltd" and City "Lisbon"](../../../assets/gallery-layout-widths.png)
+**Items of one height.** `->stretch()` gives each item of a row the height of the tallest of it: the account is as tall as the stack beside it. What grows is what has a frame: a section, a table, a display, a stack.
 
-On a narrow screen the columns stack, one under the other, in the order they were written.
-
-**Columns of one height.** By default each column has the height of what it holds. `->stretch()` gives each column the height of the tallest of its row. What grows is what has a frame: a section, a table, a display. It holds for those columns only: columns inside them choose for themselves. On a narrow screen, where the columns stack, it does nothing. The display of the account in the dashboard above writes it, so its two sections have one height.
-
-![Two sections side by side in dark mode, as the gallery of the demo draws them in "Columns that stretch": Order, with one value, and Shipping, with three; the section Order has the height of the section Shipping, and its value stands at its top](../../../assets/gallery-layout-stretch.png)
-
-**Where a stretched container places what it holds.** `->verticalAlignment(VerticalAlignment::Center)` places what a section, a display or a table holds in the height it has left: `Top`, the default, `Center` or `Bottom`. A container with no room left shows no difference, and it is not refused, because the same container may be stretched on a wide screen and stacked on a phone. `VerticalAlignment` is an enum of Trama, in `Trama\Screen`. No block of the demo writes it, so this is typed by hand:
-
-```php title="A section that places its block in the middle (fragment)"
-$block->columns([
-    $block->section('Open', [$block->table(OpenOrderTable::class)]),
-    $block->section('Totals', [$block->table(TotalTable::class)])->verticalAlignment(VerticalAlignment::Center),
-])->stretch(),
-```
-
-![Four sections of one height in dark mode, as the gallery of the demo draws them: At the top, with its value at the top; In the middle, with its value in the middle; At the bottom, with its value at the bottom; and The tallest, whose three values give the row its height](../../../assets/gallery-layout-vertical.png)
+<PageLink href="/components/page/grid/">Grid</PageLink> has every choice of a grid and of its items: `span()`, `spanFull()`, `start()`, the widths, `verticalAlignment()`, and what is refused.
 
 ### 3. Put blocks in a box with a title
 
 `$block->section('Title', [...])` puts its blocks one under the other, in a box with a title. A section has at least one block.
 
-`->flush()` takes the padding out of the box, and the block inside draws no frame of its own: it fills the box from edge to edge. Every section of the dashboard is flush, because a table and a display have a frame of their own, and a frame inside a frame is one too many. With more than one block in a flush section, a line parts them. A section inside a display holds values, which have no frame, so it is never written `flush()`.
-
-![A section in dark mode, as the gallery of the demo draws it in "A flush section with a table": a box with the title "Cities", and under the title, from edge to edge of the box, a table with the columns City and In an address and five rows, Lisbon, London, Manchester, New York and Porto](../../../assets/gallery-layout-flush-table.png)
+`->flush()` takes the padding out of the box, and the block inside draws no frame of its own: it fills the box from edge to edge. Every section of the tables of the dashboard is flush, because a table has a frame of its own, and a frame inside a frame is one too many. With more than one block in a flush section, a line parts them. A section inside a display holds values, which have no frame, so it is never written `flush()`.
 
 ### 4. Show the values of a record
 
-A display shows the values of one record, each with its label above it. The first item of `blocks()` in the dashboard above is a display of the account of whoever signed in.
+A display shows the values of one record, each with its label above it. The dashboard has three: the account, the numbers of the activity, and the numbers of the account.
 
-The function receives the factory of values and the record, and returns the values in the order they are drawn, **laid out, when it wants, with the same `$block->columns()` and `$block->section()` of the page**. The function is written inside `blocks()`, where `$block` is at hand. The display of the account answers two sections side by side, "Account" and "Numbers", in columns of `widths([2, 3])` that stretch; the section "Account" holds its own columns of three values, `widths([2, 1, 1])`.
+The function receives the factory of values and the record, and returns the values in the order they are drawn, **laid out, when it wants, in `$display->grid()` and `$block->section()`**. The function is written inside `blocks()`, where `$block` is at hand. The display of the numbers of the account holds a grid of three values, `->columns(3, from: Screen::Small)`. The display of the account holds pieces as well as values: an avatar, the name as a text, and a line across, `$display->separator()->spacing(Size::Medium)`, which has no space of its own around it unless `spacing()` gives it one. The name changes its size by screen: `->size(Size::Large)->size(Size::ExtraLarge, from: Screen::Large)` draws it large on a phone, and extra large from a large screen up.
 
-**It is still one block**: one call for its record, one skeleton, one busy indicator, and it fails as a whole. A display that holds a section draws no frame of its own: the sections are its cards. A display with only values, or only columns of values, keeps its frame.
-
-![A display in dark mode, as the gallery of the demo draws it in "Values in sections, side by side": two cards, Account, with Signed in as "Ada Lovelace" in large bold and Login "ada", and Numbers, with Public repositories 12, Followers 1,204 and Following 38 in large](../../../assets/gallery-display-sections.png)
-
-![A display in dark mode, as the gallery of the demo draws it in "Values in columns": Signed in as "Ada Augusta King, Countess of Lovelace" in large bold, with twice the room of Login "ada" beside it, and Followers "1,204" under them](../../../assets/gallery-display-columns.png)
+**It is still one block**: one call for its record, one skeleton, one busy indicator, and it fails as a whole. A display that holds a section draws no frame of its own: the sections are its cards. A display with only values, or only a grid of values, keeps its frame.
 
 A value outside a display, a block inside the function of a display, and an empty section stop the page with an error that names it.
 
-**`record()` says which record the display shows**: the source, and the id. The display asks that source for it, with `find()`. This is the source of the account, which has one record, the one of whoever signed in, whatever the id:
+**`record()` says which record the display shows.** The account is shown by two displays, so the page writes a reference to it once, `$account = $block->record(AccountSource::class, 'me')`, and gives it to both, `->record($account)`: they load together, and the account is read once, with one call. The numbers of the activity write their source and their id on the display itself, `->record(ActivitySource::class, 'me')`, a reference of that display alone. The display asks the source for the record, with `find()`. This is the source of the account, which has one record, the one of whoever signed in, whatever the id:
 
 <Example file="demo/app/GitHub/Account/AccountSource.php" />
 
-A page has no record of its own yet, so every display writes `record()`. A display without it stops the page with an error that names it.
+The numbers at the top come from a source that counts: three searches of GitHub, each asked for one item (`per_page=1`) because only the total it answers is read. Its `find()` builds the one record of the activity:
+
+<Example file="demo/app/GitHub/Activity/ActivitySource.php" />
+
+The three numbers are a grid of three columns from `Screen::Small`, each in the center of its room. Each number is written `->size(Size::ExtraLarge)->labelBelow()`: the number first, its label under it, which a screen reader still reads first. <PageLink href="/components/display/text-value/">Text value</PageLink> has `labelBelow()` and every other choice of a value.
+
+**What a load costs.** The dashboard asks GitHub nine times when every block is seen: five of them are searches, the three counts and the lists of commits and of pull requests. The search of GitHub answers 30 a minute, so a few reloads in a row can reach its limit; a block that reaches it says so in its own place, and the others draw.
+
+<PageLink href="/components/page/shared-records/">Shared records</PageLink> covers references: how their blocks load and fail together, the record in focus of a page built from the address with `$context->route()`, and a table that takes the record as its parent. Every display writes `record()`; a display without it stops the page with an error that names it.
 
 **The record may be `null`.** A display loads when it is seen, and meanwhile draws its skeleton by calling its function with `null` for the record: the labels come out as they will be, and each value is a grey bar. So the function types its record as nullable, `?Account`, and reads it with `?->`. A function that does not take `null` stops the page with an error that names it.
 
@@ -110,7 +99,7 @@ What a value can say of how it is drawn:
 
 `Size`, `Weight`, `Color`, `Shape` and `HorizontalAlignment` are enums of Trama, in the namespace `Trama\Screen`.
 
-A value has no `wide()`: a value that needs more room takes it in columns, with `widths()`, as the name of the account does.
+A value has no `wide()`: in a grid, a value that needs more room takes more columns, with `span()`.
 
 ![The four sizes of a value in dark mode, as the gallery of the demo draws them in "Each size": the same number, 1,204, under the labels Small, Medium, the default, Large and Extra large, each larger than the one before](../../../assets/gallery-display-sizes.png)
 
@@ -219,15 +208,15 @@ The errors below stop the page when it opens, with a message that names it.
 |---|---|---|
 | `The page [...] has a display with no record(). A page has no record of its own yet: write ->record(SourceClass::class, $id) on the display, to say which record it shows.` | The display does not say which record it shows | Write `->record()` on the display |
 | `The page [...] has a display whose function does not take null for its record. [...]` | The function of a display types its record as not nullable | Type the record `?Account` and read it with `?->`, or write `->withPage()` on the display |
-| `A display of the page [...] answered something that is not a list of values. [...]` | The function returned something else | Return `[$display->value(...), ...]`, laid out in `$block->columns()` and `$block->section()` when it wants |
+| `A display of the page [...] answered something that is not a list of values. [...]` | The function returned something else | Return `[$display->value(...), ...]`, laid out in `$display->grid()` and `$block->section()` when it wants |
 | `A display of the page [...] holds a [...]. Inside a display, columns and sections hold values, $display->value(...), and no block: [...]` | A table or a display is inside the function of a display | Place it on the page, beside the display |
 | `The page [...] has the value [...] outside a display. [...]` | `$display->value()` is in `blocks()`, outside the function of a display | Put the value in the function of a display |
 | `A display of the page [...] has the section [...] written flush(). [...]` | A section inside a display is written `flush()` | Take `flush()` away: a value has no frame to take off |
 | `A display of the page [...] has the section [...] with no value. [...]` | A section inside a display has an empty list | Give it at least one value |
-| `The value [...] of a display is written wide(), which is gone. [...]` | A value still writes `wide()` | Give the value more room in columns, with `widths([2, 1])` |
+| `The value [...] of a display is written wide(), which is gone. [...]` | A value still writes `wide()` | Give the value more room in a grid, with `span(2)` |
 | `The page [...] has the section [...] with no block. [...]` | `$block->section()` was given an empty list | Give the section at least one block |
-| `The page [...] has columns of [...] with [...] widths. [...]` | `widths()` has not one proportion for each block, or each value | Write one proportion for each, in their order |
-| `The page [...] has columns with the width [...]. A width is a proportion of 1 or more: [...]` | A proportion is below 1 | Write proportions of 1 or more: `widths([2, 1])` |
+| `The page [...] has a block of a grid that takes [...] columns, and the grid has at most [...]. [...]` | A `span()` wider than the most columns the grid ever has | Write a smaller span, or give the grid more columns |
+| `The page [...] has a stack with no block. [...]` | `$block->stack([])` | Give the stack at least one block |
 | A block shows "Something went wrong." and a code | Its API failed with a status nobody expects, or did not answer | Look for the code in the log, or open the <PageLink href="/guides/debug-panel/">debug panel</PageLink>: the entry of that block has the call and its status |
 | A block shows a message of your API and "Try again" | Your API refused the call with `403`, `404`, `409` or `422` | It is the answer of your API. Read the call in the debug panel |
 | A block stays grey | It has not been seen yet, or its request is still on its way | Scroll to it. If it stays grey in sight, open the debug panel: its entry "load()" says what happened |

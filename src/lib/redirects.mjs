@@ -2,7 +2,8 @@ import { address } from './address.mjs';
 
 /**
  * Addresses the documentation had before, and where each one is now. The guides were under /tasks/ and
- * are under /guides/; three of them became parts of the pages of their components. Each address keeps
+ * are under /guides/; three of them became parts of the pages of their components. Columns and sections
+ * became the grid. Each address keeps
  * answering, with a page that sends the browser on.
  */
 
@@ -13,6 +14,7 @@ export const moved = {
   '/tasks/filters/': '/components/table/table-filters/',
   '/tasks/paginate-and-sort/': '/components/table/pagination-and-sort/',
   '/tasks/select-options/': '/components/form/select/',
+  '/components/page/columns-and-sections/': '/components/page/grid/',
 };
 
 /**

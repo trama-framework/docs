@@ -1,0 +1,66 @@
+---
+title: Shared records
+description: A reference to one record, written once on a page and given to every block that uses it, which load together and read the record once.
+---
+
+import Example from '../../../../components/Example.astro';
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A page often shows one record in more than one block: the account in a card and in its numbers, a repository and the table of its commits. A reference names that record once, with its source and its id, and every block that uses it gets the same record, read once.
+
+<GalleryExample story="Grid" cases={['Two displays of one record: a reference, read once for both']} />
+
+`$block->record(SourceClass::class, $id)` writes the reference. A display reads it with `->record($reference)`, and a table takes it as the parent of its rows with `->parent($reference)`. The dashboard of the demo reads the account once for its two displays:
+
+<Example file="demo/app/GitHub/Dashboard/DashboardPage.php" />
+
+## What it looks like
+
+The blocks of a reference look as any block: each draws its skeleton, then the record. The gallery draws two displays of one city, in the grid of the picture of <PageLink href="/components/page/grid/">Grid</PageLink>.
+
+<ThemedPicture
+  name="grid"
+  alt="The gallery screen Grid. Among its cases, two displays side by side, the name of a city in large letters and its id, both read from one record."
+/>
+
+## How it loads
+
+- **Writing a reference calls nothing.** It is a source and an id.
+- **The blocks of a reference load together.** Every block that uses the same reference waits, as its skeleton, until the first of them is seen; then they load in one request, and the record is read once and given to each.
+- **They fail together.** When the call fails, every block of the reference says so in its own place, and "Try again" on any of them asks again for all.
+- **The same source and the same id are the same reference**, wherever they are written on the page.
+
+The slowest call of a group holds the other blocks of it. A display that writes `->record(SourceClass::class, $id)` itself, with no reference of the page, has a reference of its own and loads alone.
+
+## The record in focus of a page
+
+A page about one record, such as a repository at `/repositories/{owner}/{name}`, builds its reference from the address. `$context->route($name)` gives a value of the address by the name its route writes between braces. It fetches nothing.
+
+**The title never reads a record.** `title()` is written from the address, or written as it is, so the page draws at once, with the skeletons of its blocks, and never waits for the API before it shows anything.
+
+## Methods
+
+| Method | What it does | Default |
+|---|---|---|
+| `$block->record(string $sourceClass, string $id)` | A reference to one record, its source and its id | |
+| `record(RecordReference $reference)` on a display | The display shows the record of the reference | |
+| `record(string $sourceClass, string $id)` on a display | A reference of that display alone | |
+| `parent(RecordReference $reference)` on a table | The record the rows of the table are of: the parent of the criteria its source is asked with, read by `path()` as `$context->parentModel` | No parent |
+| `$context->route(string $name)` | A value of the address of the page, by its name in the route | |
+
+:::note[Coming from Filament]
+There is no `$record` of the page, and no `mount()` that reads it. A page names the record a block shows with a reference, and the blocks that share it read it once.
+:::
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `A display reads the record [...] with no id. Write ->record($block->record([...]::class, $id)), or ->record([...]::class, $id).` | `->record(SourceClass::class)` with no id | Give the id, or a reference |
+| `The address of the page has no value named [...]. Its route names: [...]. Write the name as the route of the page writes it between braces.` | `$context->route()` with a name the route of the page does not have | Write the name as the route writes it |
+
+## In the Reference
+
+<PageLink href="/reference/screen/block/block-factory/">BlockFactory</PageLink>, <PageLink href="/reference/screen/block/record-reference/">RecordReference</PageLink>, <PageLink href="/reference/screen/block/display-block/">DisplayBlock</PageLink>, <PageLink href="/reference/screen/block/table-block/">TableBlock</PageLink> and <PageLink href="/reference/data/data-context/">DataContext</PageLink>.
