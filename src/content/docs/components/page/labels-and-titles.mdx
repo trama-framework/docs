@@ -1,0 +1,72 @@
+---
+title: Labels and titles
+description: The parts that never stand alone, a label, a title and an icon in a fixed place, each one method with its value and an optional function that receives its style.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+Some parts never stand alone: the label of a text, the title of a section, the icon of a badge. They are written as one method named after the part, with its value, and, when it wants, a function that receives the style of the part and answers it changed. **A part never shows by default**: a piece with no `label()` has no label, and a section with no `title()` has no title.
+
+<GalleryExample
+  story="Display"
+  cases={['Numbers with their label under them, in a grid: a colour, the center, and one missing']}
+/>
+
+<GalleryExample story="Code" cases={['A small command, its label read and not seen']} />
+
+## What it looks like
+
+<ThemedPicture
+  name="display"
+  alt="The gallery screen Display. Texts with their labels above them, in each size, weight and colour; texts in a grid and in sections with titles; a long name in a row with its avatar; texts placed at the left, in the center and at the right by their stack; missing texts as a short dash; numbers with their labels under them; and lines across the texts."
+/>
+
+## The parts
+
+| Part | Method | Where | Its style |
+|---|---|---|---|
+| A label | `label(string $label, ?Closure $style = null)` | Every piece but a separator and a new line, a row and a stack, the header of a column, a field | `LabelStyle` |
+| A title | `title(string $title, ?Closure $style = null)` | A <PageLink href="/components/page/grid/">section</PageLink> and a <PageLink href="/components/table/table-title/">table</PageLink> | `TitleStyle` |
+| An icon in its place | `icon(IconSet $icon, ?Closure $style = null)` | A badge, a label, a title, an empty state, an item of the menu | `IconStyle` |
+
+The function receives the style and answers it changed: `fn (LabelStyle $label) => $label->below()`. Every option of a style, as every option of a piece, returns a copy.
+
+## The style of a label
+
+| Method of `LabelStyle` | What it does | Default |
+|---|---|---|
+| `hide()` | The label is not seen. A screen reader still reads it | Seen |
+| `below()` | The label under what it names, not above it: for a number that reads first. A screen reader still reads it first | Above |
+| `icon(IconSet $icon, ?Closure $style = null)` | An icon before the label | None |
+| `size(Size $size, ?Screen $from = null)` | How large the label is drawn | The size of a label |
+| `color(Color $color)` | What the colour of the label means | The colour of a label |
+| `weight(Weight $weight)` | How heavy its letters are | The weight of a label |
+| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Where the label stands across its room | `HorizontalAlignment::Left` |
+
+## The style of a title and of an icon
+
+| Method | What it does |
+|---|---|
+| `icon(IconSet $icon, ?Closure $style = null)` of `TitleStyle` | An icon before the title |
+| `description(string $description)` of `TitleStyle` | A line under the title |
+| `color(Color $color)` of `IconStyle` | What the colour of the icon means. By default the colour of what holds it |
+
+## What is inherited
+
+A part is inherited only where HTML and CSS inherit it. In a container, the alignment of the text reaches the text of its items, as `text-align` does: <PageLink href="/components/page/row-and-stack/">Row and stack</PageLink>. A column of a table has no element of its own in HTML: its header and its cells each have their own alignment, and nothing written for the cells reaches the header. The header is the label of the column, with its own style.
+
+:::note[Coming from Filament]
+This is `label()`, `hiddenLabel()`, `inlineLabel()` and the label options of an entry or a column, as one method and one style. There are no prefixed methods such as `labelSize()` or `iconColor()`: the part has its style.
+:::
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The function of [...] answered a [...]. It receives the [...] and answers it, changed: fn ([...] $style) => $style->...().` | The function of a part answered something else than its style, often by forgetting to return it | Answer the style the function received, changed |
+
+## In the Reference
+
+<PageLink href="/reference/screen/part/label-style/">LabelStyle</PageLink>, <PageLink href="/reference/screen/part/title-style/">TitleStyle</PageLink> and <PageLink href="/reference/screen/part/icon-style/">IconStyle</PageLink>.

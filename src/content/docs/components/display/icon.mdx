@@ -1,56 +1,41 @@
 ---
 title: Icon
-description: An icon in the place of the text of a value or of a cell, for a yes or no or a state, in the colour of the value, with the text kept for a screen reader.
+description: An icon, at the size of the text, in a colour, for a yes or no or a state, with a hidden label for a screen reader when it says something.
 ---
 
 import GalleryExample from '../../../../components/GalleryExample.astro';
 import PageLink from '../../../../components/PageLink.astro';
 import ThemedPicture from '../../../../components/ThemedPicture.astro';
 
-An icon takes the place of the text of a value or of a cell, for a yes or no or a state, in the colour of the value. The text stays, for a screen reader. `null` draws the text, so a function may answer an icon for some records only.
+An icon is a piece, at the size of the text: a sign of a yes or no, of a state, or of what a part is about. It is decoration, unless it has a label, which names it, or which a screen reader reads in its place when it is hidden.
 
 <GalleryExample
   story="Icon"
-  cases={['In a display: at the size and in the colour of the value; null draws the text, and a missing value its dash', 'In a column: the icon and the colour a function answers for each row; null draws the text']}
+  cases={['In a display: an icon with its label, in a colour; a text where there is no icon, and a missing text its dash']}
 />
 
-In a display, `$display` is the `DisplayFactory` its function receives, and the icon is chosen from the record, such as `$account?->verified ? Icon::CheckCircle : null`. In a table, `$column` is the `ColumnFactory` that `columns()` receives, and a function receives the row, of the type the source answers, and answers its icon and its colour. An icon alone on a page, outside a display, is a <PageLink href="/components/page/page-pieces/">page piece</PageLink>.
+In a display it is `$display->icon()`, on a page `$block->icon()`, and in a <PageLink href="/components/table/raw-cell/">raw cell</PageLink> `$cell->icon()`. An icon before a text is the two in a <PageLink href="/components/page/row-and-stack/">row</PageLink>. A badge, a label, a title, an empty state and an item of the menu have a place of their own for an icon, written `icon()` on them: <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink>.
 
 ## What it looks like
 
 <ThemedPicture
   name="icon"
-  alt="The gallery screen Icon. In a display, Verified as a large green check in a circle and Blocked as a large red cross in a circle, Two steps as its text Not asked, and Plan as a short dash; the skeleton of a display with a grey bar for the icon; and a table whose state is a green check for paid, a red triangle for overdue, and the text draft for the rest."
+  alt="The gallery screen Icon. In a display, Verified as a green check in a circle and Blocked as a red cross in a circle, each with its label; Two steps as its text Not asked; Plan as a short dash; and the skeleton of a display with a grey bar for the icon."
 />
 
 ## Methods
 
-| Where | Method | What it does | Default |
-|---|---|---|---|
-| A value | `icon(?IconSet $icon)` | The icon in the place of the text, at the size of the value and in its colour | No icon |
-| A value | `color(Color $color)` | What the colour of the value, and of its icon, means | `Color::Default` |
-| A column | `icon(IconSet\|Closure $icon)` | The icon of every row, or a function that answers the icon of each row, or `null` to draw its text | No icon |
-| A column | `color(Color\|Closure $color)` | What the colour of the text, or of the icon, means, for every row or by row | The colour of the table |
+`icon(IconSet $icon)` builds the piece: a case of `Icon`, in `Trama\Screen\Icon`, or of an enum of your project that implements `IconSet`.
 
-An icon is a case of `Icon`, in `Trama\Screen\Icon`, or of an enum of your project that implements `IconSet`. A missing value keeps its short dash. A swatch, an avatar or an image with an icon is refused.
+| Method | What it does | Default |
+|---|---|---|
+| `color(Color $color)` | What the colour of the icon means | The colour of the place |
+| `label(string $label, ?Closure $style = null)` | A label. Hidden with `hide()`, it is what a screen reader reads in place of the icon | No label: decoration |
 
 :::note[Coming from Filament]
-There is no `IconColumn` or `IconEntry`. An icon is a way of showing a value, as a badge is, written the same on a value and on a text column.
+There is no `IconColumn` and no `IconEntry`. An icon is a piece, in a display, on a page and in a cell.
 :::
-
-## When it goes wrong
-
-| Message | Cause | What to do |
-|---|---|---|
-| `The value [...] of a display has both an icon and a swatch. [...]` | An icon and a swatch on one value. A column says the same with `The column [...]` | Write one of them |
-| `The value [...] of a display has both an icon and an avatar. [...]` | An icon and an avatar on one value | Write one of them |
-| `The column [...] has an icon whose function answered something that is not an icon: [...]` | The function returned something else | Return an `IconSet`, or `null` |
-| `The column [...] has a colour whose function answered something that is not a Color: [...]` | The function of `color()` returned something else | Return a `Color` |
-
-## Pieces
-
-An icon on its own, with no value, is a piece: `$display->icon()`, `$cell->icon()` or `$block->icon()`. <PageLink href="/components/page/page-pieces/">Page pieces</PageLink> lists every piece.
 
 ## In the Reference
 
-<PageLink href="/reference/screen/display/display-value/">DisplayValue</PageLink>, <PageLink href="/reference/screen/table/text-column/">TextColumn</PageLink> and <PageLink href="/reference/screen/icon/icon/">Icon</PageLink>.
+<PageLink href="/reference/screen/piece/icon-piece/">IconPiece</PageLink> and <PageLink href="/reference/screen/icon/icon/">Icon</PageLink>.

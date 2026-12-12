@@ -1,0 +1,71 @@
+---
+title: Row and stack
+description: Containers that group pieces, a row side by side and a stack one under the other, which place the group in its room and align its text as CSS does.
+---
+
+import Example from '../../../../components/Example.astro';
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A row puts its items side by side, and a stack one under the other, with no box around them. They hold pieces, grids and other rows and stacks, and on a page its blocks. They are how two pieces go together: an avatar beside a name, an icon before a text, a name over its city.
+
+<GalleryExample
+  story="RowAndStack"
+  cases={['An avatar beside a name, the pair in the center', 'Nested: a row of an avatar and a stack of a name and its city']}
+/>
+
+`row()` and `stack()` are in every factory that builds pieces: `$display` in a display, `$block` on a page and `$cell` in a <PageLink href="/components/table/raw-cell/">raw cell</PageLink>. `self::PICTURE` is a picture the gallery carries; your project gives an address, such as a property of its record. The dashboard of the demo places the picture and the name of the account in a stack:
+
+<Example file="demo/app/GitHub/Dashboard/DashboardPage.php" />
+
+## What it looks like
+
+<ThemedPicture
+  name="row-and-stack"
+  alt="The gallery screen Row and stack. An avatar beside a name, the pair in the center; a stack in the center, its avatar, its name and a long text all centered; a row that is a stack on a small screen; three rows of badges with the gap of the display, a small gap and an extra large gap; and a row of an avatar beside a stack of a name and its city."
+/>
+
+## How a container places what it holds
+
+**`horizontalAlignment()` places the group and aligns its text.** A row in the center puts its items, together, in the middle of its room. The alignment of its text is inherited by the text of its items, as `text-align` is in CSS: a long text in a stack in the center is centered in every line. An item cannot say where a pair stands, so a piece has no alignment of its own; its container has.
+
+**`verticalAlignment()` aligns the items of a row with one another**: at the top, in the middle or at the bottom of the tallest of them.
+
+**`gap()` is the space between its items**, on the scale of the panel. By default, the space of the place.
+
+**A row from a screen.** `row([...], from: Screen::Medium)` is a row from that screen up, and a stack under it:
+
+<GalleryExample story="RowAndStack" cases={['A row from Screen::Medium: a stack under it']} />
+
+**On a page**, a stack of blocks is one item of a <PageLink href="/components/page/grid/">grid</PageLink>: in a grid that stretches, the stack is as tall as the tallest of its row, and each block in it shares that height.
+
+## Methods
+
+| Method | What it does | Default |
+|---|---|---|
+| `row(array $items, ?Screen $from = null)` | The items side by side, in the order written. With `from:`, a row from that screen up and a stack under it | |
+| `stack(array $items)` | The items one under the other | |
+| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Where the group stands across its room, and the alignment of its text, which its items inherit: `Left`, `Center` or `Right` | `HorizontalAlignment::Left` |
+| `verticalAlignment(VerticalAlignment $alignment, ?Screen $from = null)` | Where the items of a row stand against one another: `Top`, `Center` or `Bottom` | `VerticalAlignment::Top` |
+| `gap(Size $gap, ?Screen $from = null)` | The space between its items | The space of the place |
+| `label(string $label, ?Closure $style = null)` | A label for the group. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No label |
+
+`from:` holds the option from that screen up: <PageLink href="/components/page/grid/#by-screen">By screen</PageLink>. Every option returns a copy, so a container can be written once and changed in two places. `HorizontalAlignment`, `VerticalAlignment`, `Size` and `Screen` are enums of Trama, in `Trama\Screen`.
+
+:::note[Coming from Filament]
+This is what `Flex`, `Group` and the alignment of a schema do, as two containers. There is no `alignment()` on a text: its container places it.
+:::
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The page [...] has a stack with nothing in it. A stack holds at least one block or piece: [...]` | `row([])` or `stack([])` on a page. In a display the message starts `A display of the page [...]`, and in a cell `A row of a cell holds nothing.` | Give it at least one item |
+| `A row or a stack has newLine(), which breaks a line of pieces. [...]` | `newLine()` inside a row or a stack | Put a stack beside the row instead |
+| `The page [...] has a stack with a label that holds a block. A label names pieces: [...]` | A container of blocks has a label | Give it no label, or put the blocks in a section with a title |
+| `A row of a cell has, at position [...], a string, which is not a piece. [...]` | A string inside a row or a stack of a cell | Write `$cell->text(...)` |
+
+## In the Reference
+
+<PageLink href="/reference/screen/piece/piece-factory/">PieceFactory</PageLink> and <PageLink href="/reference/screen/piece/container-piece/">ContainerPiece</PageLink>.

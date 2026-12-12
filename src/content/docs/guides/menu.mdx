@@ -36,7 +36,7 @@ The page has to be one the panel registered, in a resource or in `pages()`. A me
 
 <PageLink href="/reference/screen/icon/icon/">Icon</PageLink> in the Reference lists every case.
 
-An entry without `->icon(...)` has no icon.
+An entry without `->icon(...)` has no icon. A second argument gives the icon its style, such as a colour: `->icon(Icon::Users, fn (IconStyle $icon) => $icon->color(Color::Primary))`; <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> has the style of an icon.
 
 ### 3. Open the panel
 

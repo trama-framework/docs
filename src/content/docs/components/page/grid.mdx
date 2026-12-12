@@ -1,6 +1,6 @@
 ---
 title: Grid
-description: A grid places the blocks of a page and the values of a display in columns, as many as the screen allows, each item as wide as it says; a stack puts blocks one under the other, and a section groups them in a box with a title.
+description: A grid places blocks, pieces and containers in columns as a grid of CSS does, each item as wide as it says, and a section groups them in a box with a title.
 ---
 
 import Example from '../../../../components/Example.astro';
@@ -8,14 +8,14 @@ import GalleryExample from '../../../../components/GalleryExample.astro';
 import PageLink from '../../../../components/PageLink.astro';
 import ThemedPicture from '../../../../components/ThemedPicture.astro';
 
-A grid places its items in columns, in the order written: blocks on a page, values and pieces inside a display. The grid says how many columns it has from a screen up, and each item how many columns it takes and where it begins. Under the smallest screen written, everything stacks, in the written order. A section groups blocks, or values, in a box with a title, and a stack puts blocks one under the other as one item of a grid. They nest.
+A grid places its items in columns, in the order written, as a grid of CSS does: blocks on a page, pieces and containers in a display and in a cell. The grid says how many columns it has, on every screen or from a screen up, and each item how many columns it takes and where it begins. A section groups its items in a box, with a head when it has a title. They nest.
 
 <GalleryExample
   story="Grid"
-  cases={['Spans: an item two columns wide in a grid of three', 'Screens over screens: two columns from Screen::Small, four from Screen::Large, an item two wide from Screen::Large', 'A stack beside a display, in a grid that stretches: the display as tall as the two of the stack']}
+  cases={['Spans: an item two columns wide in a grid of three', 'Screens over screens: two columns from Screen::Small, four from Screen::Large, an item two wide from Screen::Large']}
 />
 
-`$block` is the `BlockFactory` that `blocks()` of a page receives; inside the function of a display, `$display->grid()` lays out values the same way. The dashboard of the demo is a page of grids:
+`grid()` and `section()` are in every factory that builds pieces: `$block` on a page, `$display` in a display, `$cell` in a <PageLink href="/components/table/raw-cell/">raw cell</PageLink>. The dashboard of the demo is a page of grids:
 
 <Example file="demo/app/GitHub/Dashboard/DashboardPage.php" />
 
@@ -25,16 +25,16 @@ A grid places its items in columns, in the order written: blocks on a page, valu
 
 <ThemedPicture
   name="grid"
-  alt="The gallery screen Grid. Three equal items; an item two columns wide beside one; three items in a grid of four, the last column empty; an item that begins at the third column; an item that takes the whole row above three; a grid of two columns that becomes four on a large screen; a name, a number and a line that change how they look by screen; a stack of two numbers beside a display as tall as the stack; two displays of one city; and sections, flush sections with a table, sections in a grid that stretches, and stretched sections whose content stands at the top, in the middle and at the bottom."
+  alt="The gallery screen Grid. Three equal items; an item two columns wide beside one; three items in a grid of four, the last column empty; an item that begins at the third column; an item that takes the whole row above three; a grid of two columns that becomes four on a large screen; a name, a number and a line that change how they look by screen; a stack of two numbers beside a display as tall as the stack; two displays of one city; and sections with titles, flush sections with a table, sections in a grid that stretches, and stretched sections whose content stands at the top, in the middle and at the bottom."
 />
 
 ## The columns
 
-`columns(int $columns, ?Screen $from = null)` says how many columns the grid has from that screen up. It can be written several times: the widest screen that applies wins. Under the smallest screen written, the grid is one column, and everything stacks in the written order. Without `from:` it holds on every screen.
+`columns(int $columns, ?Screen $from = null)` says how many columns the grid has. With no screen it holds on every screen, as `grid-cols-3` does in CSS; with `from:` it holds from that screen up, as `md:grid-cols-3`. Written several times, the widest screen that applies wins. Under the smallest screen written, a grid with no columns on every screen is one column, its items in the written order.
 
-**Without `columns()`**, a grid has as many equal columns as items, from `Screen::Medium`, and stacks under it.
+**Without `columns()`**, a grid has as many equal columns as items, from `Screen::Medium`, and one column under it.
 
-**The screen is the width of the window.** A block in a narrow column of a wide screen follows the wide screen: a grid inside it keeps the columns it has there. Write, for that grid, what suits the room it is in.
+**The screen is the width of the window.** A block in a narrow column of a wide screen follows the wide screen: a grid inside it keeps the columns it has there. Write, for that grid, what suits the room it is in; `columns(2)` with no screen keeps two columns on every screen.
 
 | `Screen` | From |
 |---|---|
@@ -45,6 +45,20 @@ A grid places its items in columns, in the order written: blocks on a page, valu
 
 `Screen` is an enum of Trama, in `Trama\Screen`.
 
+## An item
+
+Every block, piece and container placed in a grid can say where it stands, the same way:
+
+| Method | What it does | Default |
+|---|---|---|
+| `span(int $columns, ?Screen $from = null)` | How many columns the item takes: on every screen with no screen, as `col-span-2`, or from that screen up, as `md:col-span-2` | One column |
+| `spanFull()` | The item takes the whole row, on every screen | |
+| `start(int $column, ?Screen $from = null)` | The column the item begins at: the room before it is left empty | Where it falls |
+
+There is no rule of its own: a span with no screen holds on every screen. Where the grid has fewer columns than the span, as under the smallest screen written, the row takes a column more, as on the web; to keep an item one column wide on a small screen, write its span from a screen, `span(2, from: Screen::Medium)`. A span wider than the most columns the grid ever has is refused. A row with fewer items than columns leaves the rest empty:
+
+<GalleryExample story="Grid" cases={['Three items in a grid of four: the last column stays empty', 'start(): an item begins at the third column, the room before it left empty']} />
+
 ## By screen
 
 An option that changes how something looks takes `from: Screen`: it holds from that screen up. Written several times, the widest screen that applies wins; written without `from:`, it holds on every screen.
@@ -53,62 +67,46 @@ An option that changes how something looks takes `from: Screen`: it holds from t
 
 | Option | Of |
 |---|---|
-| `columns(int $columns, ?Screen $from = null)` | A grid |
-| `span(int $columns, ?Screen $from = null)`, `start(int $column, ?Screen $from = null)` | An item of a grid: a block, a value or a piece |
-| `size(Size $size, ?Screen $from = null)` | A value, <PageLink href="/components/display/code/">code</PageLink>, and the pieces text, image and avatar |
-| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | A value and code |
-| `spacing(Size $spacing, ?Screen $from = null)` | A separator |
-
-## An item
-
-Every block, value and piece placed in a grid can say where it stands:
-
-| Method | What it does | Default |
-|---|---|---|
-| `span(int $columns, ?Screen $from = null)` | How many columns the item takes, from that screen up. Written several times, the widest screen that applies wins | One column |
-| `spanFull()` | The item takes the whole row, on every screen | |
-| `start(int $column, ?Screen $from = null)` | The column the item begins at, from that screen up: the room before it is left empty | Where it falls |
-
-A row with fewer items than columns leaves the rest empty, so three items in a grid of four keep the width of a quarter each:
-
-<GalleryExample story="Grid" cases={['Three items in a grid of four: the last column stays empty', 'start(): an item begins at the third column, the room before it left empty']} />
-
-Outside a grid, `span()` and `start()` change nothing.
+| `columns()` | A grid |
+| `span()`, `start()` | An item of a grid: a block, a piece or a container |
+| `size()` | A text, code, an image and an avatar, and a label |
+| `horizontalAlignment()` | A grid, a row and a stack, and a label |
+| `verticalAlignment()` | A grid, a row, a section, a table and a display |
+| `gap()` | A row and a stack |
+| `spacing()` | A separator |
+| `row([...], from:)` | A row, which is a stack under that screen |
 
 ## Methods
 
 | Method | What it does | Default |
 |---|---|---|
-| `$block->grid(array $blocks)` | Blocks in a grid, in the order written. `$display->grid(array $values)` in a display | |
-| `columns(int $columns, ?Screen $from = null)` | How many columns, from that screen up | As many equal columns as items, from `Screen::Medium` |
+| `grid(array $items)` | Items in a grid, in the order written | |
+| `columns(int $columns, ?Screen $from = null)` | How many columns | As many equal columns as items, from `Screen::Medium` |
 | `stretch()` | Each item takes the height of the tallest of its row. What grows is what has a frame: a section, a table, a display, a stack | Each item has the height of what it holds |
-| `verticalAlignment(VerticalAlignment $alignment)` | On a grid: where each item stands in the height of its row, when it does not stretch. On a section, a table or a display: where what it holds stands in the height it has | `VerticalAlignment::Top` |
-| `$block->stack(array $blocks)` | Blocks one under the other, with no box around them, as one item of a grid. In a grid that stretches, the stack is as tall as the tallest of its row, and a block beside it as tall as the stack | |
-| `$block->section(string $title, array $blocks)` | Blocks one under the other, in a box with a title. It has at least one block. Inside a display, values | |
+| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | The alignment of the text of its items, which they inherit, as `text-align` does | `HorizontalAlignment::Left` |
+| `verticalAlignment(VerticalAlignment $alignment, ?Screen $from = null)` | On a grid: where each item stands in the height of its row, when it does not stretch. On a section, a table or a display: where what it holds stands in the height it has | `VerticalAlignment::Top` |
+| `section(array $items)` | Its items one under the other, in a box. It has at least one item | |
+| `title(string $title, ?Closure $style = null)` on a section | The head of the section, with an icon and a description when its style says them. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No head |
 | `flush()` on a section | Its blocks fill it from edge to edge, with no padding and no frame of their own. With more than one block, a line parts them. Refused inside a display | Padding around its blocks |
 | `withPage()` | Everything inside comes ready with the page, instead of loading when it is seen. See <PageLink href="/components/page/loading-apart/">Loading apart</PageLink> | Loads when seen |
 
-`VerticalAlignment` is an enum of Trama, in `Trama\Screen`.
-
-A display that holds a section draws no frame of its own: its sections are its cards. A display with no `grid()` lays its values out as it always does.
+Every option returns a copy. `HorizontalAlignment` and `VerticalAlignment` are enums of Trama, in `Trama\Screen`. A display that holds a section draws no frame of its own: its sections are its cards. Blocks one under the other as one item of a grid are a <PageLink href="/components/page/row-and-stack/">stack</PageLink>.
 
 :::note[Coming from Filament]
-This is `Grid`, with `columns()` and `columnSpan()`, and `Section`. A screen is an enum, `Screen::Medium`, not a key such as `'md'`, and it is the width of the window, as in Filament.
+This is `Grid`, with `columns()` and `columnSpan()`, and `Section`. A screen is an enum, `Screen::Medium`, not a key such as `'md'`, and it is the width of the window, as in Filament. A section takes its items first and its title after, with `title()`.
 :::
 
 ## When it goes wrong
 
 | Message | Cause | What to do |
 |---|---|---|
-| `The page [...] has a block of a grid that takes 4 columns, and the grid has at most 3. A block takes from 1 column to the most the grid has: write ->span(3) or fewer, or give the grid more columns.` | A `span()` wider than the most columns the grid ever has. In a display the message says value | Write a smaller span, or give the grid more columns |
+| `The page [...] has a block of a grid that takes 4 columns, and the grid has at most 3. A block takes from 1 column to the most the grid has: write ->span(3) or fewer, or give the grid more columns.` | A `span()` wider than the most columns the grid ever has. In a display the message says piece | Write a smaller span, or give the grid more columns |
 | `The page [...] has a block of a grid that begins at the column [...], and the grid has at most [...]. [...]` | A `start()` past the last column | Begin at a column the grid has |
 | `The page [...] has a grid of 0 columns. A grid has at least one column: ->columns(3, from: Screen::Medium).` | `columns(0)` | Give the grid at least one column |
-| `The page [...] has a grid with no block. A grid places at least one block.` | `grid([])`. In a display the message says value | Give the grid at least one item |
-| `The page [...] has a stack with no block. A stack holds at least one block: [...]` | `stack([])` | Give the stack at least one block |
-| `The page [...] has the section [...] with no block. [...]` | A section was given an empty list | Give it at least one block |
-| `A display of the page [...] has the section [...] written flush(). [...]` | A section inside a display is written `flush()` | Take `flush()` away |
-| `A display of the page [...] has the section [...] with no value. [...]` | A section inside a display has no value | Give it at least one value |
+| `The page [...] has a grid with no block. A grid places at least one block.` | `grid([])` | Give the grid at least one item |
+| `The page [...] has a section with nothing in it. A section groups at least one block: $block->section([$block->table(...)]).` | `section([])`. In a display the message says piece | Give it at least one item |
+| `A display of the page [...] has a section written flush(). [...]` | A section inside a display is written `flush()` | Take `flush()` away |
 
 ## In the Reference
 
-<PageLink href="/reference/screen/block/block-factory/">BlockFactory</PageLink>, <PageLink href="/reference/screen/block/grid-block/">GridBlock</PageLink>, <PageLink href="/reference/screen/block/stack-block/">StackBlock</PageLink>, <PageLink href="/reference/screen/block/section-block/">SectionBlock</PageLink> and <PageLink href="/reference/screen/screen/">Screen</PageLink>.
+<PageLink href="/reference/screen/piece/piece-factory/">PieceFactory</PageLink>, <PageLink href="/reference/screen/block/grid-block/">GridBlock</PageLink>, <PageLink href="/reference/screen/block/section-block/">SectionBlock</PageLink> and <PageLink href="/reference/screen/screen/">Screen</PageLink>.

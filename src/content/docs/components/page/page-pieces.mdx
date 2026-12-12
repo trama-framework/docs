@@ -1,20 +1,24 @@
 ---
 title: Page pieces
-description: The pieces every place shares, a text, a badge, an icon, an image, an avatar, a swatch, code, a new line and a line across, in a page, a display and the cell of a raw column, and the list of a page.
+description: How the content of a page, a display and a cell is made, once for all of them, pieces, containers that group them, and the parts that name them, and the list of a page.
 ---
 
 import GalleryExample from '../../../../components/GalleryExample.astro';
 import PageLink from '../../../../components/PageLink.astro';
 import ThemedPicture from '../../../../components/ThemedPicture.astro';
 
-A piece is a simple part that your project writes: a text, a badge, an icon, an image, an avatar, a swatch, code, a new line, a line across. A piece reads nothing and keeps nothing, and escapes what it shows. The same pieces are written in three places, each with the factory of its own: a page, a display and the cell of a raw column. This page is where they are explained, once. A page also has a list, which is of the page alone.
+What a page, a display and the cell of a raw column show is made of three things, the same in all three places:
+
+- **Pieces**: a text, an icon, a badge, an image, an avatar, a swatch, code, keys and values, a line across, a new line. Each has its own options, chained: `$display->text($name)->size(Size::Large)->weight(Weight::Bold)`.
+- **Containers** that group pieces: a <PageLink href="/components/page/row-and-stack/">row and a stack</PageLink>, a <PageLink href="/components/page/grid/">grid and a section</PageLink>. A container places the group and aligns its text.
+- **Parts** that never stand alone and never show by default: a label, a title, an icon in a fixed place. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink>.
 
 <GalleryExample
   story="PagePieces"
   cases={['A text, a numbered list and a list with bullets, in a section', 'An icon alone, a text and an image, side by side']}
 />
 
-On a page the pieces are built with `$block`, the `BlockFactory` that `blocks()` of a page receives, and stand among the blocks, in a grid and in sections. In a grid, a piece has `span()` and `start()`, as a block has: <PageLink href="/components/page/grid/#an-item">Grid</PageLink>. `GalleryPictures::LOGO` is the address of a picture the gallery carries with it: your project writes the address of its own picture. <PageLink href="/guides/dashboard/">Build a dashboard</PageLink> shows a whole page.
+On a page the pieces are built with `$block`, the `BlockFactory` that `blocks()` of a page receives, and stand among the blocks. `GalleryPictures::LOGO` is the address of a picture the gallery carries with it: your project writes the address of its own picture. <PageLink href="/guides/dashboard/">Build a dashboard</PageLink> shows a whole page.
 
 ## What it looks like
 
@@ -25,33 +29,36 @@ On a page the pieces are built with `$block`, the `BlockFactory` that `blocks()`
 
 ## The pieces
 
-Every factory below has these methods. Each returns a piece, and some pieces take options.
+Every factory below has these methods. Each returns a piece, and every option returns a copy.
 
 | Method | What it draws | Its options |
 |---|---|---|
-| `text(string $text)` | A text, escaped | `size(Size, from:)`, `color(Color)`, `weight(Weight)`, `lineClamp(int $lines)`: so many lines at most, cut with an ellipsis, the whole text in its title |
-| `badge(string $text, Color $color = Color::Default)` | A text in a small rounded label, on a background of its colour. A text longer than its place is cut with an ellipsis, the whole text in its title | |
-| `icon(IconSet $icon)` | An icon: a case of `Icon`, or of an enum of your project that implements `IconSet`. Decoration, unless it has a label | `color(Color)`, `label(string)`: what a screen reader reads |
-| `image(?string $url, string $alternative)` | A picture at the address. The alternative is read by a screen reader, and seen where the picture does not load. With no address, nothing is drawn | `size(Size, from:)`: its height on the scale of the panel |
-| `avatar(?string $url, string $name, Shape $shape = Shape::Circle)` | The small picture of a person or of an organisation, or the initials of the name where there is none. Decoration | `size(Size, from:)`: how large the picture is, by default the size of the text beside it |
-| `swatch(?string $color)` | A small square of a colour written in hexadecimal, such as `d73a4a`. A colour not written so draws nothing | |
-| `code(string $label, ?string $code)` | Code with its label above it. See <PageLink href="/components/display/code/">Code</PageLink> | `grammar()`, `size()`, `horizontalAlignment()`, `hideLabel()` |
-| `newLine()` | The pieces after it start on a new line. Only in a cell | |
-| `separator()` | A line across the place, between the pieces before it and the ones after it. It has no space of its own around it | `spacing(Size, from:)`: the space above the line and under it |
+| `text(?string $text)` | A text, escaped. `null` or empty is a short dash. See <PageLink href="/components/display/text/">Text</PageLink> | `size()`, `color()`, `weight()`, `lineClamp()` |
+| `icon(IconSet $icon)` | An icon, at the size of the text. See <PageLink href="/components/display/icon/">Icon</PageLink> | `color()` |
+| `badge(?string $text, Color $color = Color::Default)` | A text in a small rounded label. See <PageLink href="/components/display/badge/">Badge</PageLink> | `icon()` |
+| `image(?string $url, string $alternative)` | A picture at the address. See <PageLink href="/components/display/image/">Image</PageLink> | `size()` |
+| `avatar(?string $url, string $name, Shape $shape = Shape::Circle)` | The small picture of a person or of an organisation. See <PageLink href="/components/display/avatar/">Avatar</PageLink> | `size()` |
+| `swatch(?string $color)` | A small square of a colour. See <PageLink href="/components/display/colour/">Colour</PageLink> | |
+| `code(?string $code)` | Code, as it is written. See <PageLink href="/components/display/code/">Code</PageLink> | `grammar()`, `size()` |
+| `keyValues(?array $entries, int $shown = 10)` | A map, a key and its value in each line. See <PageLink href="/components/display/keys-and-values/">Keys and values</PageLink> | |
+| `separator()` | A line across the place, with no space of its own around it | `spacing(Size $spacing, ?Screen $from = null)`: the space above and under it |
+| `newLine()` | The pieces after it start on a new line. Only in a cell, outside a row and a stack | |
 
-`Size`, `Color`, `Weight` and `Shape` are enums of Trama, in `Trama\Screen`. `from:` takes a `Screen`: the option holds from that screen up, and on every screen without it. <PageLink href="/components/page/grid/#by-screen">By screen</PageLink> explains it once. `Icon` is in `Trama\Screen\Icon`. A text, an icon and an image take the size and the colour of their place unless they are given one.
+Every piece but a separator and a new line takes a `label()`, and every piece takes `span()` and `start()` in a grid. `size()`, `spacing()` and the alignments take `from: Screen`: <PageLink href="/components/page/grid/#by-screen">By screen</PageLink>.
+
+**An icon, a badge or an image is always a piece.** A text has no option that draws an icon, an avatar, a badge or a swatch beside it: the two pieces go in a row, `$display->row([$display->icon(Icon::Star), $display->text('Starred')])`, which places them together.
 
 ## Where they go
 
 | Place | Factory | How the pieces stand |
 |---|---|---|
-| A page | `$block`, the `BlockFactory` of `blocks()` | One under the other, among the blocks, in a grid and in sections. A text is a paragraph, an icon is large and grey unless a colour is said, and an image is large unless a size is said |
-| A display | `$display`, the `DisplayFactory` of the function of a display | One under the other, among the values, the width of the display. See <PageLink href="/components/display/text-value/">Text value</PageLink> |
+| A page | `$block`, the `BlockFactory` of `blocks()` | One under the other, among the blocks. A text is a paragraph, an icon is large and grey unless a colour is said, and an image is large unless a size is said |
+| A display | `$display`, the `DisplayFactory` of the function of a display | One under the other, the width of the display |
 | The cell of a raw column | `$cell`, the `CellFactory` of the function of `raw()` | One after the other, on a line, as words do. See <PageLink href="/components/table/raw-cell/">Raw cell</PageLink> |
 
-The three factories extend `PieceFactory`, which holds the pieces. A project writes the factory of its place, never `PieceFactory`.
+The three factories extend `PieceFactory`, which holds the pieces and the containers. A project writes the factory of its place, never `PieceFactory`.
 
-**A page and a display stack what they hold**, so `newLine()` has nothing to break there and is refused. `separator()` draws a line across in all three.
+**A page and a display stack what they hold**, so `newLine()` has nothing to break there and is refused.
 
 **A piece of your own.** A piece is any class that implements `Trama\Screen\Piece\Piece`: its `draw()` answers its HTML, and escapes every data it shows. It is passed as an instance, among the pieces Trama writes.
 
@@ -60,7 +67,7 @@ The three factories extend `PieceFactory`, which holds the pieces. A project wri
 `$block->list(array $items)` is a list of texts, with at least one item, each escaped. `ordered()` numbers the items, in the order they are written, for steps; by default they have bullets. It is a block of the page, not a piece: a display does not take it.
 
 :::note[Coming from Filament]
-These are the `Text`, `Icon`, `Image` and `UnorderedList` of a schema, and the parts of a column that `html()` or a view would write, as one set of pieces for every place. There is no `Html` piece: a piece escapes what it shows.
+These are the `Text`, `Icon`, `Image` and `UnorderedList` of a schema, the entries of an infolist, and the parts that `html()` or a view would write in a column, as one set of pieces for every place. There is no `Html` piece: a piece escapes what it shows.
 :::
 
 ## When it goes wrong
@@ -68,13 +75,12 @@ These are the `Text`, `Icon`, `Image` and `UnorderedList` of a schema, and the p
 | Message | Cause | What to do |
 |---|---|---|
 | `The page [...] has newLine(), which breaks a line of pieces. A page stacks its blocks, one under the other: there is no line to break. For a line across, write $block->separator().` | `$block->newLine()` on a page | Take it away, or write `$block->separator()` |
-| `A display of the page [...] has newLine(), which breaks a line of pieces. A display stacks its values: there is no line to break. For a line across, write $display->separator().` | `$display->newLine()` in a display | Take it away, or write `$display->separator()` |
-| `A display of the page [...] holds a list, a piece of a page. Inside a display, columns and sections hold values, $display->value(...): place the list on the page, beside the display.` | `$block->list()` inside the function of a display | Place the list in `blocks()`, beside the display |
+| `A display of the page [...] has newLine(), which breaks a line of pieces. A display stacks its pieces: there is no line to break. For a line across, write $display->separator().` | `$display->newLine()` in a display | Take it away, or write `$display->separator()` |
+| `A display of the page [...] holds a list, a piece of a page. Inside a display, grids and sections hold the pieces of the display: place the list on the page, beside the display.` | `$block->list()` inside the function of a display | Place the list in `blocks()`, beside the display |
 | `The page [...] has a list with no item. A list has at least one: $block->list(['...']).` | `$block->list([])` | Give the list at least one item |
-| `A text is shown in at least 1 line, and was given [...].` | `lineClamp()` below 1 | Give 1 or more |
 
-What a cell refuses is in <PageLink href="/components/table/raw-cell/#when-it-goes-wrong">Raw cell</PageLink>.
+What a cell refuses is in <PageLink href="/components/table/raw-cell/#when-it-goes-wrong">Raw cell</PageLink>, and what a container refuses in <PageLink href="/components/page/row-and-stack/#when-it-goes-wrong">Row and stack</PageLink>.
 
 ## In the Reference
 
-<PageLink href="/reference/screen/piece/piece-factory/">PieceFactory</PageLink>, <PageLink href="/reference/screen/piece/piece/">Piece</PageLink>, <PageLink href="/reference/screen/piece/text-piece/">TextPiece</PageLink>, <PageLink href="/reference/screen/piece/badge-piece/">BadgePiece</PageLink>, <PageLink href="/reference/screen/piece/icon-piece/">IconPiece</PageLink>, <PageLink href="/reference/screen/piece/image-piece/">ImagePiece</PageLink>, <PageLink href="/reference/screen/piece/avatar-piece/">AvatarPiece</PageLink>, <PageLink href="/reference/screen/piece/swatch-piece/">SwatchPiece</PageLink>, <PageLink href="/reference/screen/piece/code-piece/">CodePiece</PageLink>, <PageLink href="/reference/screen/piece/new-line-piece/">NewLinePiece</PageLink>, <PageLink href="/reference/screen/piece/separator-piece/">SeparatorPiece</PageLink>, <PageLink href="/reference/screen/block/block-factory/">BlockFactory</PageLink> and <PageLink href="/reference/screen/block/list-block/">ListBlock</PageLink>.
+<PageLink href="/reference/screen/piece/piece-factory/">PieceFactory</PageLink>, <PageLink href="/reference/screen/piece/piece/">Piece</PageLink>, <PageLink href="/reference/screen/block/block-factory/">BlockFactory</PageLink> and <PageLink href="/reference/screen/block/list-block/">ListBlock</PageLink>.

@@ -27,7 +27,7 @@ A table can have a title in the head of its own frame, above its filters and its
 
 | Method | What it does | Default |
 |---|---|---|
-| `title(string $title)` on a table block | The title in the head of the frame of the table | No title |
+| `title(string $title, ?Closure $style = null)` on a table block | The title in the head of the frame of the table. Its style gives it an icon and a description: `fn (TitleStyle $title) => $title->icon(Icon::FolderOpen)->description('...')`. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No title |
 
 :::note[Coming from Filament]
 The title is not a method of the table class, as `heading()` of a Filament table is. It is written where the table is placed.

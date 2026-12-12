@@ -1,6 +1,6 @@
 ---
 title: Columns
-description: The columns of a table, each bound to a property of the row, with its label, its sort control, its format, and a badge, an avatar, an icon, a swatch or an image when it wants one.
+description: The columns of a table, a text, a badge or a cell built from pieces, each bound to a property of the row, with its header, its sort control and its format.
 ---
 
 import Example from '../../../../components/Example.astro';
@@ -8,18 +8,18 @@ import GalleryExample from '../../../../components/GalleryExample.astro';
 import PageLink from '../../../../components/PageLink.astro';
 import ThemedPicture from '../../../../components/ThemedPicture.astro';
 
-A column shows one property of each row as text. It is bound to the property of the same name, and dots reach nested values: `billingAddress.city`. Its label is made from its name unless it is given one.
+A table has three kinds of column. A text column shows one property of each row as text. A badge column shows it in a badge, coloured by row. A raw column builds each cell from pieces: an avatar beside a name, a text with a badge under it. Each is bound to the property of the same name, and dots reach nested values: `billingAddress.city`.
 
 <GalleryExample
   story="Table"
-  cases={['With rows', 'A column that wraps: a long title breaks in lines']}
+  cases={['With rows', 'Texts the table writes from the row with format(): a cut, a join, and a missing one as a short dash']}
 />
 
-The columns are what `columns()` of a table returns, built with `$column`, the `ColumnFactory` it receives. A whole table, with a column that formats its text, wraps and has an avatar:
+The columns are what `columns()` of a table returns, built with `$column`, the `ColumnFactory` it receives. The table of pull requests of the demo has a badge column and two raw columns:
 
-<Example file="demo/app/GitHub/Commits/CommitTable.php" />
+<Example file="demo/app/GitHub/PullRequests/PullRequestTable.php" />
 
-<PageLink href="/guides/list-page/">Build a list page</PageLink> writes a table from the start, and its part <PageLink href="/guides/list-page/#more-of-a-column">More of a column</PageLink> covers `format()`, `wrap()` and `verticalAlignment()`.
+<PageLink href="/guides/list-page/">Build a list page</PageLink> writes a table from the start.
 
 ## What it looks like
 
@@ -28,42 +28,46 @@ The columns are what `columns()` of a table returns, built with `$column`, the `
   alt="The gallery screen Table. A table of four people with the columns Name, Email, City and Orders placed, three of them with a sort control; a table whose texts are written with format, with a cut note, a missing one as a short dash, and states as badges; tables in numbered pages, with a column that wraps, with a select of the size of a page, in pages by cursor, and without controls; and two tables with no rows, one with an icon, a title and a description."
 />
 
+## The kinds of column
+
+| Method | What it shows |
+|---|---|
+| `$column->text(string $name)` | The property as text |
+| `$column->badge(string $name, Color\|Closure $color = Color::Default)` | The property in a <PageLink href="/components/display/badge/">badge</PageLink>. The colour holds for every row, or a function receives the row and answers its colour. A badge column has everything a text column has |
+| `$column->raw(string $name, Closure $pieces)` | A cell built from pieces. See <PageLink href="/components/table/raw-cell/">Raw cell</PageLink> |
+
 ## Methods
 
-`$column->text(string $name)` builds a column. A cell built from pieces, such as a text and a badge under it, is a <PageLink href="/components/table/raw-cell/">raw cell</PageLink>, with `$column->raw()`. Every function below receives the row, of the type the source answers, such as your model.
+Every function below receives the row, of the type the source answers, such as your model.
 
-| Method | What it does | Default |
-|---|---|---|
-| `label(string $label)` | The label of the header | Made from the name: `billingAddress.zipCode` is "Zip code" |
-| `sortable()` | Shows the control to sort by this column. Your API sorts | Not sortable |
-| `format(Closure $format)` | The text of the cell, written from the row: a cut, a join, a translation. `null` is missing, drawn as a short dash. The sort and the filters still ask the API by the name of the column | The value of the property |
-| `wrap()` | The text breaks in lines instead of widening the table | One line |
-| `verticalAlignment(VerticalAlignment\|Closure $alignment)` | Where the content of the cell stands in the height of its row: `Top`, `Center` or `Bottom`, for every row or by row | `VerticalAlignment::Top` |
-| `color(Color\|Closure $color)` | What the colour of the text, or of the icon, means, for every row or by row | The colour of the table |
-| `badge(Color\|Closure $color)` | The text in a small rounded label of the colour. See <PageLink href="/components/display/badge/">Badge</PageLink> | No badge |
-| `avatar(string $property, Shape\|Closure $shape = Shape::Circle)` | A picture before the text, at the address a property of the row gives. See <PageLink href="/components/display/avatar/">Avatar</PageLink> | No avatar |
-| `icon(IconSet\|Closure $icon)` | An icon in the place of the text, for every row or by row; `null` draws the text of that row. See <PageLink href="/components/display/icon/">Icon</PageLink> | No icon |
-| `swatch(Closure $color)` | A small square of the colour the row gives, before the text. See <PageLink href="/components/display/colour/">Colour</PageLink> | No swatch |
-| `image(string $property, Size $size = Size::Small)` | A picture in the place of the text, at the address a property of the row gives. See <PageLink href="/components/display/image/">Image</PageLink> | No image |
+| Method | Of | What it does | Default |
+|---|---|---|---|
+| `label(string $label, ?Closure $style = null)` | Every column | The header. Its style is the one of a label: an icon, a size, a weight, an alignment. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | Made from the name: `billingAddress.zipCode` is "Zip code" |
+| `sortable()` | Every column | Shows the control to sort by this column. Your API sorts | Not sortable |
+| `format(Closure $format)` | Text, badge | The text of the cell, written from the row: a cut, a join, a translation. `null` is missing, drawn as a short dash. The sort and the filters still ask the API by the name of the column | The value of the property |
+| `color(Color\|Closure $color)` | Text, badge | What the colour of the text means, for every row or by row | The colour of the table |
+| `wrap()` | Text, badge, raw | The text breaks in lines instead of widening the table | One line |
+| `verticalAlignment(VerticalAlignment\|Closure $alignment)` | Text, badge, raw | Where the content of the cell stands in the height of its row: `Top`, `Center` or `Bottom`, for every row or by row | `VerticalAlignment::Top` |
 
-`Color`, `Size`, `Shape` and `VerticalAlignment` are enums of Trama, in `Trama\Screen`.
+`Color` and `VerticalAlignment` are enums of Trama, in `Trama\Screen`. Every option returns a copy.
 
-An icon takes the place of the text, and a swatch and an avatar stand before it, so a column has one of them: an icon with a swatch or an avatar, a swatch with an avatar, or an image with any of them is refused.
+**The header and the cells are apart.** A column has no element of its own in HTML: its header and its cells each have their own alignment. The style of `label()` aligns the header, and nothing written for the cells reaches it.
+
+**An icon, an avatar, an image or a swatch in a cell** is a raw column with those pieces, in a row with the text: the column of the author of the pull requests above draws an avatar beside a login that way.
 
 :::note[Coming from Filament]
-There is one kind of column, the text column. There is no `IconColumn`, `ImageColumn` or `ColorColumn`: an icon, an image and a swatch are choices of the text column. A function receives the row, typed, and nothing is resolved by the name of a parameter.
+There are three kinds of column: text, badge and raw. There is no `IconColumn`, `ImageColumn` or `ColorColumn`, and no `icon()`, `badge()` or `avatar()` option on a text column: an icon, an image or a swatch is a piece in a raw cell. A function receives the row, typed, and nothing is resolved by the name of a parameter.
 :::
 
 ## When it goes wrong
 
 | Message | Cause | What to do |
 |---|---|---|
-| `The column [...] has both an icon and a swatch. [...]` | `icon()` and `swatch()` on one column | Write one of them |
-| `The column [...] has both [...] and an avatar. [...]` | `icon()` or `swatch()` with `avatar()` | Write one of them |
-| `The column [...] has an image and [...]. An image takes the place of the text: write one of them.` | `image()` with an icon, a swatch or an avatar | Write one of them |
 | `The column [...] has a format whose function answered something that is not a text or null: [...]` | The function of `format()` returned something else | Return a string, or `null` |
-| `The column [...] has a [...] whose function answered something that is not a [...]` | A function of `badge()`, `color()`, `icon()`, `avatar()`, `swatch()` or `verticalAlignment()` returned another type | Return the type the method names |
+| `The column [...] has a colour whose function answered something that is not a Color: [...]` | The function of `color()` returned something else | Return a `Color` |
+| `The column [...] has a badge whose function answered something that is not a Color: [...]` | The function of the colour of a badge column returned something else | Return a `Color` |
+| `The column [...] has a vertical alignment whose function answered something that is not a VerticalAlignment: [...]` | The function of `verticalAlignment()` returned something else | Return a `VerticalAlignment` |
 
 ## In the Reference
 
-<PageLink href="/reference/screen/table/column-factory/">ColumnFactory</PageLink>, <PageLink href="/reference/screen/table/text-column/">TextColumn</PageLink> and <PageLink href="/reference/screen/table/column/">Column</PageLink>.
+<PageLink href="/reference/screen/table/column-factory/">ColumnFactory</PageLink>, <PageLink href="/reference/screen/table/text-column/">TextColumn</PageLink>, <PageLink href="/reference/screen/table/badge-column/">BadgeColumn</PageLink>, <PageLink href="/reference/screen/table/raw-column/">RawColumn</PageLink> and <PageLink href="/reference/screen/table/column/">Column</PageLink>.

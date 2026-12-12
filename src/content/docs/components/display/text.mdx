@@ -1,0 +1,63 @@
+---
+title: Text
+description: A text your project already wrote, with its size, its weight, the meaning of its colour and a label that names it, in a display, on a page and in a cell.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A text is the piece a display is mostly made of: a text your project already wrote, escaped, with its size, its weight and the meaning of its colour. A label names it, above it or below it. Trama formats nothing: a currency, a date or capitals are written before the text is handed over.
+
+<GalleryExample
+  story="Display"
+  cases={['Each size', 'A text that is missing']}
+/>
+
+In a display, `$display` is the `DisplayFactory` its function receives with the record. The same `text()` is written on a page with `$block` and in a <PageLink href="/components/table/raw-cell/">raw cell</PageLink> with `$cell`. <PageLink href="/guides/dashboard/#4-show-the-values-of-a-record">Show the values of a record</PageLink> writes a whole display, with its record.
+
+## What it looks like
+
+<ThemedPicture
+  name="display"
+  alt="The gallery screen Display. Texts with their labels above them, in each size, weight and colour; texts in a grid and in sections with titles; a long name in a row with its avatar; texts placed at the left, in the center and at the right by their stack; missing texts as a short dash; numbers with their labels under them; and lines across the texts."
+/>
+
+## Methods
+
+`text(?string $text)` builds the piece. A text that is `null` or empty is missing: a short dash takes its place, and its label stays.
+
+| Method | What it does | Default |
+|---|---|---|
+| `size(Size $size, ?Screen $from = null)` | How large the text is drawn: `Small`, `Medium`, `Large` or `ExtraLarge`. A label keeps its own size | The size of the place |
+| `weight(Weight $weight)` | How heavy its letters are: `Normal`, `Medium` or `Bold` | The weight of the place |
+| `color(Color $color)` | What its colour means: `Default`, `Muted`, `Primary`, `Success`, `Warning`, `Danger` or `Info`. The theme gives the shade | The colour of the place |
+| `lineClamp(int $lines)` | The text in so many lines at most, cut with an ellipsis, the whole text in its title | Every line |
+| `label(string $label, ?Closure $style = null)` | A label that names the text: above it, below it with `below()`, or hidden with `hide()`. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No label |
+| `span()`, `start()` | Its place in a <PageLink href="/components/page/grid/#an-item">grid</PageLink> | One column |
+
+`Size`, `Weight`, `Color` and `Screen` are enums of Trama, in `Trama\Screen`. `from:` holds an option from that screen up: <PageLink href="/components/page/grid/#by-screen">By screen</PageLink>. Every option returns a copy.
+
+**Where a text stands is said by its container.** A text has no alignment of its own: a <PageLink href="/components/page/row-and-stack/">stack or a row</PageLink>, a grid or a section places it, and aligns its text, which the text inherits.
+
+<GalleryExample
+  story="Display"
+  cases={['At the left, the default, in the center and at the right: a stack places its texts, and their labels align with them']}
+/>
+
+**An icon, an avatar, a badge or a swatch by a text** is that piece beside it, in a row: `$display->row([$display->avatar(...), $display->text(...)])`. <PageLink href="/components/page/page-pieces/">Page pieces</PageLink> lists every piece.
+
+:::note[Coming from Filament]
+This is a `TextEntry`, with no type of data: there is no `money()`, `date()` or `numeric()`, and no `icon()` or `badge()` option. Your project writes the text, and an icon or a badge beside it is a piece of its own.
+:::
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `A display of the page [...] answered something that is not a list of pieces. [...]` | The function of the display returned something else | Return `[$display->text(...)->label('...'), ...]` |
+| `A text is shown in at least 1 line, and was given [...].` | `lineClamp()` below 1 | Give 1 or more |
+
+## In the Reference
+
+<PageLink href="/reference/screen/piece/text-piece/">TextPiece</PageLink>, <PageLink href="/reference/screen/display/display-factory/">DisplayFactory</PageLink> and <PageLink href="/reference/screen/piece/piece-factory/">PieceFactory</PageLink>.

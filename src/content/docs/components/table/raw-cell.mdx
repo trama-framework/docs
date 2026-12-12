@@ -11,7 +11,7 @@ A raw column draws each cell from pieces: a text, a badge, an icon, code, a new 
 
 <Example file="demo/app/GitHub/Commits/CommitTable.php" />
 
-The first column of the commits of the demo is the message, in two lines at most, and on the line under it its repository as a badge. `$column->raw()` takes the name of the column and a function that receives `$cell`, the `CellFactory`, and the row, of the type the source answers, and returns the pieces of the cell. The pull requests of the demo draw their title the same way:
+The first column of the commits of the demo is the message, in two lines at most, and on the line under it its repository as a badge. `$column->raw()` takes the name of the column and a function that receives `$cell`, the `CellFactory`, and the row, of the type the source answers, and returns the pieces of the cell. The pull requests of the demo draw their title the same way, and their author as an avatar beside a login, in a row:
 
 <Example file="demo/app/GitHub/PullRequests/PullRequestTable.php" />
 
@@ -29,15 +29,18 @@ The pieces a cell can hold are the ones every place shares. <PageLink href="/com
 | Method | What it does | Default |
 |---|---|---|
 | `$column->raw(string $name, Closure $pieces)` | A column whose cell is the pieces the function returns, in the order they are drawn. The name is the field of the column | |
-| `label(string $label)` | The label of the header | Made from the name: `message` is "Message" |
+| `label(string $label, ?Closure $style = null)` | The header, with the style of a label. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | Made from the name: `message` is "Message" |
 | `sortable()` | Shows the control to sort by the column. It sorts by the name of the column, as a text column does | Not sortable |
 | `wrap()` | The pieces break in lines where they need to, instead of widening the table | One line |
+| `verticalAlignment(VerticalAlignment\|Closure $alignment)` | Where the content of the cell stands in the height of its row, for every row or by row | `VerticalAlignment::Top` |
 
 **The name is the field of the column.** It gives the label, and it is what `sortable()` asks your API to sort by. The function reads whatever it wants of the row: in the commits, the message and the repository.
 
 **Pieces flow inline.** One piece follows the other on the same line, as words do. `$cell->newLine()` starts the pieces after it on a new line, and `$cell->separator()` draws a line across the cell between the pieces before it and the ones after it, with no space of its own around it unless `spacing(Size)` gives it one. A space between two pieces is a piece too: `$cell->text(' ')`.
 
 **A long text and a long badge are cut.** `$cell->text(...)->lineClamp(2)` shows a text in two lines at most: past the last one it is cut with an ellipsis, and the whole text is in its title. A badge longer than its place is cut with an ellipsis, and its whole text is in its title.
+
+**Pieces go together in a container.** A cell has the containers every place has: `$cell->row([...])` puts pieces side by side and places the group, `$cell->stack([...])` one under the other, and `$cell->grid()` and `$cell->section()` as on a page. An avatar beside a name is a row, which aligns the two with `verticalAlignment(VerticalAlignment::Center)` and parts them with `gap()`. See <PageLink href="/components/page/row-and-stack/">Row and stack</PageLink>.
 
 **An empty array draws the short dash**, as a missing value does.
 
@@ -52,6 +55,10 @@ This is the place of `TextColumn::html()`, `formatStateUsing()` returning HTML, 
 | `The column [...] has, at position [...] of its cell, a string, which is not a piece. A cell holds pieces only, and never HTML: write $cell->text(...) for a text.` | The function returned a string among its pieces. The message says `HTML (an Htmlable)` for HTML, and the type for anything else | Write `$cell->text(...)` for a text, and a piece for everything else |
 | `The column [...] has a function that answered something that is not a list of pieces: a [...]. It answers an array of pieces, such as [$cell->text(...), $cell->badge(...)].` | The function returned a string, a piece alone, or `null`, not an array | Return an array, even of one piece |
 | `A text is shown in at least 1 line, and was given [...].` | `lineClamp()` below 1 | Give 1 or more |
+| `A row of a cell has, at position [...], a string, which is not a piece. In a cell, a row and a stack hold pieces only: write $cell->text(...) for a text.` | A string inside a row or a stack of a cell | Write `$cell->text(...)` |
+| `A row of a cell holds nothing. A row holds at least one piece: $cell->row([$cell->text(...)]).` | An empty row or stack. The message says stack for a stack | Give it at least one piece |
+| `A section of a cell has, at position [...], a string, which is not a piece. [...]` | A string inside a section of a cell | Write `$cell->text(...)` |
+| `A row or a stack has newLine(), which breaks a line of pieces. [...]` | `newLine()` inside a row or a stack | Put a stack beside the row instead |
 
 ## In the Reference
 

@@ -63,7 +63,7 @@ The header of a column is written from its name: `name` becomes "Name". To write
 
 `->sortable()` puts in the header the control to sort by that column. <PageLink href="/components/table/pagination-and-sort/">Pagination and sort</PageLink> covers it.
 
-A text column can say more of how its text is drawn. [More of a column](#more-of-a-column), below, covers it.
+A column can say more of how it is drawn. [More of a column](#more-of-a-column), below, points to it.
 
 ### 4. Write the page
 
@@ -113,51 +113,9 @@ Open `/admin/customers`.
 
 ## More of a column
 
-A text column has more methods. None of the tables of the customers uses them; the tables of the panel of the demo over GitHub do.
-
-| Method | What it does |
-|---|---|
-| `format(Closure $format)` | Writes the text of each row from the row: a cut, a join of two properties, a translation |
-| `wrap()` | The text breaks in lines where it needs to, instead of staying on one line and widening the table: for a title or a message |
-| `badge(Color\|Closure $color)` | The text of each row in a small rounded label, on a background of its colour, so a state reads at a glance |
-| `avatar(string $property, Shape\|Closure $shape = Shape::Circle)` | A picture before the text of each row, at the address the property of the row gives |
-| `verticalAlignment(VerticalAlignment\|Closure $alignment)` | Where the text stands in the height of its row: `Top`, the default, `Center` or `Bottom` |
-
-This is the table of the commits of the dashboard of the demo, with `format()`, `wrap()` and `avatar()`:
+A column can do more than show its text: be a badge coloured by row, cut or join its text with `format()`, break in lines with `wrap()`, or draw an avatar beside a name from pieces. Each is on the page of its component: <PageLink href="/components/table/columns/">Columns</PageLink> for the text and the badge column and their options, and <PageLink href="/components/table/raw-cell/">Raw cell</PageLink> for a cell built from pieces. The table of the commits of the dashboard of the demo uses both:
 
 <Example file="demo/app/GitHub/Commits/CommitTable.php" />
-
-**`format()`** receives the row and answers the text, or `null` for a missing value, drawn as a short dash. The column of the commits cuts a long message to about one line, with `Str::limit()` of Laravel. Any change of what is shown is written so: a cut, a join of two properties, a translation, with the row in hand. The text is escaped as any value.
-
-It changes only what is shown. The sort and the filters ask your API by the name of the column, not by the text. A badge shows the formatted text, and its colour still comes from its own function. An avatar is not changed.
-
-![A table of the gallery of the demo in dark mode with the columns Name, Note and State: the names are joined with their city, "Ada Lovelace (London)"; the note of the first row is cut and ends in three dots; the second row has a short dash for a missing note; the states are badges](../../../assets/gallery-table-format.png)
-
-**`wrap()`** is for a long text, such as the message of a commit. Without it, a text stays on one line.
-
-![A table of the gallery of the demo in dark mode with the columns Title and State: the first title, long, breaks in two lines inside its column](../../../assets/gallery-table-wrap.png)
-
-**`badge()`** takes a colour for every row, or a function that receives the row and answers its colour. The colour is a meaning, `Color::Success`, `Color::Danger` and the others, and the theme of the panel gives its shades. The text of the badge is the text of the column, written by your project. A missing value draws no badge, and a short dash takes its place.
-
-The table of the pull requests of the dashboard, in `demo/app/GitHub/PullRequests/PullRequestTable.php`, gives each state its colour with a function of the row.
-
-![A table of the gallery of the demo in dark mode with the columns Title and State, where each state is a badge of its colour: Open in green, Draft in grey, Closed in red, Due soon in amber, In review in blue, Pinned in lime, Imported in grey, and a short dash for a row with no state](../../../assets/gallery-badge-column.png)
-
-**`avatar()`** takes the name of the property of the row that holds the address of the picture. Dots reach a nested value. The shape is the same for every row, or a function that receives the row and answers its shape. The column of the owner in `demo/app/GitHub/Repositories/RepositoryTable.php` answers the shape with a function of the row: `Shape::Rounded` for an organisation, and `Shape::Circle` for a person.
-
-![A table of the gallery of the demo in dark mode with the columns Owner and Name: the owner acme with a square picture with rounded corners, and acme-ana and acme-rui with their initials in a circle, each before its name](../../../assets/gallery-avatar-column.png)
-
-The picture is drawn at the size of the text. Trama keeps no picture and fetches none: the browser of the person loads it. With no address, or a picture that does not load, the initials of the text are drawn in its place. The picture is decoration: a screen reader reads the text.
-
-The avatar and its text are two columns: a text that breaks stays beside the avatar, and never goes under it.
-
-**`verticalAlignment()`** places the text, and its avatar, in the height of the row, which is the height of its tallest cell. Every cell is at the top unless a column says otherwise. It takes one alignment for every row, or a function that receives the row and answers its alignment. `VerticalAlignment` is an enum of Trama, in `Trama\Screen`. No column of the demo writes it, so this is typed by hand:
-
-```php title="A column in the middle of its row (fragment)"
-$column->text('owner')
-    ->avatar('ownerAvatarUrl')
-    ->verticalAlignment(VerticalAlignment::Center),
-```
 
 ## A page that belongs to no resource
 
@@ -172,7 +130,7 @@ The page is a class that extends `Page`, like the one of step 4. Nothing in it s
 ## What a list page cannot do yet
 
 - **No search across every column.** A table has pages, sorting, an empty state and <PageLink href="/components/table/table-filters/">filters</PageLink>, a text and a select. There is no `searchable()`.
-- **One kind of column.** A column is `text`. A page has two kinds of block, a table and a display, and the ones that place them, a grid, a stack and a section: <PageLink href="/guides/dashboard/">Build a dashboard</PageLink>.
+- **Three kinds of column**: text, badge and raw. A page has two kinds of block, a table and a display, and the containers that place them, a grid, a stack and a section: <PageLink href="/guides/dashboard/">Build a dashboard</PageLink>.
 - **No detail page and no edit page yet.**
 
 ## When it goes wrong

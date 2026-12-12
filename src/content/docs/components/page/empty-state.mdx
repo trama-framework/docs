@@ -34,7 +34,7 @@ An empty state answers a block that has nothing to show: a table with no records
 |---|---|---|
 | `$emptyState->title(string $title)` | Builds the empty state with its main sentence | |
 | `description(string $description)` | One supporting line, under the title | No description |
-| `icon(IconSet $icon)` | The icon drawn above the title: a case of `Icon`, or of an enum of your project that implements `IconSet` | No icon |
+| `icon(IconSet $icon, ?Closure $style = null)` | The icon drawn above the title: a case of `Icon`, or of an enum of your project that implements `IconSet`. Its style gives it a colour: `fn (IconStyle $icon) => $icon->color(Color::Warning)`. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No icon |
 | `emptyState(Closure $emptyState)` on a display block | What the display shows when its record is not there. The function receives the factory and the context of the page, and returns the empty state | The block fails |
 | `emptyState(EmptyStateFactory $emptyState, DataContext $context)` in a table class | What the table shows when its list has no records | "No records found." |
 

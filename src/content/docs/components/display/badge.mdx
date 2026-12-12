@@ -1,6 +1,6 @@
 ---
 title: Badge
-description: A short text in a small rounded label, on a background of its colour, so a state reads at a glance, in a display and in a column.
+description: A short text in a small rounded label, on a background of its colour, so a state reads at a glance, as a piece and as a column of a table.
 ---
 
 import Example from '../../../../components/Example.astro';
@@ -8,14 +8,11 @@ import GalleryExample from '../../../../components/GalleryExample.astro';
 import PageLink from '../../../../components/PageLink.astro';
 import ThemedPicture from '../../../../components/ThemedPicture.astro';
 
-A badge draws a short text in a small rounded label, on a background of its colour, so a state reads at a glance and takes little room. The text is the one your project wrote. The colour is a meaning, whose shades the theme gives. A missing value draws no badge.
+A badge draws a short text in a small rounded label, on a background of its colour, so a state reads at a glance and takes little room. The colour is a meaning, whose shades the theme gives. A text longer than its place is cut with an ellipsis, the whole text in its title. A missing text draws no badge: a short dash takes its place.
 
-<GalleryExample
-  story="Badge"
-  cases={['A missing value: no badge, its short dash', 'Each colour, in a column, by row']}
-/>
+<GalleryExample story="Badge" cases={['Each colour, in a display', 'A missing value: no badge, its short dash']} />
 
-In a display, `$display` is the `DisplayFactory` its function receives. In a table, `$column` is the `ColumnFactory` that `columns()` receives, and a function answers the colour of each row. The table of pull requests of the demo colours its state by row:
+A badge is a piece: `$display->badge()` in a display, `$block->badge()` on a page, `$cell->badge()` in a <PageLink href="/components/table/raw-cell/">raw cell</PageLink>. A whole column of badges is `$column->badge()`: the table of pull requests of the demo colours its state by row:
 
 <Example file="demo/app/GitHub/PullRequests/PullRequestTable.php" />
 
@@ -23,28 +20,26 @@ In a display, `$display` is the `DisplayFactory` its function receives. In a tab
 
 <ThemedPicture
   name="badge"
-  alt="The gallery screen Badge. Seven badges in a display, Imported, Draft, Team plan, Open, Due soon, Closed and In review, each in its colour; a badge beside a missing label drawn as a short dash; and a table of issues whose states are badges coloured by row, with no badge for a state nobody said."
+  alt="The gallery screen Badge. Seven badges in a display, Imported, Draft, Team plan, Open, Due soon, Closed and In review, each in its colour and with its label; a missing badge drawn as a short dash; and a table of issues whose states are badges coloured by row."
 />
 
 ## Methods
 
 | Where | Method | What it does | Default |
 |---|---|---|---|
-| A value | `badge(Color $color)` | The text in a badge of the colour | No badge |
-| A column | `badge(Color\|Closure $color)` | The text of each row in a badge. The colour holds for every row, or a function receives the row and answers its colour | No badge |
+| A piece | `badge(?string $text, Color $color = Color::Default)` | The text in a badge of the colour | |
+| A piece | `icon(IconSet $icon, ?Closure $style = null)` | An icon before the text, in the place a badge has for it | No icon |
+| A piece | `label(string $label, ?Closure $style = null)` | A label. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No label |
+| A column | `$column->badge(string $name, Color\|Closure $color = Color::Default)` | The text of each row in a badge. The colour holds for every row, or a function receives the row and answers its colour | |
 
-`Color` is an enum of Trama, in `Trama\Screen`: `Default`, `Muted`, `Primary`, `Success`, `Warning`, `Danger` or `Info`. In a column, a badge shows the text `format()` wrote. A badge goes with a <PageLink href="/components/display/colour/">swatch</PageLink>.
+A badge column has what a text column has: `format()`, `label()`, `sortable()`, `wrap()` and `verticalAlignment()`. See <PageLink href="/components/table/columns/">Columns</PageLink>. `Color` is an enum of Trama, in `Trama\Screen`.
 
 ## When it goes wrong
 
 | Message | Cause | What to do |
 |---|---|---|
-| `The column [...] has a badge whose function answered something that is not a Color: [...]` | The function of the badge returned something else | Return a `Color` |
-
-## Pieces
-
-A badge on its own, with no value, is a piece: `$display->badge()`, `$cell->badge()` in a <PageLink href="/components/table/raw-cell/">raw cell</PageLink>, or `$block->badge()`. <PageLink href="/components/page/page-pieces/">Page pieces</PageLink> lists every piece.
+| `The column [...] has a badge whose function answered something that is not a Color: [...]` | The function of the colour of a badge column returned something else | Return a `Color` |
 
 ## In the Reference
 
-<PageLink href="/reference/screen/display/display-value/">DisplayValue</PageLink>, <PageLink href="/reference/screen/table/text-column/">TextColumn</PageLink> and <PageLink href="/reference/screen/color/">Color</PageLink>.
+<PageLink href="/reference/screen/piece/badge-piece/">BadgePiece</PageLink>, <PageLink href="/reference/screen/table/badge-column/">BadgeColumn</PageLink> and <PageLink href="/reference/screen/color/">Color</PageLink>.

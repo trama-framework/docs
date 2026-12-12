@@ -1,53 +1,42 @@
 ---
 title: Colour
-description: A swatch, a small square of the colour the data gives, before the text of a value or of a cell, such as the colour of a label.
+description: A swatch, a small square of the colour the data gives, such as the colour of a label, beside the text it colours.
 ---
 
 import GalleryExample from '../../../../components/GalleryExample.astro';
 import PageLink from '../../../../components/PageLink.astro';
 import ThemedPicture from '../../../../components/ThemedPicture.astro';
 
-A swatch is a small square of a colour the data gives, before the text of a value or of a cell, such as the colour of a label. The colour is written as an API writes it in hexadecimal, with or without `#`: `d73a4a`, `#0e8a16`, `#fff`. A colour that is `null`, or not written so, draws no swatch, and the text stays.
+A swatch is a small square of a colour the data gives, such as the colour of a label. The colour is written as an API writes it in hexadecimal, with or without `#`: `d73a4a`, `#0e8a16`, `#fff`. A colour that is `null`, or not written so, draws nothing.
 
 <GalleryExample
   story="Colour"
-  cases={['In a display: alone or with a badge; none for a colour not written in hexadecimal; a missing value keeps its dash', 'In a column: the colour a function answers for each row, the labels of an issue tracker']}
+  cases={['In a display: alone or with a badge; none for a colour not written in hexadecimal; a missing value keeps its dash']}
 />
 
-In a display, `$display` is the `DisplayFactory` its function receives, and the colour is read from the record, such as `$label?->color`. In a table, `$column` is the `ColumnFactory` that `columns()` receives, and a function receives the row and answers its colour: `self::labelColor(...)` is such a function in the gallery, and `fn (Label $label): ?string => $label->color` is the same written inline.
+A swatch is a piece. Beside the name it colours, the two go in a <PageLink href="/components/page/row-and-stack/">row</PageLink>. In a table, a <PageLink href="/components/table/raw-cell/">raw cell</PageLink> holds the row, with `$cell->swatch()`.
 
 ## What it looks like
 
 <ThemedPicture
   name="colour"
-  alt="The gallery screen Colour. Labels in a display, each with a small square of its colour before its name: bug in red, good first issue in purple, done in green inside a green badge, wontfix in white; no square for a label with no colour; a missing label as a short dash. Under it, a table of labels with a square of the colour of each before its name."
+  alt="The gallery screen Colour. Labels in a display, each a small square of its colour beside its name: bug in red, good first issue in purple, done in green beside a green badge, wontfix in white; no square for a label with no colour; a missing name as a short dash."
 />
 
 ## Methods
 
-| Where | Method | What it does | Default |
-|---|---|---|---|
-| A value | `swatch(?string $color)` | A square of the colour before the text | No swatch |
-| A column | `swatch(Closure $color)` | A square of the colour a function answers for each row; `null` draws none for that row | No swatch |
+`swatch(?string $color)` builds the piece.
 
-The text stays: `format()` of a column can empty it when only the swatch is wanted. A swatch goes with a <PageLink href="/components/display/badge/">badge</PageLink>. An icon or an avatar with a swatch is refused, and so is an image.
+| Method | What it does | Default |
+|---|---|---|
+| `label(string $label, ?Closure $style = null)` | A label. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No label |
+
+<PageLink href="/components/page/page-pieces/">Page pieces</PageLink> lists every piece.
 
 :::note[Coming from Filament]
-This is the `ColorEntry` and the `ColorColumn`, written as a choice of a value and of a text column. The square stands before the text, which says what the colour is of.
+This is the `ColorEntry` and the `ColorColumn`, as a piece written beside the text it colours.
 :::
-
-## When it goes wrong
-
-| Message | Cause | What to do |
-|---|---|---|
-| `The value [...] of a display has both an icon and a swatch. [...]` | An icon and a swatch on one value. A column says the same with `The column [...]` | Write one of them |
-| `The value [...] of a display has both a swatch and an avatar. [...]` | A swatch and an avatar on one value | Write one of them |
-| `The column [...] has a swatch whose function answered something that is not a text or null: [...]` | The function returned something else | Return a string, or `null` |
-
-## Pieces
-
-A swatch on its own, with no value, is a piece: `$display->swatch()`, `$cell->swatch()` or `$block->swatch()`. <PageLink href="/components/page/page-pieces/">Page pieces</PageLink> lists every piece.
 
 ## In the Reference
 
-<PageLink href="/reference/screen/display/display-value/">DisplayValue</PageLink> and <PageLink href="/reference/screen/table/text-column/">TextColumn</PageLink>.
+<PageLink href="/reference/screen/piece/swatch-piece/">SwatchPiece</PageLink>.
