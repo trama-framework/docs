@@ -28,11 +28,12 @@ A badge is a piece: `$display->badge()` in a display, `$block->badge()` on a pag
 | Where | Method | What it does | Default |
 |---|---|---|---|
 | A piece | `badge(?string $text, Color $color = Color::Default)` | The text in a badge of the colour | |
+| A piece | `size(Size $size, ?Screen $from = null)`, `color(Color $color, ?Screen $from = null)` | How large the badge is, and its colour, by screen | The size of the text, the colour given |
 | A piece | `icon(IconSet $icon, ?Closure $style = null)` | An icon before the text, in the place a badge has for it | No icon |
 | A piece | `label(string $label, ?Closure $style = null)` | A label. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No label |
-| A column | `$column->badge(string $name, Color\|Closure $color = Color::Default)` | The text of each row in a badge. The colour holds for every row, or a function receives the row and answers its colour | |
+| A column | `$column->badge(string $name, ?Closure $color = null)` | The text of each row in a badge. The function receives the row and answers its `Color`; with none, every row has the colour of `color()` of the column, with `from: Screen` as everywhere | `Color::Default` |
 
-A badge column has what a text column has: `format()`, `label()`, `sortable()`, `wrap()` and `verticalAlignment()`. See <PageLink href="/components/table/columns/">Columns</PageLink>. `Color` is an enum of Trama, in `Trama\Screen`.
+A badge column draws the same badge piece, and has what a text column has: `format()`, `label()`, `sortable()`, `wrap()` and `verticalAlignment()`. See <PageLink href="/components/table/columns/">Columns</PageLink>. `Color` is an enum of Trama, in `Trama\Screen`.
 
 ## When it goes wrong
 

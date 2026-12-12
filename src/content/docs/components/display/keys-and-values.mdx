@@ -25,6 +25,9 @@ It is a piece: `$display->keyValues()` in a display, laid out here in a <PageLin
 | Method | What it does | Default |
 |---|---|---|
 | `keyValues(?array $entries, int $shown = 10)` | The map. `$shown` is how many lines are shown, at least 1 | 10 lines |
+| `size(Size $size, ?Screen $from = null)` | How large its lines are drawn | The size of the place |
+| `color(Color $color, ?Screen $from = null)`, `weight(Weight $weight, ?Screen $from = null)` | The colour and the weight of its lines | The ones of the place |
+| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Where its own lines stand, overriding the alignment it inherits | The one of its container |
 | `label(string $label, ?Closure $style = null)` | A label. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No label |
 
 A value is written as it is, a yes or no as `true` or `false`, and `null` as the short dash.

@@ -32,7 +32,7 @@ A grid places its items in columns, in the order written, as a grid of CSS does:
 
 `columns(int $columns, ?Screen $from = null)` says how many columns the grid has. With no screen it holds on every screen, as `grid-cols-3` does in CSS; with `from:` it holds from that screen up, as `md:grid-cols-3`. Written several times, the widest screen that applies wins. Under the smallest screen written, a grid with no columns on every screen is one column, its items in the written order.
 
-**Without `columns()`**, a grid has as many equal columns as items, from `Screen::Medium`, and one column under it.
+**Without `columns()`**, a grid has one column, as in CSS: its items one under the other. A grid writes the columns it wants, such as `->columns(3, from: Screen::Medium)`.
 
 **The screen is the width of the window.** A block in a narrow column of a wide screen follows the wide screen: a grid inside it keeps the columns it has there. Write, for that grid, what suits the room it is in; `columns(2)` with no screen keeps two columns on every screen.
 
@@ -65,29 +65,21 @@ An option that changes how something looks takes `from: Screen`: it holds from t
 
 <GalleryExample story="Grid" cases={['How things look changes by screen: a name large, extra large from Screen::Large; a number centered from Screen::Medium; a line with more space from Screen::Large']} />
 
-| Option | Of |
-|---|---|
-| `columns()` | A grid |
-| `span()`, `start()` | An item of a grid: a block, a piece or a container |
-| `size()` | A text, code, an image and an avatar, and a label |
-| `horizontalAlignment()` | A grid, a row and a stack, and a label |
-| `verticalAlignment()` | A grid, a row, a section, a table and a display |
-| `gap()` | A row and a stack |
-| `spacing()` | A separator |
-| `row([...], from:)` | A row, which is a stack under that screen |
+Every service takes it: the size, the colour, the weight, the alignments, the gap, the spacing, the columns, the span and the start, on every component that has them. <PageLink href="/components/page/page-pieces/#every-component-and-its-services">Every component and its services</PageLink> has the map, and `row([...], from:)` is a row from that screen up and a stack under it.
 
 ## Methods
 
 | Method | What it does | Default |
 |---|---|---|
 | `grid(array $items)` | Items in a grid, in the order written | |
-| `columns(int $columns, ?Screen $from = null)` | How many columns | As many equal columns as items, from `Screen::Medium` |
-| `stretch()` | Each item takes the height of the tallest of its row. What grows is what has a frame: a section, a table, a display, a stack | Each item has the height of what it holds |
+| `columns(int $columns, ?Screen $from = null)` | How many columns | One column |
+| `gap(Size $gap, ?Screen $from = null)` | The space between its items. A section and a display have it too | The space of the place |
+| `color()`, `size()`, `weight()`, each with `?Screen $from = null` | The colour, size and weight of the texts it holds, which they inherit unless they say their own. A section has them too | The ones of the place |
 | `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | The alignment of the text of its items, which they inherit, as `text-align` does | `HorizontalAlignment::Left` |
-| `verticalAlignment(VerticalAlignment $alignment, ?Screen $from = null)` | On a grid: where each item stands in the height of its row, when it does not stretch. On a section, a table or a display: where what it holds stands in the height it has | `VerticalAlignment::Top` |
+| `verticalAlignment(VerticalAlignment $alignment, ?Screen $from = null)` | On a grid: where each item stands in the height of its row: `Top`, `Center`, `Bottom`, or `Stretch`, each item as tall as the tallest of its row (what grows is what has a frame: a section, a table, a display, a stack). On a section, a table or a display: where what it holds stands in the height it has | `VerticalAlignment::Top` |
 | `section(array $items)` | Its items one under the other, in a box. It has at least one item | |
 | `title(string $title, ?Closure $style = null)` on a section | The head of the section, with an icon and a description when its style says them. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No head |
-| `flush()` on a section | Its blocks fill it from edge to edge, with no padding and no frame of their own. With more than one block, a line parts them. Refused inside a display | Padding around its blocks |
+| `flush()` on a section | Its blocks fill it from edge to edge, with no padding and no frame of their own. With more than one block, a line parts them. Refused inside a display | Padding around its blocks, and a table or a display keeps its frame |
 | `withPage()` | Everything inside comes ready with the page, instead of loading when it is seen. See <PageLink href="/components/page/loading-apart/">Loading apart</PageLink> | Loads when seen |
 
 Every option returns a copy. `HorizontalAlignment` and `VerticalAlignment` are enums of Trama, in `Trama\Screen`. A display that holds a section draws no frame of its own: its sections are its cards. Blocks one under the other as one item of a grid are a <PageLink href="/components/page/row-and-stack/">stack</PageLink>.

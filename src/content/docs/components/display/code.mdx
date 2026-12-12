@@ -28,6 +28,7 @@ Code is one of the <PageLink href="/components/page/page-pieces/">pieces every p
 |---|---|---|
 | `grammar(Grammar $grammar)` | The language the code is written in, for its colours | `Grammar::Plain`: the text as it is written, in one colour |
 | `size(Size $size, ?Screen $from = null)` | How large the code is drawn: `Small`, `Medium`, `Large` or `ExtraLarge` | The size of the place |
+| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Where its own lines stand, overriding the alignment it inherits | The one of its container |
 | `label(string $label, ?Closure $style = null)` | A label that names the code, such as "Payload". Hidden with `hide()`, a screen reader still reads it. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No label |
 
 | `Grammar` | The language |

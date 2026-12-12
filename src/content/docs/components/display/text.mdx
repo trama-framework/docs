@@ -30,19 +30,20 @@ In a display, `$display` is the `DisplayFactory` its function receives with the 
 | Method | What it does | Default |
 |---|---|---|
 | `size(Size $size, ?Screen $from = null)` | How large the text is drawn: `Small`, `Medium`, `Large` or `ExtraLarge`. A label keeps its own size | The size of the place |
-| `weight(Weight $weight)` | How heavy its letters are: `Normal`, `Medium` or `Bold` | The weight of the place |
-| `color(Color $color)` | What its colour means: `Default`, `Muted`, `Primary`, `Success`, `Warning`, `Danger` or `Info`. The theme gives the shade | The colour of the place |
+| `weight(Weight $weight, ?Screen $from = null)` | How heavy its letters are: `Normal`, `Medium` or `Bold` | The weight of the place |
+| `color(Color $color, ?Screen $from = null)` | What its colour means: `Default`, `Muted`, `Primary`, `Success`, `Warning`, `Danger` or `Info`. The theme gives the shade | The colour of the place |
+| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Where its own lines stand: `Left`, `Center` or `Right`. It overrides the alignment it inherits from its container | The one of its container |
 | `lineClamp(int $lines)` | The text in so many lines at most, cut with an ellipsis, the whole text in its title | Every line |
 | `label(string $label, ?Closure $style = null)` | A label that names the text: above it, below it with `below()`, or hidden with `hide()`. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No label |
 | `span()`, `start()` | Its place in a <PageLink href="/components/page/grid/#an-item">grid</PageLink> | One column |
 
 `Size`, `Weight`, `Color` and `Screen` are enums of Trama, in `Trama\Screen`. `from:` holds an option from that screen up: <PageLink href="/components/page/grid/#by-screen">By screen</PageLink>. Every option returns a copy.
 
-**Where a text stands is said by its container.** A text has no alignment of its own: a <PageLink href="/components/page/row-and-stack/">stack or a row</PageLink>, a grid or a section places it, and aligns its text, which the text inherits.
+**A container places a text, and the text aligns its own lines.** A <PageLink href="/components/page/row-and-stack/">stack or a row</PageLink>, a grid or a section places the text and passes it the alignment of its text, with its colour, size and weight, as CSS does. A text that says its own keeps it: its `horizontalAlignment()` aligns its own lines, and overrides the one it inherits.
 
 <GalleryExample
   story="Display"
-  cases={['At the left, the default, in the center and at the right: a stack places its texts, and their labels align with them']}
+  cases={['At the left, the default, in the center and at the right: a stack places its texts, and their labels align with them', 'A text aligns its own lines, and overrides the alignment it inherits: in the center in a stack at the left, at the right in a stack in the center']}
 />
 
 **An icon, an avatar, a badge or a swatch by a text** is that piece beside it, in a row: `$display->row([$display->avatar(...), $display->text(...)])`. <PageLink href="/components/page/page-pieces/">Page pieces</PageLink> lists every piece.

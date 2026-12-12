@@ -29,16 +29,13 @@ A text field takes one line of text. Its label is made from its name unless it i
 
 | Method | What it does | Default |
 |---|---|---|
-| `label(string $label)` | The label | Made from the name: `billingAddress.zipCode` is "Zip code" |
+| `label(string $label, ?Closure $style = null)` | The label | Made from the name: `billingAddress.zipCode` is "Zip code" |
 | `placeholder(string $placeholder)` | The text shown inside the field while it is empty | None |
 | `type(TextType $type)` | The kind of text it takes. See <PageLink href="/components/form/text-types/">Text types</PageLink> | `TextType::Text` |
 | `required()` | Marks the field as required, for the person. Your API still validates | Not required |
 | `disabled()` | Shows the value and does not let the person change it | Enabled |
-| `hint(string $text)` | An (i) next to the label, with the text in a tooltip | None |
-| `prefix(string $text)` | A short text inside the box, before the value, only to be read | None |
-| `suffix(string $text)` | A short text inside the box, after the value | None |
-| `prefixIcon(Icon $icon)` | An icon inside the box, before the value | None |
-| `suffixIcon(Icon $icon)` | An icon inside the box, after the value | None |
+| `hint(string $text, ?Closure $style = null)` | An (i) next to the label, with the text in a tooltip. Its style, `HintStyle`, gives the text a size, a colour, a weight and an alignment. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | None |
+| `affix(AffixPosition $position, Closure $style)` | A short text, an icon, or both, inside the box, before the value with `AffixPosition::Prefix` or after it with `AffixPosition::Suffix`, only to be read. The function writes them: `fn (AffixStyle $affix) => $affix->icon(Icon::Envelope)->text('Email')`, and their `color()` and `size()` | None |
 | `useView(string $view)` | Another Blade view for this field, at this place only. It receives the same `$data` | `trama::fields.text` |
 
 ## In the Reference

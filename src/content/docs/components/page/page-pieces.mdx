@@ -33,20 +33,41 @@ Every factory below has these methods. Each returns a piece, and every option re
 
 | Method | What it draws | Its options |
 |---|---|---|
-| `text(?string $text)` | A text, escaped. `null` or empty is a short dash. See <PageLink href="/components/display/text/">Text</PageLink> | `size()`, `color()`, `weight()`, `lineClamp()` |
-| `icon(IconSet $icon)` | An icon, at the size of the text. See <PageLink href="/components/display/icon/">Icon</PageLink> | `color()` |
-| `badge(?string $text, Color $color = Color::Default)` | A text in a small rounded label. See <PageLink href="/components/display/badge/">Badge</PageLink> | `icon()` |
+| `text(?string $text)` | A text, escaped. `null` or empty is a short dash. See <PageLink href="/components/display/text/">Text</PageLink> | `size()`, `color()`, `weight()`, `horizontalAlignment()`, `lineClamp()` |
+| `icon(IconSet $icon)` | An icon, at the size of the text. See <PageLink href="/components/display/icon/">Icon</PageLink> | `size()`, `color()` |
+| `badge(?string $text, Color $color = Color::Default)` | A text in a small rounded label. See <PageLink href="/components/display/badge/">Badge</PageLink> | `size()`, `color()`, `icon()` |
 | `image(?string $url, string $alternative)` | A picture at the address. See <PageLink href="/components/display/image/">Image</PageLink> | `size()` |
 | `avatar(?string $url, string $name, Shape $shape = Shape::Circle)` | The small picture of a person or of an organisation. See <PageLink href="/components/display/avatar/">Avatar</PageLink> | `size()` |
-| `swatch(?string $color)` | A small square of a colour. See <PageLink href="/components/display/colour/">Colour</PageLink> | |
-| `code(?string $code)` | Code, as it is written. See <PageLink href="/components/display/code/">Code</PageLink> | `grammar()`, `size()` |
-| `keyValues(?array $entries, int $shown = 10)` | A map, a key and its value in each line. See <PageLink href="/components/display/keys-and-values/">Keys and values</PageLink> | |
-| `separator()` | A line across the place, with no space of its own around it | `spacing(Size $spacing, ?Screen $from = null)`: the space above and under it |
+| `swatch(?string $color)` | A small square of a colour. See <PageLink href="/components/display/colour/">Colour</PageLink> | `size()` |
+| `code(?string $code)` | Code, as it is written. See <PageLink href="/components/display/code/">Code</PageLink> | `grammar()`, `size()`, `horizontalAlignment()` |
+| `keyValues(?array $entries, int $shown = 10)` | A map, a key and its value in each line. See <PageLink href="/components/display/keys-and-values/">Keys and values</PageLink> | `size()`, `color()`, `weight()`, `horizontalAlignment()` |
+| `separator()` | A line across the place, with no space of its own around it | `spacing()`: the space above and under it |
 | `newLine()` | The pieces after it start on a new line. Only in a cell, outside a row and a stack | |
 
-Every piece but a separator and a new line takes a `label()`, and every piece takes `span()` and `start()` in a grid. `size()`, `spacing()` and the alignments take `from: Screen`: <PageLink href="/components/page/grid/#by-screen">By screen</PageLink>.
+Every piece but a separator and a new line takes a `label()`, and every piece takes `span()` and `start()` in a grid.
 
 **An icon, a badge or an image is always a piece.** A text has no option that draws an icon, an avatar, a badge or a swatch beside it: the two pieces go in a row, `$display->row([$display->icon(Icon::Star), $display->text('Starred')])`, which places them together.
+
+## Every component and its services
+
+A behaviour, such as a size, a colour or an alignment, is written once and given to every component it applies to, the same way. **Every one of them takes `from: Screen`**: it holds from that screen up, and on every screen without it (<PageLink href="/components/page/grid/#by-screen">By screen</PageLink>).
+
+| Part or component | Services |
+|---|---|
+| Text | `size()`, `color()`, `weight()`, `horizontalAlignment()` of its own lines, `lineClamp()` |
+| Keys and values | `size()`, `color()`, `weight()`, `horizontalAlignment()` of their own lines |
+| Code | `size()`, `horizontalAlignment()` of its own lines; its colours come from its `grammar()` |
+| Badge | `size()`, `color()`, `icon()` |
+| Icon | `size()`, `color()` |
+| Image, avatar, swatch | `size()` |
+| Separator | `spacing()` |
+| <PageLink href="/components/page/row-and-stack/">Row, stack</PageLink>, <PageLink href="/components/page/grid/">grid, section</PageLink> | `color()`, `size()`, `weight()`, which their items inherit, as CSS does; `horizontalAlignment()` of the group and of the text it passes on; `verticalAlignment()`; `gap()`. A row also `wrap()` |
+| A display | `verticalAlignment()`, `gap()` |
+| <PageLink href="/components/table/columns/">A column of a table</PageLink> | `horizontalAlignment()` and `verticalAlignment()` of its cells, `wrap()`; a text or badge column also `color()`. Its header is a label |
+| <PageLink href="/components/page/labels-and-titles/">A label, a title, a hint</PageLink> | `size()`, `color()`, `weight()`, `horizontalAlignment()`; a label also `hide()`, `below()`, `icon()`; a title also `icon()`, `description()` |
+| An affix of a field | `text()`, `icon()`, `color()`, `size()` |
+
+**Where an option is written.** An option of the component in hand is chained on it: `$display->text($name)->size(Size::Large)`. An option of a part is written in the function of that part: `->label('Followers', fn (LabelStyle $label) => $label->below())`. A component never takes its own options in a function, and an argument never takes two types: a look that changes by row of a table is a raw cell, not a function given to `color()`.
 
 ## Where they go
 

@@ -36,12 +36,12 @@ A page has no form yet. A radio is placed today as a <PageLink href="/components
 | Radio | `options(array $options)` | The options, as value => label, in the order they are shown. There is at least one | None |
 | Radio | `selected(string $value)` | For a filter: the option that comes chosen when the screen opens. A radio takes what a <PageLink href="/components/form/select/">select</PageLink> takes, `optionsFrom()` and `selectedFirst()` among it | Nothing chosen |
 | Radio | `buttons()` | The options drawn as buttons side by side. See <PageLink href="/components/form/toggle-buttons/">Toggle buttons</PageLink> | Round buttons |
-| Both | `label(string $label)` | The label beside the box, or the legend of the group | Made from the name |
+| Both | `label(string $label, ?Closure $style = null)` | The label beside the box, or the legend of the group | Made from the name |
 | Both | `required()` | Marks the field as required, for the person. Your API still validates | Not required |
 | Both | `disabled()` | Shows the value and does not let the person change it | Enabled |
-| Both | `hint(string $text)` | An (i) next to the label, with the text in a tooltip | None |
+| Both | `hint(string $text, ?Closure $style = null)` | An (i) next to the label, with the text in a tooltip. Its style, `HintStyle`, gives the text a size, a colour, a weight and an alignment. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | None |
 
-A prefix and a suffix are drawn by a text field and a select only: on a checkbox or a radio they are refused. There is no list of checkboxes yet.
+An affix, `affix()`, is drawn by a text field and a select only: on a checkbox or a radio they are refused. There is no list of checkboxes yet.
 
 :::note[Coming from Filament]
 These are `Checkbox` and `Radio`. There is no `Toggle` and no `CheckboxList` yet.
@@ -52,7 +52,7 @@ These are `Checkbox` and `Radio`. There is no `Toggle` and no `CheckboxList` yet
 | Message | Cause | What to do |
 |---|---|---|
 | `The radio [...] has no option. Write them with options(['value' => 'Label', ...]).` | A radio with no `options()`, or an empty list | Give it its options |
-| `The field [...], at [...], has a prefix or a suffix, which a checkbox does not draw. A prefix and a suffix stand inside the box of a text field or of a select; say it in the label or in hint() instead.` | `prefix()`, `suffix()`, `prefixIcon()` or `suffixIcon()` on a checkbox, or the same with `radio` | Say it in the label, or in `hint()` |
+| `The field [...], at [...], has affix(), which a checkbox does not draw. An affix stands inside the box of a text field or of a select; say it in the label or in hint() instead.` | `affix()` on a checkbox, or the same with `radio` | Say it in the label, or in `hint()` |
 
 ## In the Reference
 

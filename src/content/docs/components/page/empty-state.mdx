@@ -32,9 +32,7 @@ An empty state answers a block that has nothing to show: a table with no records
 
 | Method | What it does | Default |
 |---|---|---|
-| `$emptyState->title(string $title)` | Builds the empty state with its main sentence | |
-| `description(string $description)` | One supporting line, under the title | No description |
-| `icon(IconSet $icon, ?Closure $style = null)` | The icon drawn above the title: a case of `Icon`, or of an enum of your project that implements `IconSet`. Its style gives it a colour: `fn (IconStyle $icon) => $icon->color(Color::Warning)`. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No icon |
+| `$emptyState->title(string $title, ?Closure $style = null)` | Builds the empty state with its main sentence. Its style, `TitleStyle`, gives it an icon above it and a line under it: `fn (TitleStyle $title) => $title->icon(Icon::Clock)->description('...')`. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No icon and no description |
 | `emptyState(Closure $emptyState)` on a display block | What the display shows when its record is not there. The function receives the factory and the context of the page, and returns the empty state | The block fails |
 | `emptyState(EmptyStateFactory $emptyState, DataContext $context)` in a table class | What the table shows when its list has no records | "No records found." |
 
@@ -51,7 +49,7 @@ The list "Activity" of the demo always has records, so its empty state is not se
 A list that is empty because of its filters shows "No results" instead, with a button that clears them: <PageLink href="/components/table/table-filters/#a-list-with-no-results">A list with no results</PageLink>. An empty state has no buttons yet.
 
 :::note[Coming from Filament]
-`emptyStateHeading()`, `emptyStateDescription()` and `emptyStateIcon()` are the title, the description and the icon of what `emptyState()` of the table returns.
+`emptyStateHeading()`, `emptyStateDescription()` and `emptyStateIcon()` are the title of what `emptyState()` of the table returns, and the description and the icon of its style.
 :::
 
 ## In the Reference

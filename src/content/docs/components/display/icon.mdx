@@ -29,7 +29,8 @@ In a display it is `$display->icon()`, on a page `$block->icon()`, and in a <Pag
 
 | Method | What it does | Default |
 |---|---|---|
-| `color(Color $color)` | What the colour of the icon means | The colour of the place |
+| `size(Size $size, ?Screen $from = null)` | How large the icon is | The size of the text |
+| `color(Color $color, ?Screen $from = null)` | What the colour of the icon means | The colour of the place |
 | `label(string $label, ?Closure $style = null)` | A label. Hidden with `hide()`, it is what a screen reader reads in place of the icon | No label: decoration |
 
 :::note[Coming from Filament]

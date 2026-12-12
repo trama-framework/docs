@@ -34,11 +34,19 @@ A row puts its items side by side, and a stack one under the other, with no box 
 
 **`gap()` is the space between its items**, on the scale of the panel. By default, the space of the place.
 
+**`color()`, `size()` and `weight()` of a container** reach the texts it holds, as CSS does, and a text that says its own keeps it. **A row does not wrap** unless it says `wrap()`: then its items go on a new line where they do not fit, as a row of badges does.
+
+<GalleryExample story="RowAndStack" cases={['A stack gives its text a colour, a size and a weight, which its texts inherit, and one that says its own keeps it; a row of badges goes on a new line where they do not fit']} />
+
+**A text aligns its own lines** with its own `horizontalAlignment()`, which overrides the one it inherits: <PageLink href="/components/display/text/">Text</PageLink>.
+
+**A container has no label**: it is structure. The title of a group is the one of a <PageLink href="/components/page/grid/">section</PageLink>.
+
 **A row from a screen.** `row([...], from: Screen::Medium)` is a row from that screen up, and a stack under it:
 
 <GalleryExample story="RowAndStack" cases={['A row from Screen::Medium: a stack under it']} />
 
-**On a page**, a stack of blocks is one item of a <PageLink href="/components/page/grid/">grid</PageLink>: in a grid that stretches, the stack is as tall as the tallest of its row, and each block in it shares that height.
+**On a page**, a stack of blocks is one item of a <PageLink href="/components/page/grid/">grid</PageLink>: in a grid written `->verticalAlignment(VerticalAlignment::Stretch)`, the stack is as tall as the tallest of its row, and each block in it shares that height.
 
 ## Methods
 
@@ -47,9 +55,10 @@ A row puts its items side by side, and a stack one under the other, with no box 
 | `row(array $items, ?Screen $from = null)` | The items side by side, in the order written. With `from:`, a row from that screen up and a stack under it | |
 | `stack(array $items)` | The items one under the other | |
 | `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Where the group stands across its room, and the alignment of its text, which its items inherit: `Left`, `Center` or `Right` | `HorizontalAlignment::Left` |
-| `verticalAlignment(VerticalAlignment $alignment, ?Screen $from = null)` | Where the items of a row stand against one another: `Top`, `Center` or `Bottom` | `VerticalAlignment::Top` |
+| `verticalAlignment(VerticalAlignment $alignment, ?Screen $from = null)` | Where the items of a row stand against one another: `Top`, `Center`, `Bottom`, or `Stretch` for each as tall as the tallest | `VerticalAlignment::Top` |
 | `gap(Size $gap, ?Screen $from = null)` | The space between its items | The space of the place |
-| `label(string $label, ?Closure $style = null)` | A label for the group. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No label |
+| `color(Color $color, ?Screen $from = null)`, `size(Size $size, ?Screen $from = null)`, `weight(Weight $weight, ?Screen $from = null)` | The colour, size and weight of the texts it holds, which they inherit unless they say their own | The ones of the place |
+| `wrap()` on a row | Its items go on a new line where they do not fit | One line |
 
 `from:` holds the option from that screen up: <PageLink href="/components/page/grid/#by-screen">By screen</PageLink>. Every option returns a copy, so a container can be written once and changed in two places. `HorizontalAlignment`, `VerticalAlignment`, `Size` and `Screen` are enums of Trama, in `Trama\Screen`.
 
@@ -63,7 +72,6 @@ This is what `Flex`, `Group` and the alignment of a schema do, as two containers
 |---|---|---|
 | `The page [...] has a stack with nothing in it. A stack holds at least one block or piece: [...]` | `row([])` or `stack([])` on a page. In a display the message starts `A display of the page [...]`, and in a cell `A row of a cell holds nothing.` | Give it at least one item |
 | `A row or a stack has newLine(), which breaks a line of pieces. [...]` | `newLine()` inside a row or a stack | Put a stack beside the row instead |
-| `The page [...] has a stack with a label that holds a block. A label names pieces: [...]` | A container of blocks has a label | Give it no label, or put the blocks in a section with a title |
 | `A row of a cell has, at position [...], a string, which is not a piece. [...]` | A string inside a row or a stack of a cell | Write `$cell->text(...)` |
 
 ## In the Reference

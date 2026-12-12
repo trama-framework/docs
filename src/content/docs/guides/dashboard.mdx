@@ -45,11 +45,11 @@ A grid, a stack and a section hold what their place holds: blocks on a page, and
 
 ### 2. Put blocks in a grid
 
-`$block->grid([...])` places its blocks in columns, in the order written. `->columns(3, from: Screen::Medium)` says the first grid of the dashboard has three columns from a medium screen up, 48rem; under it, everything stacks. The stack takes two of them from the same screen, `->span(2, from: Screen::Medium)`. The second grid has five columns from the same screen, and its sections take three and two. The third writes no `columns()`: it has as many equal columns as blocks, two, from `Screen::Medium`.
+`$block->grid([...])` places its blocks in columns, in the order written. `->columns(3, from: Screen::Medium)` says the first grid of the dashboard has three columns from a medium screen up, 48rem; under it, a grid with no columns on every screen is one column, and everything stacks. The stack takes two of them from the same screen, `->span(2, from: Screen::Medium)`. The second grid has five columns from the same screen, and its sections take three and two, and the third has two. A grid with no `columns()` has one column.
 
 **The screen is the width of the window.** A grid in a narrow column of a wide screen keeps the columns of the wide screen, so the page writes, for each grid, what suits the room it is in: inside the account, Login and Since are always side by side, `->columns(2)` with no screen. <PageLink href="/components/page/grid/#by-screen">By screen</PageLink> has every option that takes `from: Screen`.
 
-**Items of one height.** `->stretch()` gives each item of a row the height of the tallest of it: the account is as tall as the stack beside it. What grows is what has a frame: a section, a table, a display, a stack.
+**Items of one height.** `->verticalAlignment(VerticalAlignment::Stretch)` gives each item of a row the height of the tallest of it: the account is as tall as the stack beside it. What grows is what has a frame: a section, a table, a display, a stack.
 
 <PageLink href="/components/page/grid/">Grid</PageLink> has every choice of a grid and of its items, and what is refused.
 
@@ -65,9 +65,9 @@ A display shows one record, with pieces. The dashboard has three displays: the a
 
 The function receives the factory of pieces and the record, and returns the pieces in the order they are drawn, laid out, when it wants, in `$display->grid()`, `$display->stack()`, `$display->row()` and `$display->section()`. **A text is already written**: `$display->text($account?->login)`. The display knows no type of data: the format of a number, of a date or of money is written by your project before the text is handed over. A text that is `null` or empty is missing: a short dash takes its place.
 
-**The account** is a stack, in the center, of the picture of the account over its name:
+**The account** holds its picture and its name, in the center of the card:
 
-- `$display->stack([...])->horizontalAlignment(HorizontalAlignment::Center)` places the two in the middle of the card and centers the text of the name, which it inherits. A piece has no alignment of its own: its container places it. <PageLink href="/components/page/row-and-stack/">Row and stack</PageLink> covers it.
+- A container with `->horizontalAlignment(HorizontalAlignment::Center)` places them in the middle and centers the text of the name, which it inherits; the name can still say its own. <PageLink href="/components/page/row-and-stack/">Row and stack</PageLink> and <PageLink href="/components/page/grid/">Grid</PageLink> cover it.
 - The name changes its size by screen: `->size(Size::Large)->size(Size::ExtraLarge, from: Screen::Large)` draws it large on a phone, and extra large from a large screen up.
 - A line across, `$display->separator()->spacing(Size::Medium)`, has no space of its own around it unless `spacing()` gives it one.
 - Login and Since are texts with a label, `->label('Login')`, in a grid of two.

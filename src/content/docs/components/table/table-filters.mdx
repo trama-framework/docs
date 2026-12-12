@@ -44,7 +44,7 @@ And the gallery, in each of its states:
 | `$config->filters->applyOnChange()` | Asks again as soon as a filter changes, with no "Apply". See [Apply as a field changes](#apply-as-a-field-changes) | `applyOnButton()` |
 | `$config->filters->labelsInside()` | No label above the fields. See [Labels inside the fields](#labels-inside-the-fields) | Labels above the fields |
 
-What a text field and a select can say of themselves, such as `hint()`, `prefix()` or `searchable()`, is on their own pages, and in [Explain a filter, and mark its box](#explain-a-filter-and-mark-its-box).
+What a text field and a select can say of themselves, such as `hint()`, `affix()` or `searchable()`, is on their own pages, and in [Explain a filter, and mark its box](#explain-a-filter-and-mark-its-box).
 
 ## Apply and clear
 
@@ -109,28 +109,31 @@ The tables of commits and of pull requests of the dashboard of the demo apply th
 
 ## Explain a filter, and mark its box
 
-A field can say more of itself, in three ways. No filter of the demo writes them, so the code below is typed by hand. The pictures are of the gallery of the demo.
+A field can say more of itself, with two parts: a hint, and an affix inside its box. No filter of the demo writes them, so the code below is typed by hand. The pictures are of the gallery of the demo.
 
-```php title="A hint, a prefix and a suffix (fragment)"
+```php title="A hint and affixes (fragment)"
 $field->select('repository')
     ->optionsFrom(RepositorySource::class, 'fullName', 'fullName')
     ->hint('Only the repositories you can push to.')
-    ->prefixIcon(Icon::Folder),
+    ->affix(AffixPosition::Prefix, fn (AffixStyle $affix) => $affix->icon(Icon::Folder)),
 
-$field->text('name')->prefixIcon(Icon::MagnifyingGlass),
+$field->text('name')->affix(AffixPosition::Prefix, fn (AffixStyle $affix) => $affix->icon(Icon::MagnifyingGlass)),
 
-$field->text('price')->prefix('USD')->suffix('/month'),
+$field->text('price')
+    ->affix(AffixPosition::Prefix, fn (AffixStyle $affix) => $affix->text('USD'))
+    ->affix(AffixPosition::Suffix, fn (AffixStyle $affix) => $affix->text('/month')),
 ```
 
 | Method | What it draws |
 |---|---|
-| `hint(string $text)` | An (i) next to the label of the field, with the text in a tooltip |
-| `prefix(string $text)`, `suffix(string $text)` | A short text inside the box, before or after the value |
-| `prefixIcon(Icon $icon)`, `suffixIcon(Icon $icon)` | An icon inside the box, before or after the value |
+| `hint(string $text, ?Closure $style = null)` | An (i) next to the label of the field, with the text in a tooltip |
+| `affix(AffixPosition $position, Closure $style)` | A short text, an icon, or both, inside the box, before the value (`Prefix`) or after it (`Suffix`) |
+
+<PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> has the styles of a hint and of an affix.
 
 **A hint** shows on hover and on focus by the keyboard, is read by a screen reader, and closes with Escape. What Trama itself has to say of a field, such as "Shows the first 100." of a select filled by a source, goes in the same tooltip, under your hint. With the labels inside the fields, the (i) goes inside the box, before the arrow.
 
-**A prefix and a suffix are only read.** Nothing happens on a click.
+**An affix is only read.** Nothing happens on a click.
 
 ![A text field of the gallery of the demo in dark mode with the label Price, a prefix before the value and a suffix after it, each in a part of the box of its own](../../../../assets/gallery-field-affixes.png)
 

@@ -35,12 +35,12 @@ A page has no form yet, and a colour field or a slider is not a filter of a tabl
 |---|---|---|---|
 | Slider | `range(int\|float $min, int\|float $max)` | The least and the most the slider reaches. The most is larger than the least | 0 to 100 |
 | Slider | `step(int\|float $step)` | How far one step goes, larger than 0 | 1 |
-| Both | `label(string $label)` | The label | Made from the name |
-| Both | `hint(string $text)` | An (i) next to the label, with the text in a tooltip | None |
+| Both | `label(string $label, ?Closure $style = null)` | The label | Made from the name |
+| Both | `hint(string $text, ?Closure $style = null)` | An (i) next to the label, with the text in a tooltip. Its style, `HintStyle`, gives the text a size, a colour, a weight and an alignment. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | None |
 | Both | `disabled()` | Shows the value and does not let the person change it | Enabled |
 | Both | `required()` | Marks the field as required, for the person. Your API still validates | Not required |
 
-A prefix and a suffix are drawn by a text field and a select only: on a colour field or a slider they are refused. There is no code editor.
+An affix, `affix()`, is drawn by a text field and a select only: on a colour field or a slider it is refused. There is no code editor.
 
 :::note[Coming from Filament]
 These are `ColorPicker` and `Slider`, drawn with the controls of the browser.
@@ -52,7 +52,7 @@ These are `ColorPicker` and `Slider`, drawn with the controls of the browser.
 |---|---|---|
 | `The slider [...] reaches from a least to a larger most, and was given [...] to [...].` | `range()` with a most not larger than the least | Give a larger most |
 | `The slider [...] moves in steps larger than 0, and was given [...].` | `step()` of 0 or less | Give a step larger than 0 |
-| `The field [...], at [...], has a prefix or a suffix, which a color does not draw. A prefix and a suffix stand inside the box of a text field or of a select; say it in the label or in hint() instead.` | `prefix()`, `suffix()`, `prefixIcon()` or `suffixIcon()` on a colour field, or the same with `slider` | Say it in the label, or in `hint()` |
+| `The field [...], at [...], has affix(), which a color does not draw. An affix stands inside the box of a text field or of a select; say it in the label or in hint() instead.` | `affix()` on a colour field, or the same with `slider` | Say it in the label, or in `hint()` |
 
 ## In the Reference
 

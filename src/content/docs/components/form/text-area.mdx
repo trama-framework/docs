@@ -35,12 +35,12 @@ A page has no form yet, and a text area is not a filter of a table, so no page o
 |---|---|---|
 | `rows(int $rows)` | How many lines the field shows before its text scrolls, at least 1 | 3 |
 | `placeholder(string $placeholder)` | The text shown inside the field while it is empty | None |
-| `label(string $label)` | The label | Made from the name |
+| `label(string $label, ?Closure $style = null)` | The label | Made from the name |
 | `required()` | Marks the field as required, for the person. Your API still validates | Not required |
 | `disabled()` | Shows the value and does not let the person change it | Enabled |
-| `hint(string $text)` | An (i) next to the label, with the text in a tooltip | None |
+| `hint(string $text, ?Closure $style = null)` | An (i) next to the label, with the text in a tooltip. Its style, `HintStyle`, gives the text a size, a colour, a weight and an alignment. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | None |
 
-A prefix and a suffix are drawn by a text field and a select only: on a text area they are refused.
+An affix, `affix()`, is drawn by a text field and a select only: on a text area it is refused.
 
 :::note[Coming from Filament]
 This is a `Textarea` with no `autosize()`: a fixed number of lines keeps the height of a form steady while the person types.
@@ -51,7 +51,7 @@ This is a `Textarea` with no `autosize()`: a fixed number of lines keeps the hei
 | Message | Cause | What to do |
 |---|---|---|
 | `The text area [...] shows at least 1 line, and was given [...].` | `rows()` below 1 | Give 1 or more |
-| `The field [...], at [...], has a prefix or a suffix, which a text area does not draw. A prefix and a suffix stand inside the box of a text field or of a select; say it in the label or in hint() instead.` | `prefix()`, `suffix()`, `prefixIcon()` or `suffixIcon()` on a text area | Say it in the label, or in `hint()` |
+| `The field [...], at [...], has affix(), which a text area does not draw. An affix stands inside the box of a text field or of a select; say it in the label or in hint() instead.` | `affix()` on a text area | Say it in the label, or in `hint()` |
 
 ## In the Reference
 

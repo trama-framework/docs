@@ -32,7 +32,7 @@ The pieces a cell can hold are the ones every place shares. <PageLink href="/com
 | `label(string $label, ?Closure $style = null)` | The header, with the style of a label. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | Made from the name: `message` is "Message" |
 | `sortable()` | Shows the control to sort by the column. It sorts by the name of the column, as a text column does | Not sortable |
 | `wrap()` | The pieces break in lines where they need to, instead of widening the table | One line |
-| `verticalAlignment(VerticalAlignment\|Closure $alignment)` | Where the content of the cell stands in the height of its row, for every row or by row | `VerticalAlignment::Top` |
+| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)`, `verticalAlignment(VerticalAlignment $alignment, ?Screen $from = null)` | Where the content of each cell stands across it and in the height of its row, for every row. A place that depends on the row is written with the pieces | `Left`, `Top` |
 
 **The name is the field of the column.** It gives the label, and it is what `sortable()` asks your API to sort by. The function reads whatever it wants of the row: in the commits, the message and the repository.
 

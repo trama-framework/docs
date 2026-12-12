@@ -33,7 +33,7 @@ The columns are what `columns()` of a table returns, built with `$column`, the `
 | Method | What it shows |
 |---|---|
 | `$column->text(string $name)` | The property as text |
-| `$column->badge(string $name, Color\|Closure $color = Color::Default)` | The property in a <PageLink href="/components/display/badge/">badge</PageLink>. The colour holds for every row, or a function receives the row and answers its colour. A badge column has everything a text column has |
+| `$column->badge(string $name, ?Closure $color = null)` | The property in a <PageLink href="/components/display/badge/">badge</PageLink>. The colour is data of the row: the function receives the row and answers its `Color`. With none, every row has the colour of `color()` of the column, `Color::Default` unless it says one, `->color(Color::Info)`. A badge column has everything a text column has |
 | `$column->raw(string $name, Closure $pieces)` | A cell built from pieces. See <PageLink href="/components/table/raw-cell/">Raw cell</PageLink> |
 
 ## Methods
@@ -45,13 +45,16 @@ Every function below receives the row, of the type the source answers, such as y
 | `label(string $label, ?Closure $style = null)` | Every column | The header. Its style is the one of a label: an icon, a size, a weight, an alignment. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | Made from the name: `billingAddress.zipCode` is "Zip code" |
 | `sortable()` | Every column | Shows the control to sort by this column. Your API sorts | Not sortable |
 | `format(Closure $format)` | Text, badge | The text of the cell, written from the row: a cut, a join, a translation. `null` is missing, drawn as a short dash. The sort and the filters still ask the API by the name of the column | The value of the property |
-| `color(Color\|Closure $color)` | Text, badge | What the colour of the text means, for every row or by row | The colour of the table |
+| `color(Color $color, ?Screen $from = null)` | Text, badge | What the colour of the text means, for every row | The colour of the table |
 | `wrap()` | Text, badge, raw | The text breaks in lines instead of widening the table | One line |
-| `verticalAlignment(VerticalAlignment\|Closure $alignment)` | Text, badge, raw | Where the content of the cell stands in the height of its row: `Top`, `Center` or `Bottom`, for every row or by row | `VerticalAlignment::Top` |
+| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Text, badge, raw | Where the content of each cell stands across it: `Left`, `Center` or `Right`. The header keeps the alignment of its label | `HorizontalAlignment::Left` |
+| `verticalAlignment(VerticalAlignment $alignment, ?Screen $from = null)` | Text, badge, raw | Where the content of each cell stands in the height of its row: `Top`, `Center` or `Bottom` | `VerticalAlignment::Top` |
 
-`Color` and `VerticalAlignment` are enums of Trama, in `Trama\Screen`. Every option returns a copy.
+`Color`, `HorizontalAlignment`, `VerticalAlignment` and `Screen` are enums of Trama, in `Trama\Screen`. Every option returns a copy.
 
-**The header and the cells are apart.** A column has no element of its own in HTML: its header and its cells each have their own alignment. The style of `label()` aligns the header, and nothing written for the cells reaches it.
+**The header and the cells are apart.** A column has no element of its own in HTML: its header and its cells each have their own alignment. `horizontalAlignment()` of the column aligns its cells; the style of `label()` aligns the header, `->label('Stars', fn (LabelStyle $label) => $label->horizontalAlignment(HorizontalAlignment::Right))`.
+
+**A look that changes by row is a raw cell.** `color()` and the alignments of a column hold for every row; a colour or a place that depends on the row is written in a <PageLink href="/components/table/raw-cell/">raw cell</PageLink>, with pieces. The colour of a badge column is data of the row, so its function answers the `Color` of each row.
 
 **An icon, an avatar, an image or a swatch in a cell** is a raw column with those pieces, in a row with the text: the column of the author of the pull requests above draws an avatar beside a login that way.
 
@@ -64,9 +67,7 @@ There are three kinds of column: text, badge and raw. There is no `IconColumn`, 
 | Message | Cause | What to do |
 |---|---|---|
 | `The column [...] has a format whose function answered something that is not a text or null: [...]` | The function of `format()` returned something else | Return a string, or `null` |
-| `The column [...] has a colour whose function answered something that is not a Color: [...]` | The function of `color()` returned something else | Return a `Color` |
 | `The column [...] has a badge whose function answered something that is not a Color: [...]` | The function of the colour of a badge column returned something else | Return a `Color` |
-| `The column [...] has a vertical alignment whose function answered something that is not a VerticalAlignment: [...]` | The function of `verticalAlignment()` returned something else | Return a `VerticalAlignment` |
 
 ## In the Reference
 

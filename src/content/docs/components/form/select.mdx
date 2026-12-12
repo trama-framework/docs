@@ -37,11 +37,11 @@ A select offers one choice from a list: a fixed one, written in the code, or the
 | `placeholder(string $placeholder)` | What the field shows while nothing is chosen | A text of Trama |
 | `selected(string $value)` | For a filter: the option that comes chosen when the screen opens | Nothing chosen |
 | `selectedFirst()` | For a filter: the first option comes chosen | Nothing chosen |
-| `label(string $label)` | The label | Made from the name |
+| `label(string $label, ?Closure $style = null)` | The label | Made from the name |
 | `required()` | Marks the field as required, for the person. Your API still validates | Not required |
 | `disabled()` | Shows the value and does not let the person change it | Enabled |
-| `hint(string $text)` | An (i) next to the label, with the text in a tooltip | None |
-| `prefix()`, `suffix()`, `prefixIcon()`, `suffixIcon()` | A short text or an icon inside the box, before or after the value | None |
+| `hint(string $text, ?Closure $style = null)` | An (i) next to the label, with the text in a tooltip. Its style, `HintStyle`, gives the text a size, a colour, a weight and an alignment. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | None |
+| `affix(AffixPosition $position, Closure $style)` | A short text, an icon, or both, inside the box, before or after the value, written in its style. See <PageLink href="/components/form/text-field/">Text field</PageLink> | None |
 
 ## Options read from a source
 
