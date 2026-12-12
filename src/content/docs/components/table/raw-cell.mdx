@@ -58,6 +58,7 @@ This is the place of `TextColumn::html()`, `formatStateUsing()` returning HTML, 
 | `A row of a cell has, at position [...], a string, which is not a piece. In a cell, a row and a stack hold pieces only: write $cell->text(...) for a text.` | A string inside a row or a stack of a cell | Write `$cell->text(...)` |
 | `A row of a cell holds nothing. A row holds at least one piece: $cell->row([$cell->text(...)]).` | An empty row or stack. The message says stack for a stack | Give it at least one piece |
 | `A section of a cell has, at position [...], a string, which is not a piece. [...]` | A string inside a section of a cell | Write `$cell->text(...)` |
+| `A grid of a cell has, at position [...], a string, which is not a piece. In a cell, a grid holds pieces only: write $cell->text(...) for a text.` | A string inside a grid of a cell | Write `$cell->text(...)` |
 | `A row or a stack has newLine(), which breaks a line of pieces. [...]` | `newLine()` inside a row or a stack | Put a stack beside the row instead |
 
 ## In the Reference

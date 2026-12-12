@@ -92,10 +92,10 @@ This is `Grid`, with `columns()` and `columnSpan()`, and `Section`. A screen is 
 
 | Message | Cause | What to do |
 |---|---|---|
-| `The page [...] has a block of a grid that takes 4 columns, and the grid has at most 3. A block takes from 1 column to the most the grid has: write ->span(3) or fewer, or give the grid more columns.` | A `span()` wider than the most columns the grid ever has. In a display the message says piece | Write a smaller span, or give the grid more columns |
+| `The page [...] has a block of a grid that takes 4 columns, and the grid has at most 3. A block takes from 1 column to the most the grid has: write ->span(3) or fewer, or give the grid more columns.` | A `span()` wider than the most columns the grid ever has. In a display the message starts `A display of the page [...]` and says piece | Write a smaller span, or give the grid more columns |
 | `The page [...] has a block of a grid that begins at the column [...], and the grid has at most [...]. [...]` | A `start()` past the last column | Begin at a column the grid has |
 | `The page [...] has a grid of 0 columns. A grid has at least one column: ->columns(3, from: Screen::Medium).` | `columns(0)` | Give the grid at least one column |
-| `The page [...] has a grid with no block. A grid places at least one block.` | `grid([])` | Give the grid at least one item |
+| `The page [...] has a grid with no block. A grid places at least one block.` | `grid([])`. In a display the message starts `A display of the page [...] has a grid...` | Give the grid at least one item |
 | `The page [...] has a section with nothing in it. A section groups at least one block: $block->section([$block->table(...)]).` | `section([])`. In a display the message says piece | Give it at least one item |
 | `A display of the page [...] has a section written flush(). [...]` | A section inside a display is written `flush()` | Take `flush()` away |
 

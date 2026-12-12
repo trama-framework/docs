@@ -78,7 +78,7 @@ A short choice reads best with its options in sight. A radio takes what a select
 
 <Example file="demo/app/GitHub/PullRequests/PullRequestTable.php" />
 
-Among the filters, the buttons stand on one line, at the height of a select, the width they need. Its label is above them, as the label of any filter; with [the labels inside the fields](#labels-inside-the-fields) it is read by a screen reader and not seen.
+A radio has no box, so it takes no `affix()`: in a filter it is refused, as in a form. Among the filters, the buttons stand on one line, at the height of a select, the width they need. Its label is above them, as the label of any filter; with [the labels inside the fields](#labels-inside-the-fields) it is read by a screen reader and not seen.
 
 <ThemedPicture
   name="table-filters-radio"
@@ -260,6 +260,7 @@ The first three stop the page with an error when it opens, before anything is dr
 | Message, or what you see | Cause | What to do |
 |---|---|---|
 | `The table [...] lists the field [...], a [...] in filters(). A filter is a text, a select or a radio: a TextField, a SelectField, a RadioField, or a class that extends one of them.` | `filters()` returns a field that is not a text, a select or a radio, or something that is not a field | Use `$field->text()`, `$field->select()` or `$field->radio()`. A boolean is a select or a radio of two options |
+| `The field [...], at [...], has affix(), which a radio does not draw. An affix stands inside the box of a text field or of a select; say it in the label or in hint() instead.` | A radio among the filters has `affix()` | Say it in the label, or in `hint()` |
 | `The table [...] lists two filters named [...] in filters(). Each filter has a name of its own.` | Two filters have the same name | Give each a name of its own: it is the name of its parameter |
 | `The table [...] says [...] comes selected in the filter [...], and that is not one of its options.` | The value given to `selected()` is not a key of `options()` | Write in `selected()` the value of the option, not its label |
 | The list does not change while a filter is filled | Filters are applied together | Press "Apply", or Enter in a text field |
