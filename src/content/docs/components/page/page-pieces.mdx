@@ -9,7 +9,7 @@ import ThemedPicture from '../../../../components/ThemedPicture.astro';
 
 What a page, a display and the cell of a raw column show is made of three things, the same in all three places:
 
-- **Pieces**: a text, an icon, a badge, an image, an avatar, a swatch, code, keys and values, a line across, a new line. Each has its own options, chained: `$display->text($name)->size(Size::Large)->weight(Weight::Bold)`.
+- **Pieces**: a text, a number, a boolean, a date, a reference, an icon, a badge, an image, an avatar, a swatch, code, keys and values, a line across, a new line. Each has its own options, chained: `$display->text($name)->size(Size::Large)->weight(Weight::Bold)`.
 - **Containers** that group pieces: a <PageLink href="/components/page/row-and-stack/">row and a stack</PageLink> and a <PageLink href="/components/page/grid/#a-section">section</PageLink>, in every place, and a <PageLink href="/components/page/grid/">grid</PageLink>, on a page only. A row and a stack place the group, a grid and a section place each item in its cell, and all four align the text.
 - **Parts** that never stand alone and never show by default: a label, a title, an icon in a fixed place. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink>.
 
@@ -34,6 +34,7 @@ Every factory below has these methods. Each returns a piece, and every option re
 | Method | What it draws | Its options |
 |---|---|---|
 | `text(?string $text)` | A text, escaped. `null` or empty is a short dash. See <PageLink href="/components/display/text/">Text</PageLink> | `size()`, `color()`, `weight()`, `horizontalAlignment()`, `lineClamp()` |
+| `number(int\|float\|null $number)`, `boolean(?bool $boolean)`, `date(?DateTimeImmutable $date)`, `dateTime(?DateTimeImmutable $date)`, `ref(?Ref $ref)` | A value of its type, drawn as a text: a number as PHP writes it, `true` or `false`, a day, a day and its hour, a reference by its label. `null` is a short dash. See <PageLink href="/components/display/text/#a-value-of-each-type">Text</PageLink> | The ones of a text |
 | `icon(IconSet $icon)` | An icon, at the size of the text. See <PageLink href="/components/display/icon/">Icon</PageLink> | `size()`, `color()` |
 | `badge(?string $text, Color $color = Color::Default)` | A text in a small rounded label. See <PageLink href="/components/display/badge/">Badge</PageLink> | `size()`, `color()`, `icon()` |
 | `image(?string $url, string $alternative)` | A picture at the address, with a skeleton while its file loads. See <PageLink href="/components/display/image/">Image</PageLink> | `size()`, `width()`, `height()`, `aspectRatio()`, `shape()` |
@@ -65,7 +66,7 @@ A behaviour, such as a size, a colour or an alignment, is written once and given
 | Separator | `spacing()` |
 | <PageLink href="/components/page/row-and-stack/">Row, stack</PageLink>, <PageLink href="/components/page/grid/">grid, section</PageLink> | `color()`, `size()`, `weight()`, which their items inherit, as CSS does; `horizontalAlignment()`, which places the group in a row and a stack and each item in its cell in a grid and a section, and sets the alignment of the text it passes on; `verticalAlignment()`; `gap()`. A row also `wrap()`, and a grid and a section `columns()` |
 | A display | `verticalAlignment()`, `gap()` |
-| <PageLink href="/components/table/columns/">A column of a table</PageLink> | `horizontalAlignment()` and `verticalAlignment()` of its cells, `wrap()`; a text or badge column also `color()`. Its header is a label |
+| <PageLink href="/components/table/columns/">A column of a table</PageLink> | `horizontalAlignment()` and `verticalAlignment()` of its cells, `wrap()`; every column but a raw one also `color()`. Its header is a label |
 | <PageLink href="/components/page/labels-and-titles/">A label, a title, a hint</PageLink> | `size()`, `color()`, `weight()`, `horizontalAlignment()`; a label also `hide()`, `below()`, `icon()`; a title also `icon()`, `description()` |
 | An affix of a field | `text()`, `icon()`, `color()`, `size()` |
 

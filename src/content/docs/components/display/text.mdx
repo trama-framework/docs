@@ -1,13 +1,13 @@
 ---
 title: Text
-description: A text your project already wrote, with its size, its weight, the meaning of its colour and a label that names it, in a display, on a page and in a cell.
+description: A text, with its size, its weight, the meaning of its colour and a label that names it, and the pieces that write a number, a boolean, a date and a reference, in a display, on a page and in a cell.
 ---
 
 import GalleryExample from '../../../../components/GalleryExample.astro';
 import PageLink from '../../../../components/PageLink.astro';
 import ThemedPicture from '../../../../components/ThemedPicture.astro';
 
-A text is the piece a display is mostly made of: a text your project already wrote, escaped, with its size, its weight and the meaning of its colour. A label names it, above it or below it. Trama formats nothing: a currency, a date or capitals are written before the text is handed over.
+A text is the piece a display is mostly made of: a text your project already wrote, escaped, with its size, its weight and the meaning of its colour. A label names it, above it or below it. A number, a boolean, a date and a reference to another record each have a piece of their type, which draws them as a text: [A value of each type](#a-value-of-each-type). What is your project's own way of writing, such as a currency or capitals, is written before the text is handed over.
 
 <GalleryExample
   story="Display"
@@ -20,7 +20,7 @@ In a display, `$display` is the `DisplayFactory` its function receives with the 
 
 <ThemedPicture
   name="display"
-  alt="The gallery screen Display. A display with no section, its texts one under the other with their labels and no frame around them; the same texts in a section titled Account, which is their box; a section with columns, a long name with twice the room of a login, over a number straight in the display; two sections one under the other, Account and Numbers; an avatar beside a name and an email with no box, over a section titled Order with its values in columns and two badges; texts in each size, weight and colour; a long name in a row with its avatar, at the top, in the middle and at the bottom; texts placed at the left, in the center and at the right by their stack; a text centered line by line, and a number and code at the right of a stack in the center; missing texts as a short dash; numbers with their labels under them, each in the center of its column; lines across the texts; and the skeleton of two numbers, a grey bar over each label."
+  alt="The gallery screen Display. A display with no section, its texts one under the other with their labels and no frame around them; the same texts in a section titled Account, which is their box; a section with columns, a long name with twice the room of a login, over a number straight in the display; two sections one under the other, Account and Numbers; an avatar beside a name and an email with no box, over a section titled Order with its values in columns and two badges; texts in each size, weight and colour; a long name in a row with its avatar, at the top, in the middle and at the bottom; texts placed at the left, in the center and at the right by their stack; a text centered line by line, and a number and code at the right of a stack in the center; missing texts as a short dash; a piece of each type of value, a text, a number, true, a day, a day and its hour and a reference in a section titled With a value, the same six with none in a section titled With none, each a short dash, and a large number beside the same value written with its separators; numbers with their labels under them, each in the center of its column; lines across the texts; and the skeleton of two numbers, a grey bar over each label."
 />
 
 ## Methods
@@ -46,10 +46,37 @@ In a display, `$display` is the `DisplayFactory` its function receives with the 
   cases={['At the left, the default, in the center and at the right: a stack places its texts, and their labels align with them', 'A text aligns its own lines, and overrides the alignment it inherits: in the center in a stack at the left, at the right in a stack in the center']}
 />
 
+## A value of each type
+
+A text piece takes a text. A value of another type has the piece of its type, in every place a text is written: a display, a page and a raw cell.
+
+<GalleryExample
+  story="Display"
+  cases={['A piece of each type of value, as its type writes it: a number, true or false, a day, a day and its hour, a reference, beside a text; and each with no value, a short dash']}
+/>
+
+| Method | What it draws |
+|---|---|
+| `number(int\|float\|null $number)` | The number as PHP writes it: `2409`, `0.5` |
+| `boolean(?bool $boolean)` | The words `true` or `false` |
+| `date(?DateTimeImmutable $date)` | The day of a date: "Dec 14, 2026". Over a date with an hour, its day |
+| `dateTime(?DateTimeImmutable $date)` | The day of a date and its hour: "Dec 14, 2026, 7:45 AM" |
+| `ref(?Ref $ref)` | A reference to another record, by its label |
+
+- **Each is a text piece.** It has every option of the table above: `$display->number($account?->followers)->size(Size::ExtraLarge)->color(Color::Muted)->label('Followers')`.
+- **Each takes a value of its type, or `null`.** Nothing is inferred from the value. `null` is missing: a short dash.
+- **A piece has no function.** The value is in the hands of whoever writes the piece, so another way to write it is a text: `$display->text(number_format($order->total, 2))`. Other words for a boolean are a text too, and an icon for it is the <PageLink href="/components/display/icon/">icon piece</PageLink>.
+- **A date is written as the columns write it**: in the language of the application, or as `TRAMA_DATE_FORMAT` and `TRAMA_DATETIME_FORMAT` say, with the hour the date has. <PageLink href="/components/table/columns/#dates">Dates</PageLink> covers the format and the time zone.
+- **These are the types of a value of PHP.** There is no piece for a type of your domain, such as money or an address: how those are written belongs to your project.
+
+The column of each type of a table draws its cells with these same pieces: <PageLink href="/components/table/columns/">Columns</PageLink>.
+
+## Beside a text
+
 **An icon, an avatar, a badge or a swatch by a text** is that piece beside it, in a row: `$display->row([$display->avatar(...), $display->text(...)])`. <PageLink href="/components/page/page-pieces/">Page pieces</PageLink> lists every piece.
 
 :::note[Coming from Filament]
-This is a `TextEntry`, with no type of data: there is no `money()`, `date()` or `numeric()`, and no `icon()` or `badge()` option. Your project writes the text, and an icon or a badge beside it is a piece of its own.
+This is a `TextEntry` whose formats are pieces of their own. Where a `TextEntry` has `numeric()`, `date()` and `dateTime()` as options, here a number is `number()` and a date is `date()` or `dateTime()`, beside `text()`. There is no `money()`: your project writes it as a text. There is no `icon()` or `badge()` option either: an icon or a badge beside a text is a piece of its own.
 :::
 
 ## When it goes wrong

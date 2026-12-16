@@ -33,13 +33,18 @@ A badge is a piece: `$display->badge()` in a display, `$block->badge()` on a pag
 | A piece | `label(string $label, ?Closure $style = null)` | A label. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No label |
 | A column | `$column->badge(string $name, ?Closure $color = null)` | The text of each row in a badge. The function receives the row and answers its `Color`; with none, every row has the colour of `color()` of the column, with `from: Screen` as everywhere | `Color::Default` |
 
-A badge column draws the same badge piece, and has what a text column has: `format()`, `label()`, `sortable()`, `wrap()` and `verticalAlignment()`. See <PageLink href="/components/table/columns/">Columns</PageLink>. `Color` is an enum of Trama, in `Trama\Screen`.
+A badge column draws the same badge piece, and has what every column has: `label()`, `sortable()`, `wrap()` and the two alignments. It reads a text only, and its `->icon()` puts an icon before the text of every badge. See <PageLink href="/components/table/columns/#a-badge-column">Columns</PageLink>. `Color` is an enum of Trama, in `Trama\Screen`.
+
+**The second argument of a badge column is its colour, and not its text.** In the column of each type of value, the second argument is a function that writes the text of the cell. A badge column has none: another text is a property of the model, a computed one when it is derived, as the state of the pull requests of the demo is.
+
+<Example file="demo/app/GitHub/PullRequests/PullRequest.php" />
 
 ## When it goes wrong
 
 | Message | Cause | What to do |
 |---|---|---|
-| `The column [...] has a badge whose function answered something that is not a Color: [...]` | The function of the colour of a badge column returned something else | Return a `Color` |
+| `The table [...]: the column [...] has a badge whose function answered something that is not a Color: [...]` | The function of the colour of a badge column answered something else | Answer a `Color` |
+| `The table [...]: the column [...] reads a text, and received a number.` | A badge column over a property that is not a text. The message says what the row had | Read a property that is a text. A text written from another value is a computed property of the model |
 
 ## In the Reference
 

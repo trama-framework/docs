@@ -31,8 +31,7 @@ A select offers one choice from a list: a fixed one, written in the code, or the
 | Method | What it does | Default |
 |---|---|---|
 | `options(array $options)` | The options, as value => label, in the order they are shown | None |
-| `optionsFrom(string $sourceClass, string $value, string $label)` | For a filter: the options are the records a source answers, the first page of it. `$value` and `$label` name two properties of a record | None |
-| `format(Closure $format)` | With `optionsFrom()` only: the label of each option, written from its record | The property `$label` names |
+| `optionsFrom(string $sourceClass, string $value, string $label)` | For a filter: the options are the records a source answers, the first page of it. `$value` and `$label` name two properties of a record, computed ones too | None |
 | `searchable()` | A text that narrows the list as the person types, in the browser | Not searchable |
 | `placeholder(string $placeholder)` | What the field shows while nothing is chosen | A text of Trama |
 | `selected(string $value)` | For a filter: the option that comes chosen when the screen opens | Nothing chosen |
@@ -59,17 +58,16 @@ A select whose options are not written in the code takes them from a source: the
 
 The two are the same here: a repository is chosen by its full name, `acme/loom`. They can differ. The filter of the owner of the list of repositories of the panel, in `demo/app/GitHub/Repositories/RepositoryTable.php`, is written `->optionsFrom(OwnerSource::class, 'id', 'login')`: the id is sent, and the login is read.
 
-**The label of an option can be written from the record.** `->format()` receives each record and answers the text of its option. It is the label in the list and the text of the chosen option in the box, and `searchable()` looks in it. The value sent to your API and kept in the address is still the one `optionsFrom()` names. No select of the demo writes it:
+**The label of an option can be a computed property.** `label` names a property of the model, so a label that is written from the record, such as a name with its id, is a <PageLink href="/guides/list-page/#a-computed-property">computed property</PageLink> of the model, and the select names it. It is the label in the list and the text of the chosen option in the box, and `searchable()` looks in it. The value sent to your API and kept in the address is still the one `value` names. A select has no `format()`. No select of the demo has such a label; this is the one of the gallery, and the model of its source:
 
-```php title="A select whose labels are written from the record (fragment)"
-$field->select('repository')
-    ->optionsFrom(RepositorySource::class, 'fullName', 'fullName')
-    ->format(fn (Repository $repository): string => "{$repository->fullName} ({$repository->visibility})"),
-```
+<GalleryExample
+  story="TableFilters"
+  cases={['A select from a source whose label is a computed property of its model: the box and the list show it']}
+/>
 
-![A row of filters of the gallery of the demo in dark mode with the select City, whose chosen option reads "Lisbon (lisbon)", written by format() from the record, and the buttons Apply and Clear](../../../../assets/gallery-select-format.png)
+<Example file="packages/trama/src/Screen/Gallery/GalleryCity.php" />
 
-`format()` is only for a select with `optionsFrom()`: a list written with `options()` is written as it is to be shown.
+![A table of the gallery of the demo in dark mode, with one filter, the select City, whose chosen option reads "Lisbon (lisbon)", the name of the city with its id, a computed property of its model, beside the buttons Apply and Clear; under it, the table has no results](../../../../assets/gallery-select-computed-label.png)
 
 **The source is asked once, for its first page, when the screen is built.** It is asked with no size, so the call carries the `$config->request->pageSize()` its source or the contract of its source says, or no size at all, and then your API answers its own default. The contract of GitHub in the demo asks for 100. The select never follows the next pages: that would be a number of calls nobody chose. When the source says there are more records than came, the select shows the first ones, and its (i) says how many: "Shows the first 100." in the demo.
 
@@ -120,9 +118,7 @@ The width of a select does not depend on what is chosen in it. The chosen value 
 | `The table [...] lists the select [...] in filters() with both options() and optionsFrom(). A select has one list: [...]` | The select has a fixed list and a source | Keep one of the two |
 | `The table [...] lists the select [...] in filters() with neither options() nor optionsFrom(). [...]` | The select has no list | Write `options()` or `optionsFrom()` |
 | `The table [...] says both selected() and selectedFirst() in the filter [...]. One option comes selected, at most.` | Two options were asked to come chosen | Keep one of the two |
-| `The table [...] lists the select [...] with format() and its options written with options(). [...]` | `format()` on a select with a fixed list | Write the labels in `options()` as they are to be shown, or take the options from a source |
-| `The select [...] has a format whose function answered something that is not a text or null: a [...].` | The function of `format()` answered something else | Answer a string, or `null` |
-| `A select takes its options from [...], and a record of it, a [...], has no [...] that is a text, a number or a reference.` | The name given as `value` or `label` is not a property of the record, or is of another type | Give the name of a property of the model, as it is written in the class |
+| `A select takes its options from [...], and a record of it, a [...], has no [...] that is a text, a number or a reference.` | The name given as `value` or `label` is not a property of the record, or is of a type an option cannot be written from, such as a date or a list | Give the name of a property of the model, as it is written in the class. A text written from other values is a computed property |
 | The (i) says "Shows the first 100." | The source has more records than came in its first page | Nothing, for a list that is read whole. Give the source a larger `$config->request->pageSize()`, or narrow what it lists |
 | The (i) says "The list could not be read." | The call of the source failed | Open the <PageLink href="/guides/debug-panel/">debug panel</PageLink>: the call and its status are in the entry of the table |
 | An option written in `selected()` does not come chosen | It is not among the records the source answered | Nothing fails. Check the value against what the source answers |

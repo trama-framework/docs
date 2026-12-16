@@ -33,11 +33,23 @@ It takes five classes, each with one job:
 
 ### 1. Write the model
 
-A model is one record, typed and immutable: a `final readonly` class that implements `Model`, with a constructor, public properties and nothing else. This is the customer of the demo application:
+A model is one record, typed and immutable: a `final readonly` class that implements `Model`, with a constructor and public properties. It has no persistence, and it never calls an API. This is the customer of the demo application:
 
 <Example file="demo/app/Customers/Customer.php" />
 
 Every model has `id`, a text, and `meta`, what the API said about the record besides its data. The other properties are the ones your screens need. A property that points to another record, such as the group of a customer, is a `Ref`: the `id` and the `label` of that record.
+
+**The type of a property is what the screens go by.** A column and a piece of a display are of the type the class declares, a text, a number, a boolean, a date or a `Ref`, and nothing is inferred from the value. So a date is kept as a `DateTimeImmutable`, not as a text already formatted, and a number as an `int` or a `float`.
+
+#### A computed property
+
+A model may have computed properties: a property with a `get`, with its type declared, read as any other property by a column, a display or a function. It derives a value from what the model holds, or formats one. The pull request of the panel over GitHub of the demo says where it stands in one word, from three booleans:
+
+<Example file="demo/app/GitHub/PullRequests/PullRequest.php" />
+
+- **The model stays immutable.** PHP refuses a property with a `get` in a `readonly` class. So a model with a computed property is a `final class` whose properties are each `readonly`, as above, and a model with none may stay a `final readonly class`. A model has no `set`.
+- **A `get` uses the model only**: its own properties, and the ones of the related models it holds. It never calls an API, and never reads what is outside the model. What comes from another place is put in the model by the source that builds it.
+- **It is where a calculation or a format used by several screens lives**, written once. A format of one screen is the <PageLink href="/components/table/columns/#the-function-of-a-column">function of a column</PageLink>.
 
 ### 2. Write the source
 
@@ -49,7 +61,9 @@ A source is where records come from. One that reads an API extends `ApiSource` a
 
 The names of the model are converted to snake case on the way out and back on the way in: a property `createdAt` is `created_at` for the API. An API that uses the names of the model writes `$config->model->withoutSnakeCase()` in `config()` of the source, or of its contract.
 
-`toModel()` receives a `Payload`, one record as the API answered it, and reads each value with the method of its type: `string()`, `int()`, `bool()`, `dateTime()`, `ref()` and the others, each with a `nullable` twin for a value that may be missing. A value that is missing, or that is not of the type asked, stops the page with an error that names it, so a change in the API is never read as an empty cell.
+`toModel()` receives a `Payload`, one record as the API answered it, and reads each value with the method of its type: `string()`, `int()`, `float()`, `bool()`, `date()`, `dateTime()`, `enum()`, `ref()`, and `nested()` and `array()` for an object and a list inside the record. Each but `array()` has a `nullable` twin, such as `nullableRef()`, for a value that may be missing. A value that is missing, or that is not of the type asked, stops the page with an error that names it, so a change in the API is never read as an empty cell.
+
+**A moment and a day are read apart.** `dateTime()` reads a moment written as ISO 8601 does, `2026-11-23T18:00:00Z`, and answers it in the time zone of the application, `timezone` in `config/app.php`: the same instant, with another offset. So every screen shows the same hour, the one of the application, whatever offset the API wrote. `date()` reads a day, `2026-12-14`, which has no hour and is never moved by a time zone: it converts nothing. <PageLink href="/components/table/columns/#dates">Dates</PageLink> says how each is shown.
 
 ### 3. Write the table
 
@@ -57,7 +71,7 @@ A table is one list of records: a class that extends `Table`. `source()` returns
 
 <Example file="demo/app/Customers/CustomerTable.php" />
 
-`$column->text('name')` is a column that shows the property `name` of each model as text. A `Ref` is shown by its label, which is why the column `group` shows "Retail" and not an id.
+`$column->text('name')` is a column that shows the property `name` of each model, a text. A column is of the type of its property: `group` is a `Ref`, so its column is `$column->ref('group')`, which shows the label of the reference, "Retail", and not an id. A number has `number()`, a boolean `boolean()`, and a date `date()` or `dateTime()`. A column of another type than its property is refused, with an error that names both.
 
 The header of a column is written from its name: `name` becomes "Name". To write another one, add `->label('Full name')` to the column.
 
@@ -113,7 +127,7 @@ Open `/admin/customers`.
 
 ## More of a column
 
-A column can do more than show its text: be a badge coloured by row, cut or join its text with `format()`, break in lines with `wrap()`, or draw an avatar beside a name from pieces. Each is on the page of its component: <PageLink href="/components/table/columns/">Columns</PageLink> for the text and the badge column and their options, and <PageLink href="/components/table/raw-cell/">Raw cell</PageLink> for a cell built from pieces. The table of the commits of the dashboard of the demo uses both:
+A column can do more than show its value: write another text from the row with a function, its second argument, be a badge coloured by row, break in lines with `wrap()`, or draw an avatar beside a name from pieces. Each is on the page of its component: <PageLink href="/components/table/columns/">Columns</PageLink> for the column of each type of value, the badge column and their options, and <PageLink href="/components/table/raw-cell/">Raw cell</PageLink> for a cell built from pieces. The table of the commits of the dashboard of the demo has a cell built from pieces and a column of a date:
 
 <Example file="demo/app/GitHub/Commits/CommitTable.php" />
 
@@ -130,7 +144,7 @@ The page is a class that extends `Page`, like the one of step 4. Nothing in it s
 ## What a list page cannot do yet
 
 - **No search across every column.** A table has pages, sorting, an empty state and <PageLink href="/components/table/table-filters/">filters</PageLink>, a text and a select. There is no `searchable()`.
-- **Three kinds of column**: text, badge and raw. A page has two kinds of block, a table and a display, and the containers that place them, a grid, a stack and a section: <PageLink href="/guides/dashboard/">Build a dashboard</PageLink>.
+- **A column of each type of value, a badge column and a raw one**, and no other. A page has two kinds of block, a table and a display, and the containers that place them, a grid, a stack and a section: <PageLink href="/guides/dashboard/">Build a dashboard</PageLink>.
 - **No detail page and no edit page yet.**
 
 ## When it goes wrong
@@ -146,7 +160,8 @@ All but the last stop the application with an error. The ones about a route, a r
 | `The route [...] of [...] is an address the panel uses itself. Give the page another one.` | The path is `login`, `login/redirect`, `login/callback` or `logout`, or starts with `_trama` | Choose another path |
 | `The route [...] of [...] has a marker. A page of one record cannot be opened yet: only pages without {id} and {parentId} can be registered.` | A route of a resource has `{id}` or `{parentId}` | Leave the route out. See [What a list page cannot do yet](#what-a-list-page-cannot-do-yet) |
 | `The route [...] in pages() of [...] has {id} or {parentId}. Only a resource loads a record: register this page in routes() of a resource.` | A route in `pages()` of the panel has one of the two markers | A page of no resource receives no record |
-| `The column [...] has a format whose function answered something that is not a text or null: a [...].` | The function of `format()` answered a number, an array or an object | Answer a string, or `null` |
+| `The table [...]: the column [...] reads a text, and received a number.` | The column is not the one of the type of its property. The message says what the column reads and what the row had | Write the column of the type the model declares: `number()`, `boolean()`, `date()` or `dateTime()`, `ref()` |
+| `The table [...]: the column [...] has a function that answered something that is not a text or null: a [...].` | The function of a column answered a number, an array or an object | Answer a string, or `null` |
 | `The table block was given [...], and it does not extend Table.` | `$block->table(...)` received a class that is not a table | Give it a class that extends `Table` |
 | `[...] is not a source. A source extends ApiSource, or Source when its records do not come from an API.` | `source()` of the table returns a class that is not a source | Return the class of a source |
 | The address of the page answers 404 | The resource is not in `resources()` of the panel, or the path is not the one you opened | Name the resource in the panel, as in step 6 |

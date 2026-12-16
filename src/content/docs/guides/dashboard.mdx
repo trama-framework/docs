@@ -11,7 +11,7 @@ import ThemedPicture from '../../../components/ThemedPicture.astro';
 
 At the end you have a page of blocks: the values of a record across the top, and short lists side by side under it, each in a box with a title. The page appears at once, each block loads when it is seen, and a block whose API fails says so in its own place while the others draw.
 
-**There is no widget.** A dashboard is a page, and what it shows are blocks, the same blocks any page has. A number in sight is a text of a display, and a short list is a table.
+**There is no widget.** A dashboard is a page, and what it shows are blocks, the same blocks any page has. A number in sight is a piece of a display, and a short list is a table.
 
 The example is the dashboard of the panel of the demo over GitHub, at `/github`. It is seen only signed in on GitHub, so the pictures on this page are of the gallery of the demo, which draws the same blocks with data of its own.
 
@@ -67,16 +67,16 @@ The function receives the factory of pieces and the record, and returns the piec
 
 **A display only brings its record.** It draws no frame and arranges nothing: what its function returns stands one under the other. Its structure is written: `$display->section([...])` is the box, and `->columns()` on it gives the columns; `$display->row([...])` and `$display->stack([...])` put pieces side by side and one under the other, with no box. A display has no `grid()`. So every display of the dashboard returns one section, its card.
 
-**A text is already written**: `$display->text($account?->login)`. The display knows no type of data: the format of a number, of a date or of money is written by your project before the text is handed over. A text that is `null` or empty is missing: a short dash takes its place.
+**Each value has the piece of its type.** `$display->text($account?->login)` draws a text, and `$display->number($account?->followers)` a number, as PHP writes it. A boolean, a date and a reference have theirs: `boolean()`, `date()`, `dateTime()` and `ref()`. Each takes a value of its type or `null`, and nothing is inferred. A value written another way is a text your project writes, `$display->text(number_format($total, 2))`, and so is money. A value that is `null`, or a text that is empty, is missing: a short dash takes its place. <PageLink href="/components/display/text/#a-value-of-each-type">Text</PageLink> has each of them.
 
 **The account** is a section of three columns, `->columns(3)`: the avatar in the first, the name over the other two, and under them, the whole row, a section of its own with the login and since when.
 
 - The avatar is written `$display->avatar($account?->avatarUrl, $account->name ?? '')->width('100%')`: as wide as its column, and as tall. The section says no horizontal alignment, so each item fills its cell, and the whole width of the avatar is the one of its column. With no picture, the initials of the name take its place, at that size. <PageLink href="/components/display/avatar/">Avatar</PageLink> covers it.
 - The name takes two columns, `->span(2)`, and says its own alignment, `->horizontalAlignment(HorizontalAlignment::Left)`: it stands at the left of its two columns, at the right of the avatar. It changes its size by screen: `->size(Size::Large)->size(Size::ExtraLarge, from: Screen::Large)` draws it large on a phone, and extra large from a large screen up.
 - `->verticalAlignment(VerticalAlignment::Center)` on the section places the avatar and the name in the middle of the row they share.
-- Login and Since are muted texts with a label, `->label('Login')`, in a section inside the first one, written `->spanFull()->columns(2)->horizontalAlignment(HorizontalAlignment::Center)`: it takes the whole row, and each of the two stands in the center of its half. A section in a section is drawn as it is written, a box inside the box.
+- Login and Since are muted texts with a label, `->label('Login')`. Since is a <PageLink href="/guides/list-page/#a-computed-property">computed property</PageLink> of the model of the account, which writes the month the account was opened from its date. The two stand in a section inside the first one, written `->spanFull()->columns(2)->horizontalAlignment(HorizontalAlignment::Center)`: it takes the whole row, and each of the two stands in the center of its half. A section in a section is drawn as it is written, a box inside the box.
 
-**The numbers** are texts in a section of three columns from `Screen::Small`, each in the center of its column: the section says `->horizontalAlignment(HorizontalAlignment::Center)`, which places each item in its cell and centers its text. <PageLink href="/components/page/grid/#where-an-item-stands-across-its-cell">Grid</PageLink> covers it. Each number has a colour, which says what it means: the open pull requests are `Color::Warning`, the reviews asked are `Color::Warning` when there is at least one and `Color::Default` when there is none, the commits are `Color::Info`, and the numbers of the account are `Color::Muted`. Each is written `->size(Size::ExtraLarge)->label('Followers', fn (LabelStyle $label) => $label->below())`: the number first, its label under it, which a screen reader still reads first. A label never shows unless `label()` is written; <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> has its style, and <PageLink href="/components/display/text/">Text</PageLink> every option of a text.
+**The numbers** are written with `$display->number()`, in a section of three columns from `Screen::Small`, each in the center of its column: the section says `->horizontalAlignment(HorizontalAlignment::Center)`, which places each item in its cell and centers its text. <PageLink href="/components/page/grid/#where-an-item-stands-across-its-cell">Grid</PageLink> covers it. Each number has a colour, which says what it means: the open pull requests are `Color::Warning`, the reviews asked are `Color::Warning` when there is at least one and `Color::Default` when there is none, the commits are `Color::Info`, and the numbers of the account are `Color::Muted`. Each is written `->size(Size::ExtraLarge)->label('Followers', fn (LabelStyle $label) => $label->below())`: the number first, its label under it, which a screen reader still reads first. A label never shows unless `label()` is written; <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> has its style, and <PageLink href="/components/display/text/">Text</PageLink> every option of a text, which a number has too.
 
 **It is still one block**: one call for its record, one skeleton, one busy indicator, and it fails as a whole, whatever sections, rows and stacks arrange it.
 
@@ -86,7 +86,7 @@ A piece outside a display that a page does not take, a block inside the function
 
 <Example file="demo/app/GitHub/Account/AccountSource.php" />
 
-The numbers at the top come from a source that counts: three searches of GitHub, each asked for one item (`per_page=1`) because only the total it answers is read. Its `find()` builds the one record of the activity:
+The numbers at the top come from a source that counts: three searches of GitHub, each asked for one item (`per_page=1`) because only the total it answers is read. Its `find()` builds the one record of the activity. `find()` and `list()` of a source receive the context of the block that asks, so the source reads who is signed in from `$context->session`, and writes no constructor to reach the session:
 
 <Example file="demo/app/GitHub/Activity/ActivitySource.php" />
 
@@ -98,7 +98,7 @@ The numbers at the top come from a source that counts: three searches of GitHub,
 
 <ThemedPicture
   name="display"
-  alt="The gallery screen Display. A display with no section, its texts one under the other with their labels and no frame around them; the same texts in a section titled Account, which is their box; a section with columns, a long name with twice the room of a login, over a number straight in the display; two sections one under the other, Account and Numbers; an avatar beside a name and an email with no box, over a section titled Order with its values in columns and two badges; texts in each size, weight and colour; a long name in a row with its avatar, at the top, in the middle and at the bottom; texts placed at the left, in the center and at the right by their stack; a text centered line by line, and a number and code at the right of a stack in the center; missing texts as a short dash; numbers with their labels under them, each in the center of its column; lines across the texts; and the skeleton of two numbers, a grey bar over each label."
+  alt="The gallery screen Display. A display with no section, its texts one under the other with their labels and no frame around them; the same texts in a section titled Account, which is their box; a section with columns, a long name with twice the room of a login, over a number straight in the display; two sections one under the other, Account and Numbers; an avatar beside a name and an email with no box, over a section titled Order with its values in columns and two badges; texts in each size, weight and colour; a long name in a row with its avatar, at the top, in the middle and at the bottom; texts placed at the left, in the center and at the right by their stack; a text centered line by line, and a number and code at the right of a stack in the center; missing texts as a short dash; a piece of each type of value, a text, a number, true, a day, a day and its hour and a reference in a section titled With a value, the same six with none in a section titled With none, each a short dash, and a large number beside the same value written with its separators; numbers with their labels under them, each in the center of its column; lines across the texts; and the skeleton of two numbers, a grey bar over each label."
 />
 
 ### 5. Put short lists on it
@@ -158,16 +158,16 @@ The texts are of Trama, in the language of your application.
 
 - **A dashboard is a page.** It is written, guarded and placed in the menu as any page. Its blocks could be on any other page, and a table on it is the same table as on a list.
 - **A display brings a record, and nothing else.** Its box and its columns are a section, written by the page.
-- **The project writes the texts.** A display draws pieces, each with what it says of how it is drawn. How a number, a date or money is written is code of your project.
+- **A value is drawn by the piece of its type.** A text, a number, a boolean, a date and a reference each have theirs, with what it says of how it is drawn. A way of writing that is your project's own, such as money, is a text your project writes.
 - **Each block is on its own.** It loads when it is seen, says when it is busy, and fails alone. A page with an API that refuses one call still shows everything else.
 - **What is in sight is asked, and nothing else.** A block that is never seen never calls your API.
 
 :::note[Coming from Filament]
-- There is no `Widget`, no `StatsOverviewWidget` and no dashboard class. A dashboard is a `Page`, and a number is a text of a display, with a label.
+- There is no `Widget`, no `StatsOverviewWidget` and no dashboard class. A dashboard is a `Page`, and a number is a piece of a display, with a label.
 - A display is not a card. It draws no box and no columns: a section does, on a page and inside a display.
 - There is no chart widget yet.
 - Blocks load when they are seen, with nothing declared. `->withPage()` is the exception, for a block that must come with its page.
-- A text has no type of data, no `money()` and no `date()`: your project writes it. An icon or a badge beside it is a piece of its own, in a row.
+- A text has no option that formats it, such as `numeric()` or `date()`: a number, a boolean, a date and a reference each have a piece of their own. There is no `money()`: your project writes it as a text. An icon or a badge beside a text is a piece of its own, in a row.
 :::
 
 ## What it cannot do yet

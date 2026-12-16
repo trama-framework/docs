@@ -1,6 +1,6 @@
 ---
 title: Columns
-description: The columns of a table, a text, a badge or a cell built from pieces, each bound to a property of the row, with its header, its sort control and its format.
+description: The columns of a table, one for each type of value, a text, a number, a boolean, a date and a reference, a badge and a cell built from pieces, each bound to a property of the row.
 ---
 
 import Example from '../../../../components/Example.astro';
@@ -8,11 +8,11 @@ import GalleryExample from '../../../../components/GalleryExample.astro';
 import PageLink from '../../../../components/PageLink.astro';
 import ThemedPicture from '../../../../components/ThemedPicture.astro';
 
-A table has three kinds of column. A text column shows one property of each row as text. A badge column shows it in a badge, coloured by row. A raw column builds each cell from pieces: an avatar beside a name, a text with a badge under it. Each is bound to the property of the same name, and dots reach nested values: `billingAddress.city`.
+A column shows one property of each row, and it is of the type of that property: a text, a number, a boolean, a date or a reference to another record, each with a method of its own. A badge column shows a text in a badge, coloured by row. A raw column builds each cell from pieces: an avatar beside a name, a text with a badge under it. Each is bound to the property of the same name, and dots reach nested values: `billingAddress.city`.
 
 <GalleryExample
   story="Table"
-  cases={['With rows', 'Texts the table writes from the row with format(): a cut, a join, and a missing one as a short dash']}
+  cases={['With rows', 'A column of each type of value, as its type writes it: a text, a number, true or false, a day, a day and its hour, a reference; and an absent value as a short dash']}
 />
 
 The columns are what `columns()` of a table returns, built with `$column`, the `ColumnFactory` it receives. The table of pull requests of the demo has a badge column and two raw columns:
@@ -25,50 +25,122 @@ The columns are what `columns()` of a table returns, built with `$column`, the `
 
 <ThemedPicture
   name="table"
-  alt="The gallery screen Table. A table of four people with the columns Name, Email, City and Orders placed, three of them with a sort control; a table whose texts are written with format, with a cut note, a missing one as a short dash, and states as badges; tables in numbered pages, with a column that wraps, with a select of the size of a page, in pages by cursor, and without controls; and two tables with no rows, one with an icon, a title and a description."
+  alt="The gallery screen Table. A table of four people with the columns Name, Email, City and Orders placed, three of them with a sort control; a table whose cells are written by the function of each column: a name with its city, a note cut short, a total with two decimals, Paid and Waiting, a date as 14/12/2026, a missing note and a missing date as a short dash, and states as badges; tables in numbered pages, with a column that wraps, with a select of the size of a page, in pages by cursor, and without controls; two tables with no rows, one with an icon, a title and a description; a table with a number at the right of its cells and of its head, and a badge in the center of its cells; and a table with a column of each type of value, a text, a number, true and false, a day, a day and its hour, and a reference by its label, whose last row has a short dash in every cell."
 />
 
 ## The kinds of column
 
-| Method | What it shows |
-|---|---|
-| `$column->text(string $name)` | The property as text |
-| `$column->badge(string $name, ?Closure $color = null)` | The property in a <PageLink href="/components/display/badge/">badge</PageLink>. The colour is data of the row: the function receives the row and answers its `Color`. With none, every row has the colour of `color()` of the column, `Color::Default` unless it says one, `->color(Color::Info)`. A badge column has everything a text column has |
-| `$column->raw(string $name, Closure $pieces)` | A cell built from pieces. See <PageLink href="/components/table/raw-cell/">Raw cell</PageLink> |
+| Method | Reads | What it shows, with no function |
+|---|---|---|
+| `$column->text(string $name, ?Closure $text = null)` | `string` | The text |
+| `$column->number(string $name, ?Closure $text = null)` | `int`, `float` | The number as PHP writes it: `2409.5`, `120` |
+| `$column->boolean(string $name, ?Closure $text = null)` | `bool` | The words `true` or `false` |
+| `$column->date(string $name, ?Closure $text = null)` | `DateTimeImmutable` | The day: "Dec 14, 2026". See [Dates](#dates) |
+| `$column->dateTime(string $name, ?Closure $text = null)` | `DateTimeImmutable` | The day and its hour: "Dec 14, 2026, 7:45 AM" |
+| `$column->ref(string $name, ?Closure $text = null)` | `Ref` | The label of the record it points to |
+| `$column->badge(string $name, ?Closure $color = null)` | `string` | The text in a <PageLink href="/components/display/badge/">badge</PageLink>. Its second argument is not its text but its colour. See [A badge column](#a-badge-column) |
+| `$column->raw(string $name, Closure $pieces)` | Whatever its function reads of the row | A cell built from pieces. See <PageLink href="/components/table/raw-cell/">Raw cell</PageLink> |
+
+**The type is the one the class of the model declares.** Nothing is inferred from the value: a property `public float $total` is shown by `number()`, and a property `public Ref $customer` by `ref()`. A value of another type is refused, with an error that names the table, the column, what it reads and what it received. `text()` reads a text only, so a number, a boolean, a date or a `Ref` given to it is refused.
+
+**Every column accepts `null`**, for a property the model declares with `?`. An absent value is not a wrong type: it draws a short dash.
+
+## The function of a column
+
+The second argument of `text()`, `number()`, `boolean()`, `date()`, `dateTime()` and `ref()` is a function that writes the text of the cell. It receives the row, of the type the source answers, such as your model, and answers a text, or `null` for a missing one:
+
+<GalleryExample
+  story="Table"
+  cases={['The function of a column, its second argument: it receives the row and answers the text shown, a join, a cut, a number with its decimals, other words, a date its own way; a missing one is a short dash']}
+/>
+
+The gallery reads its rows through `GalleryRow`. In a table of yours the function receives your model, as in the list of repositories of the demo, which shows the visibility GitHub writes in small letters with a capital:
+
+<Example file="demo/app/GitHub/Repositories/RepositoryTable.php" />
+
+- **It answers a text.** A number answered is refused, with a message that says how to write it: cast it, `(string) ($order->total * 2)`, or format it, as `number_format()` does. `null` is a missing value, drawn as a short dash.
+- **It always runs**, for a row whose value is absent too: the model is whole in its hands, and it treats `null` as it wants.
+- **The value is still checked.** A column with a function refuses a value that is not of its type, as one with none does.
+- **The sort and the filters do not change.** They still ask your API by the name of the column.
+- **A calculation belongs to the model.** A value that is derived, such as a total with its tax, is a computed property of the model, and the column reads it by its name, with no function: <PageLink href="/guides/list-page/#a-computed-property">A computed property</PageLink>. The function gives a text its shape, on this screen only.
+
+A column has no `format()`. What is not a text, such as an icon, an avatar or a picture, is a <PageLink href="/components/table/raw-cell/">raw cell</PageLink>.
+
+## A badge column
+
+`$column->badge(string $name, ?Closure $color = null)` shows the text of each row in a badge. It reads a text only.
+
+**Its second argument is its colour, and not its text.** It is the one column where this is so. The colour is data of the row: the function receives the row and answers its `Color`, as the column of the state of the pull requests above does. With none, every row has the colour of `color()` of the column, `Color::Default` unless it says one: `->color(Color::Info)`.
+
+**Another text is a property of the model.** A badge column has no function for its text. The state of a pull request of the demo is a computed property, written once in the model, and the column reads it by its name:
+
+<Example file="demo/app/GitHub/PullRequests/PullRequest.php" />
+
+A row whose value is missing draws no badge, a short dash in its place, and its function is not asked. `->icon(IconSet $icon, ?Closure $style = null)` puts an icon before the text of every badge.
+
+## Dates
+
+`date()` shows a day, and `dateTime()` a day and its hour. Both read a `DateTimeImmutable`. `date()` over a date that has an hour shows its day. `dateTime()` over a day shows midnight, with no error.
+
+**The format comes from the language of the application.** With nothing written, a date is written as the language of the application writes it, the one of `locale` in `config/app.php`: "Dec 14, 2026" and "Dec 14, 2026, 7:45 AM" in English. PHP writes it, from what it knows of each language, so the exact text may change with the version of the ICU library of the server.
+
+**Two variables of the environment replace it**, each written with the letters of `format()` of PHP. Both are optional:
+
+```ini title=".env (fragment)"
+# The day of date(): 14/12/2026
+TRAMA_DATE_FORMAT="d/m/Y"
+# The day and the hour of dateTime(): 14/12/2026 07:45
+TRAMA_DATETIME_FORMAT="d/m/Y H:i"
+```
+
+A format written this way names a month in English, as `format()` of PHP does. The function of a column wins over both.
+
+**The hour is the one of the time zone of the application**, `timezone` in `config/app.php`, the same for everyone who uses the panel. It is settled where the date is read: `$payload->dateTime()` answers the moment your API sent in the time zone of the application, the same instant with another offset. A column, its function, a display and a computed property of the model then show the same hour. A column converts nothing: it writes the date it is given, in the offset that date has.
+
+**A day is not a moment.** A day, such as when an invoice is due, has no hour, and a time zone never moves it. A source reads it with `$payload->date()`, which converts nothing, and a table shows it with `$column->date()`. <PageLink href="/guides/list-page/#2-write-the-source">Write the source</PageLink> has the readers.
+
+There is no time zone of a person or of a request.
 
 ## Methods
-
-Every function below receives the row, of the type the source answers, such as your model.
 
 | Method | Of | What it does | Default |
 |---|---|---|---|
 | `label(string $label, ?Closure $style = null)` | Every column | The header. Its style is the one of a label: an icon, a size, a weight, an alignment. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | Made from the name: `billingAddress.zipCode` is "Zip code" |
 | `sortable()` | Every column | Shows the control to sort by this column. Your API sorts | Not sortable |
-| `format(Closure $format)` | Text, badge | The text of the cell, written from the row: a cut, a join, a translation. `null` is missing, drawn as a short dash. The sort and the filters still ask the API by the name of the column | The value of the property |
-| `color(Color $color, ?Screen $from = null)` | Text, badge | What the colour of the text means, for every row | The colour of the table |
-| `wrap()` | Text, badge, raw | The text breaks in lines instead of widening the table | One line |
-| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Text, badge, raw | Where the content of each cell stands across it: `Left`, `Center` or `Right`. The header keeps the alignment of its label | `HorizontalAlignment::Left` |
-| `verticalAlignment(VerticalAlignment $alignment, ?Screen $from = null)` | Text, badge, raw | Where the content of each cell stands in the height of its row: `Top`, `Center` or `Bottom` | `VerticalAlignment::Top` |
+| `color(Color $color, ?Screen $from = null)` | Every column but raw | What the colour of the text means, for every row. In a badge column, the colour of the badge | The colour of the table |
+| `wrap()` | Every column | The text breaks in lines instead of widening the table | One line |
+| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Every column | Where the content of each cell stands across it: `Left`, `Center` or `Right`. The header keeps the alignment of its label | `HorizontalAlignment::Left` |
+| `verticalAlignment(VerticalAlignment $alignment, ?Screen $from = null)` | Every column | Where the content of each cell stands in the height of its row: `Top`, `Center` or `Bottom` | `VerticalAlignment::Top` |
+| `icon(IconSet $icon, ?Closure $style = null)` | Badge | An icon before the text of each badge | No icon |
 
 `Color`, `HorizontalAlignment`, `VerticalAlignment` and `Screen` are enums of Trama, in `Trama\Screen`. Every option returns a copy.
 
 **The header and the cells are apart.** A column has no element of its own in HTML: its header and its cells each have their own alignment. `horizontalAlignment()` of the column aligns its cells; the style of `label()` aligns the header, `->label('Stars', fn (LabelStyle $label) => $label->horizontalAlignment(HorizontalAlignment::Right))`.
+
+<GalleryExample
+  story="Table"
+  cases={['A number at the right of its cells, and its head at the right too: a column aligns its cells, and its label aligns the head']}
+/>
 
 **A look that changes by row is a raw cell.** `color()` and the alignments of a column hold for every row; a colour or a place that depends on the row is written in a <PageLink href="/components/table/raw-cell/">raw cell</PageLink>, with pieces. The colour of a badge column is data of the row, so its function answers the `Color` of each row.
 
 **An icon, an avatar, an image or a swatch in a cell** is a raw column with those pieces, in a row with the text: the column of the author of the pull requests above draws an avatar beside a login that way.
 
 :::note[Coming from Filament]
-There are three kinds of column: text, badge and raw. There is no `IconColumn`, `ImageColumn` or `ColorColumn`, and no `icon()`, `badge()` or `avatar()` option on a text column: an icon, an image or a swatch is a piece in a raw cell. A function receives the row, typed, and nothing is resolved by the name of a parameter.
+- A column is of the type of its value: `number()`, `boolean()`, `date()`, `dateTime()` and `ref()` are columns of their own, beside `text()`, where a `TextColumn` has `numeric()`, `date()` and `dateTime()` as options. There is no `money()`: how money is written is a function of your project.
+- The place of `formatStateUsing()` is the second argument of the column. The function receives the row, typed, and nothing is resolved by the name of a parameter.
+- There is no `timezone()` on a column: every date is shown in the time zone of the application.
+- There is no `IconColumn`, `ImageColumn` or `ColorColumn`, and no `icon()`, `badge()` or `avatar()` option on a text column: an icon, an image or a swatch is a piece in a raw cell.
 :::
 
 ## When it goes wrong
 
 | Message | Cause | What to do |
 |---|---|---|
-| `The column [...] has a format whose function answered something that is not a text or null: [...]` | The function of `format()` returned something else | Return a string, or `null` |
-| `The column [...] has a badge whose function answered something that is not a Color: [...]` | The function of the colour of a badge column returned something else | Return a `Color` |
+| `The table [...]: the column [...] reads a text, and received a number.` | The column is not the one of the type of its property. The message says what the column reads, `a text`, `a number`, `a boolean`, `a date` or `a reference`, and what the row had | Write the column of the type the model declares: `number()` for an `int` or a `float`, `boolean()`, `date()` or `dateTime()`, `ref()` |
+| `The table [...]: the column [...] has a function that answered something that is not a text or null: [...]` | The function of the column answered something else. For a number the message goes on: `The function of a column answers a text. Cast the number, as in (string) ($order->total * 2), or format it, as number_format() does.` | Answer a string, or `null` |
+| `The table [...]: the column [...] has a badge whose function answered something that is not a Color: [...]` | The function of the colour of a badge column answered something else | Answer a `Color` |
 
 ## In the Reference
 
-<PageLink href="/reference/screen/table/column-factory/">ColumnFactory</PageLink>, <PageLink href="/reference/screen/table/text-column/">TextColumn</PageLink>, <PageLink href="/reference/screen/table/badge-column/">BadgeColumn</PageLink>, <PageLink href="/reference/screen/table/raw-column/">RawColumn</PageLink> and <PageLink href="/reference/screen/table/column/">Column</PageLink>.
+<PageLink href="/reference/screen/table/column-factory/">ColumnFactory</PageLink>, <PageLink href="/reference/screen/table/value-column/">ValueColumn</PageLink>, <PageLink href="/reference/screen/table/text-column/">TextColumn</PageLink>, <PageLink href="/reference/screen/table/number-column/">NumberColumn</PageLink>, <PageLink href="/reference/screen/table/boolean-column/">BooleanColumn</PageLink>, <PageLink href="/reference/screen/table/date-column/">DateColumn</PageLink>, <PageLink href="/reference/screen/table/date-time-column/">DateTimeColumn</PageLink>, <PageLink href="/reference/screen/table/ref-column/">RefColumn</PageLink>, <PageLink href="/reference/screen/table/badge-column/">BadgeColumn</PageLink>, <PageLink href="/reference/screen/table/raw-column/">RawColumn</PageLink> and <PageLink href="/reference/screen/table/column/">Column</PageLink>.
