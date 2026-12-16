@@ -1,0 +1,98 @@
+---
+title: Row click
+description: A table says where a click on a row leads. Each row becomes a link to a page of the panel, with the values of the address of that page written by name.
+---
+
+import Example from '../../../../components/Example.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A table says where a click on a row leads, in `onRowClick()`. Answering `$nextStep->openInPage()` makes each row a link to a page of the panel, and the values of the address of that page are written each by its name. A table that does not write the method has rows that do nothing when they are clicked.
+
+<Example file="demo/app/GitHub/Repositories/RepositoryTable.php" />
+
+This is the list of repositories of the panel over GitHub of the demo. A click on a row opens the page of its repository, at `/github/repositories/{owner}/{name}`. Its `onRowClick()` answers `$nextStep->openInPage(RepositoryPage::class, owner: $context->model->owner, name: $context->model->name)`: `owner:` and `name:` are the two names the route of that page has between braces.
+
+The panel registers the page in that route, in `pages()`:
+
+<Example file="demo/app/Panels/GitHubPanel.php" />
+
+And the page reads the two values with `$context->route()`, by the same names:
+
+<Example file="demo/app/GitHub/Repositories/RepositoryPage.php" />
+
+<PageLink href="/components/page/shared-records/#the-record-in-focus-of-a-page">The record in focus of a page</PageLink> covers the route and the page that is opened.
+
+## What it looks like
+
+A row that opens a page is drawn as any other row. Under the pointer it is highlighted and the pointer is the one of a link. The last case of the gallery screen Table is a table whose rows open the page of a city:
+
+<ThemedPicture
+  name="table"
+  alt="The gallery screen Table. Its last case is a table of three cities with the columns City, Country and Looms, with the rows Lisbon, Portugal, 12, then Manchester, United Kingdom, 31, then Turin, Italy, 8. Each row is a link to the page of its city, and looks as the rows of the other tables do."
+/>
+
+## The values of the address, by name
+
+`$nextStep->openInPage(string $page, string ...$values)` takes the class of the page, then one named argument for each name the route of that page has between braces.
+
+- **The same name on both sides.** The route writes `{owner}`, the click writes `owner:`, and the page reads `$context->route('owner')`.
+- **The route is found by the class of the page**, among the routes of the panel the table is shown in. No address is written by hand, and the names may be written in any order.
+- **A page whose route has no name between braces takes no value**: `$nextStep->openInPage(RepositoryListPage::class)`.
+- **Each value is a `string`**, and never an empty one.
+- **A value is encoded as an address asks.** A space is written `%20` in the address, and the page reads the value as it was written, with its space.
+- **Nothing checks the names before the table is drawn.** A name written wrong is not an error of PHP: it is refused when the table is drawn, with the names of the route. See [When it goes wrong](#when-it-goes-wrong).
+
+## The row, and a row that opens nothing
+
+`onRowClick()` is asked once for each row the table draws, while the table is drawn. The address of each row is written in the page then, so a click asks nothing of the server but the page it opens.
+
+- **`$context->model` is the row**, the model the source of the table answered.
+- **`$context->parentModel` is the record the rows are of**, when the page placed the table with `->parent($reference)`, and `$context->route()` reads the address of the page the table is on.
+- **The return type says which steps the table may answer.** A table whose every row opens a page declares `OpenInPage`, as the one above. A table where some rows open nothing declares `OpenInPage|DoNothing`, and answers `$nextStep->doNothing()` for those rows: they are drawn as the rows of a table with no `onRowClick()`.
+
+`openInPage()` and `doNothing()` are the two steps there are.
+
+## A row that opens a page is a link
+
+Each row is a real link, with its address in the page from the moment the table is drawn, and no script on it. So it behaves as any link does:
+
+- **A click anywhere on the row opens the page**, from side to side and from top to bottom of each cell.
+- **It opens in a new tab** the way any link does: with the modifier key or the middle button of the mouse, or from the menu of the browser.
+- **The keyboard reaches one link for each row**, with Tab, and Enter opens it. The row it is on is outlined and highlighted.
+- **A screen reader reads one link for each row, named by what its first cell shows.** So the first column of a table whose rows open a page is the one that names the record, as "acme/loom" in the list above.
+- **The text of a row that opens a page cannot be selected with the pointer.** The link lies over every cell of the row.
+
+## Methods
+
+| Method | What it does | Default |
+|---|---|---|
+| `onRowClick(DataContext $context, NextStepFactory $nextStep): OpenInPage\|DoNothing` on a table | Where a click on a row leads. The row is `$context->model` | `$nextStep->doNothing()` |
+| `$nextStep->openInPage(string $page, string ...$values)` | Opens a page of the panel, the values of its address written each by its name | |
+| `$nextStep->doNothing()` | Stays where it is: nothing opens and nothing is fetched | |
+
+`NextStepFactory`, `OpenInPage` and `DoNothing` are in `Trama\Screen\NextStep`, and `DataContext` in `Trama\Data`.
+
+:::note[Coming from Filament]
+- The place of `recordUrl()` is `onRowClick()`, in the class of the table. It does not answer an address: it names the class of a page and the values of its address, and Trama writes the address.
+- A table has no click of its own until `onRowClick()` is written, in a resource or out of one.
+:::
+
+## When it goes wrong
+
+Each of these stops the page with an error when the table is drawn. In a message, `[...]` and `...` stand for the names of your classes, of your route and of its values. Every message starts with the table that wrote the step, `onRowClick() of [...]`, and lists the names of the route.
+
+| Message | Cause | What to do |
+|---|---|---|
+| `onRowClick() of [...] opens [...] without [...]. The route [...] names: .... Write each value of the address by its name in openInPage().` | The route of the page has a name between braces that `openInPage()` did not write | Write a named argument for each name of the route |
+| `onRowClick() of [...] gives [...] [...], which the route [...] does not have. The route names: .... Write only the names the route has between braces.` | `openInPage()` wrote a name the route does not have, often a name written wrong | Write the name as the route writes it |
+| `onRowClick() of [...] gives [...] the values [...], and the route [...] has no name between braces. The route names: none. Take the values away, or write their names in the route.` | Values were given to a page whose address has none | Call `openInPage()` with the class alone, or put the names in the route |
+| `onRowClick() of [...] gives [...] a value with no name. The route [...] names: .... Write each value by its name, as in openInPage(Page::class, name: $value).` | A value was written by its place: `openInPage(RepositoryPage::class, 'acme', 'loom')` | Write each one by its name: `owner: 'acme', name: 'loom'` |
+| `onRowClick() of [...] gives [...] an empty value for [...], and an address has none. The route [...] names: ....` | A row has an empty text in a property the address is written from | Answer `$nextStep->doNothing()` for a row that has no value to write, or fix what the source reads |
+| `onRowClick() of [...] opens [...], which the panel [...] registered in no route, so it has no address and no names. Add its route to a resource, or to pages() of the panel.` | The page is not in a route of the panel the table is shown in | Register the page, in `routes()` of a resource of the panel or in its `pages()` |
+
+A page in two routes of a panel, and an entry of the menu that leads to a page whose route has a name between braces, are refused when the panel is registered: <PageLink href="/components/page/shared-records/#when-it-goes-wrong">Shared records</PageLink> has both messages.
+
+## In the Reference
+
+<PageLink href="/reference/screen/table/table/">Table</PageLink>, <PageLink href="/reference/screen/next-step/next-step-factory/">NextStepFactory</PageLink>, <PageLink href="/reference/screen/next-step/open-in-page/">OpenInPage</PageLink>, <PageLink href="/reference/screen/next-step/do-nothing/">DoNothing</PageLink> and <PageLink href="/reference/data/data-context/">DataContext</PageLink>.

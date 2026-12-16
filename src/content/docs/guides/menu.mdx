@@ -79,11 +79,12 @@ The file has to exist and to start with `<svg`. Trama writes it into the page as
 
 ## When it goes wrong
 
-Both stop the application with an error.
+All stop the application with an error.
 
 | Message | Cause | What to do |
 |---|---|---|
 | `The item [...] of the menu of [...] leads to [...], which the panel did not register. Add its route to a resource, or to pages() of the panel.` | An entry names a page that has no address in this panel. It appears when the routes of the panel are registered | Register the page, in `routes()` of a resource that is in `resources()` of the panel, or in `pages()` |
+| `The item [...] of the menu of [...] leads to [...], whose route [...] has a name between braces. The menu has no value to give it: lead the item to a page whose route has none.` | An entry names a page about one record, whose address has a value to be written, such as `/repositories/{owner}/{name}`. It appears when the routes of the panel are registered | Lead the entry to a list. A row of it opens the page: <PageLink href="/components/table/row-click/">Row click</PageLink> |
 | `The icon [...] has no SVG file at [...]. For this size, its svgPath() has to return the full path of a file that starts with <svg.` | `svgPath()` of an enum of your own returned a path with no file, or a file that is not an SVG. It appears when a page with the menu is drawn | Return the full path of the file, and check the size that was asked for |
 
 ## Next

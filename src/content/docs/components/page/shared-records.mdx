@@ -36,9 +36,24 @@ The slowest call of a group holds the other blocks of it. A display that writes 
 
 ## The record in focus of a page
 
-A page about one record, such as a repository at `/repositories/{owner}/{name}`, builds its reference from the address. `$context->route($name)` gives a value of the address by the name its route writes between braces. It fetches nothing.
+A page about one record, such as a repository at `/repositories/{owner}/{name}`, builds its reference from the address. The route of the page names each value of the address between braces. The panel over GitHub of the demo registers the page of a repository in `pages()`:
+
+<Example file="demo/app/Panels/GitHubPanel.php" />
+
+`$context->route($name)` gives a value of the address by the name its route writes between braces. It fetches nothing. The page writes its title with it, and a reference its display reads:
+
+<Example file="demo/app/GitHub/Repositories/RepositoryPage.php" />
+
+- **A route may have any name between braces**, and as many as its address needs, in a resource or in `pages()` of the panel. No name has a meaning for Trama: `{owner}`, `{name}` or `{id}` are read the same way, by the page.
+- **The id of the reference is what the page makes of the address.** Here it is the two values joined, `acme/loom`, and `find()` of the source splits them again. A page whose route is `/customers/{id}` hands `$context->route('id')` as it is.
+- **A value is read as the person wrote it.** What an address had to encode, such as a space written `%20`, comes decoded.
+- **A page class is registered in one route of a panel.** Whatever opens a page finds its address by its class, so the same class in two routes is refused when the panel is registered. A second address has a page class of its own.
+- **The menu does not lead to such a page.** An entry of the menu has no value to write in an address: it leads to a page whose route has no name between braces.
+- **The blocks of the page read the same values**, the ones that load apart too: a source reads `$context->route()` in `path()`, `list()` and `find()`.
 
 **The title never reads a record.** `title()` is written from the address, or written as it is, so the page draws at once, with the skeletons of its blocks, and never waits for the API before it shows anything.
+
+**A row of a table opens such a page.** The table names the class of the page and writes the values of its address by the same names: <PageLink href="/components/table/row-click/">Row click</PageLink>.
 
 ## Methods
 
@@ -48,6 +63,7 @@ A page about one record, such as a repository at `/repositories/{owner}/{name}`,
 | `record(RecordReference $reference)` on a display | The display shows the record of the reference | |
 | `record(string $sourceClass, string $id)` on a display | A reference of that display alone | |
 | `parent(RecordReference $reference)` on a table | The record the rows of the table are of: the parent in the context its source is handed, read in `path()`, `list()` and `find()` as `$context->parentModel` | No parent |
+| `$route->page(string $path, string $pageClass)` | A route of a resource or of a panel. Its path may have names between braces, as `/repositories/{owner}/{name}` | |
 | `$context->route(string $name)` | A value of the address of the page, by its name in the route | |
 
 :::note[Coming from Filament]
@@ -59,8 +75,10 @@ There is no `$record` of the page, and no `mount()` that reads it. A page names 
 | Message | Cause | What to do |
 |---|---|---|
 | `A display reads the record [...] with no id. Write ->record($block->record([...]::class, $id)), or ->record([...]::class, $id).` | `->record(SourceClass::class)` with no id | Give the id, or a reference |
-| `The address of the page has no value named [...]. Its route names: [...]. Write the name as the route of the page writes it between braces.` | `$context->route()` with a name the route of the page does not have | Write the name as the route writes it |
+| `The address of the page has no value named [...]. Its route names: .... Write the name as the route of the page writes it between braces.` | `$context->route()` with a name the route of the page does not have. The message lists the names the route has, or `none` | Write the name as the route writes it |
+| `The page [...] is registered in two routes of the panel [...]: [...] and [...]. A page is registered in one route: whatever opens it finds its address by its class. Write a page class for each address.` | The same page class is in two routes of a panel, in its resources or in `pages()`. It appears when the routes of the panel are registered | Write a page class for each address |
+| `The item [...] of the menu of [...] leads to [...], whose route [...] has a name between braces. The menu has no value to give it: lead the item to a page whose route has none.` | An entry of the menu names a page whose address has a value to be written. It appears when the routes of the panel are registered | Lead the entry to a list, and open the page from a row of it |
 
 ## In the Reference
 
-<PageLink href="/reference/screen/block/block-factory/">BlockFactory</PageLink>, <PageLink href="/reference/screen/block/record-reference/">RecordReference</PageLink>, <PageLink href="/reference/screen/block/display-block/">DisplayBlock</PageLink>, <PageLink href="/reference/screen/block/table-block/">TableBlock</PageLink> and <PageLink href="/reference/data/data-context/">DataContext</PageLink>.
+<PageLink href="/reference/screen/block/block-factory/">BlockFactory</PageLink>, <PageLink href="/reference/screen/block/record-reference/">RecordReference</PageLink>, <PageLink href="/reference/screen/block/display-block/">DisplayBlock</PageLink>, <PageLink href="/reference/screen/block/table-block/">TableBlock</PageLink>, <PageLink href="/reference/screen/resource/route-factory/">RouteFactory</PageLink> and <PageLink href="/reference/data/data-context/">DataContext</PageLink>.

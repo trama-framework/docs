@@ -97,7 +97,7 @@ A resource says that a set of pages is about one source, and at which address ea
 
 <Example file="demo/app/Customers/CustomerResource.php" />
 
-`$route->page('/customers', CustomerListPage::class)` is one address and the page it opens. The address is written under the one of the panel: in a panel at `/admin`, this page is at `/admin/customers`. Routes are written one by one. None is made from the name of a class.
+`$route->page('/customers', CustomerListPage::class)` is one address and the page it opens. The address is written under the one of the panel: in a panel at `/admin`, this page is at `/admin/customers`. Routes are written one by one. None is made from the name of a class, and a page class is in one route of a panel.
 
 ### 6. Name the resource in the panel
 
@@ -145,7 +145,7 @@ The page is a class that extends `Page`, like the one of step 4. Nothing in it s
 
 - **No search across every column.** A table has pages, sorting, an empty state and <PageLink href="/components/table/table-filters/">filters</PageLink>, a text and a select. There is no `searchable()`.
 - **A column of each type of value, a badge column and a raw one**, and no other. A page has two kinds of block, a table and a display, and the containers that place them, a grid, a stack and a section: <PageLink href="/guides/dashboard/">Build a dashboard</PageLink>.
-- **No detail page and no edit page yet.**
+- **No edit page yet.** A row can open a page about its record, which shows it with displays: <PageLink href="/components/table/row-click/">Row click</PageLink>. A page has no form, so nothing in a panel changes a record yet.
 
 ## When it goes wrong
 
@@ -158,8 +158,7 @@ All but the last stop the application with an error. The ones about a route, a r
 | `The route [...] of [...] opens [...], and it does not extend Page.` | The second argument of `$route->page(...)` is not a page | Give it a class that extends `Page` |
 | `The pages [...] and [...] have the same address [...]. Every page needs its own.` | Two routes of the panel, in its resources or in `pages()`, have the same path | Give each page its own address |
 | `The route [...] of [...] is an address the panel uses itself. Give the page another one.` | The path is `login`, `login/redirect`, `login/callback` or `logout`, or starts with `_trama` | Choose another path |
-| `The route [...] of [...] has a marker. A page of one record cannot be opened yet: only pages without {id} and {parentId} can be registered.` | A route of a resource has `{id}` or `{parentId}` | Leave the route out. See [What a list page cannot do yet](#what-a-list-page-cannot-do-yet) |
-| `The route [...] in pages() of [...] has {id} or {parentId}. Only a resource loads a record: register this page in routes() of a resource.` | A route in `pages()` of the panel has one of the two markers | A page of no resource receives no record |
+| `The page [...] is registered in two routes of the panel [...]: [...] and [...]. A page is registered in one route: whatever opens it finds its address by its class. Write a page class for each address.` | The same page class is in two routes of the panel, in its resources or in `pages()` | Write a page class for each address |
 | `The table [...]: the column [...] reads a text, and received a number.` | The column is not the one of the type of its property. The message says what the column reads and what the row had | Write the column of the type the model declares: `number()`, `boolean()`, `date()` or `dateTime()`, `ref()` |
 | `The table [...]: the column [...] has a function that answered something that is not a text or null: a [...].` | The function of a column answered a number, an array or an object | Answer a string, or `null` |
 | `The table block was given [...], and it does not extend Table.` | `$block->table(...)` received a class that is not a table | Give it a class that extends `Table` |
@@ -169,5 +168,6 @@ All but the last stop the application with an error. The ones about a route, a r
 ## Next
 
 - <PageLink href="/components/table/pagination-and-sort/">Pagination and sort</PageLink>: the pages of the list, the columns it is sorted by, what it shows when it is empty, and its address.
+- <PageLink href="/components/table/row-click/">Row click</PageLink>: a click on a row opens a page about its record.
 - <PageLink href="/guides/menu/">Add a menu to a panel</PageLink>: an entry that leads to the page you wrote.
 - <PageLink href="/reference/data/api-source/">ApiSource</PageLink> and <PageLink href="/reference/data/payload/">Payload</PageLink> in the Reference: every method, with its signature.

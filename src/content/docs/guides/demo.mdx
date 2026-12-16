@@ -90,7 +90,7 @@ The demo application has three panels, each one a class in `demo/app/Panels`, an
 | Address | `/admin` | `/acme` | `/github` |
 | Asks you to sign in | Yes, on every page and on the gallery, with a form | No. It has no login page | Yes, on every page and on the gallery, on GitHub |
 | Data comes from | The demo API | Nowhere: it has no list | The real API of GitHub |
-| Shows | The login page, the welcome page, the list of customers, the list Activity | The welcome page | The login page, the dashboard, the list of repositories, the list of issues |
+| Shows | The login page, the welcome page, the list of customers, the list Activity | The welcome page | The login page, the dashboard, the list of repositories, the page of a repository, the list of issues |
 | Menu | Customers, Activity | None, so it has no sidebar | Dashboard, Repositories, Issues |
 | At the foot of every page | The debug panel | The debug panel | The debug panel |
 | At the foot of the sidebar | The support code of the request | Nothing: it has no sidebar | Nothing |
@@ -182,7 +182,7 @@ Its theme is `demo/app/Themes/AcmeTheme.php`, a theme that changes everything a 
 
 ### The panel over GitHub
 
-A panel over the REST API of GitHub: an API that was not written for Trama, and that the demo cannot change. Whoever opens `/github` signs in on GitHub, and lands on a dashboard of what their own account sees there, with the lists of its repositories and of its issues a click away. The session keeps the login on GitHub as its username: the menu of the person shows their email under their name, or their login when GitHub gives no email.
+A panel over the REST API of GitHub: an API that was not written for Trama, and that the demo cannot change. Whoever opens `/github` signs in on GitHub, and lands on a dashboard of what their own account sees there, with the lists of its repositories and of its issues a click away. A click on a repository, in its list or on the dashboard, opens the page of that repository. The session keeps the login on GitHub as its username: the menu of the person shows their email under their name, or their login when GitHub gives no email.
 
 **It talks to the real GitHub.** When you use this panel, every block is a call to `api.github.com` with the token of whoever signed in. Nothing in it is mocked. Only the automatic tests of the framework run over recorded answers, written by hand with invented data.
 
@@ -192,6 +192,7 @@ A panel over the REST API of GitHub: an API that was not written for Trama, and 
 |---|---|---|
 | Dashboard | `/github` | Who the account is and its numbers, the six repositories pushed to last, its organisations, its latest commits, in every repository or in one chosen in a select, and its latest pull requests, by state. Each part loads when it is seen, and fails alone |
 | Repositories | `/github/repositories` | The repositories of the account: its own, the ones it collaborates on, and the ones of its organisations. Filters by owner and by visibility, a sort by name and by last push, and a size of a page the person chooses |
+| A repository | `/github/repositories/{owner}/{name}` | One repository: its name, its description, its language, its visibility, its stars and its last push. It is opened by a click on a row of the list of repositories, or of the six of the dashboard, and is not in the menu. Its title is written from its address, and the repository is read when its display is seen |
 | Issues | `/github/issues` | The issues of every repository the account sees, pull requests among them, each said to be what it is. It opens on the open ones, with filters by state, by whose they are and by repository, a sort by last update, and a size of a page the person chooses |
 
 It is not set up when the demo starts. Without an OAuth App, its login page says what to do and sends nobody to GitHub:
