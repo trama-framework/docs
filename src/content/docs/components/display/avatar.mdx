@@ -1,6 +1,6 @@
 ---
 title: Avatar
-description: The small picture of a person or of an organisation, at the size of the text, with the initials of the name where there is no picture.
+description: The picture of a person or of an organisation, a square at the size of the text or as wide as it says, with the initials of the name where there is no picture and a skeleton while it loads.
 ---
 
 import Example from '../../../../components/Example.astro';
@@ -8,11 +8,11 @@ import GalleryExample from '../../../../components/GalleryExample.astro';
 import PageLink from '../../../../components/PageLink.astro';
 import ThemedPicture from '../../../../components/ThemedPicture.astro';
 
-An avatar is the small picture of a person or of an organisation, at an address your project gives. With no address, or a picture that does not load, the initials of the name take its place. It is decoration: a screen reader reads the text beside it. Trama keeps no picture and fetches none: the browser of the person loads it.
+An avatar is the picture of a person or of an organisation, at an address your project gives. It is always a square: small, at the size of the text it stands beside, or as wide as `width()` says. With no address, or a picture that does not load, the initials of the name take its place. While its picture loads, it is a grey skeleton in its shape. It is decoration: a screen reader reads the text beside it. Trama keeps no picture and fetches none: the browser of the person loads it.
 
 <GalleryExample story="Avatar" cases={['Each shape, in a row with its name']} />
 
-An avatar is a piece. Beside a name, the two go in a <PageLink href="/components/page/row-and-stack/">row</PageLink>, which places the pair. In a display it is `$display->avatar()`, on a page `$block->avatar()`, and in a table a <PageLink href="/components/table/raw-cell/">raw cell</PageLink> holds it, with `$cell->avatar()`. The table of repositories of the demo shows each owner with its avatar:
+An avatar is a piece. Beside a name, the two go in a <PageLink href="/components/page/row-and-stack/">row</PageLink>, which places the pair. In a display it is `$display->avatar()`, on a page `$block->avatar()`, and in a table a <PageLink href="/components/table/raw-cell/">raw cell</PageLink> holds it, with `$cell->avatar()`. The table of repositories of the demo shows each owner with its avatar, rounded for an organisation:
 
 <Example file="demo/app/GitHub/Repositories/RepositoryTable.php" />
 
@@ -22,17 +22,42 @@ An avatar is a piece. Beside a name, the two go in a <PageLink href="/components
 
 <ThemedPicture
   name="avatar"
-  alt="The gallery screen Avatar. The picture of a loom beside the name Acme Loom, cut round, square with rounded corners, square, and as it came; initials in place of a missing picture; initials in place of a picture that does not load; and avatars at four sizes."
+  alt="The gallery screen Avatar. The picture of a loom beside the name Acme Loom, cut round, square with rounded corners, square, and as it came; initials in place of a missing picture, in each shape; initials in place of a picture that does not load; avatars at the four sizes of a text; avatars 4rem wide, with a picture, with initials, rounded and square, and two 8rem wide; an avatar with initials beside the name Ada Lovelace, at its width of a large screen; grey skeletons of avatars whose picture has not arrived, a circle, a rounded square, a square and a small circle beside a name; and a table whose first column shows an avatar beside each owner."
 />
+
+## Its width
+
+With no `width()`, an avatar follows the text it stands beside, and `size()` is a step of that scale. `width()` takes a text, written as CSS writes a length, such as `'8rem'` or `'100%'`: the avatar is that wide and as tall, whatever `size()` says, and its initials grow with it. It has no `height()` and no `aspectRatio()`: it is always a square.
+
+<GalleryExample story="Avatar" cases={['With a width, as CSS writes a length: a square that wide, and its initials with it', 'By screen: 3rem on a phone, 8rem from a large screen']} />
+
+**Trama does not check the text**, and **a written width always holds**, as for an <PageLink href="/components/display/image/#its-measures">image</PageLink>: an avatar with `width('8rem')` is 8rem wide also where its room is narrower.
+
+**`width('100%')` is the width of what holds the avatar**, so what holds it has to have a width of its own. In a grid or a section with no alignment written, each item fills its cell, and the avatar is as wide as its column: the account of the <PageLink href="/guides/dashboard/#4-show-the-values-of-a-record">dashboard of the demo</PageLink> is written so. At the center or at the right, an item is as wide as what it holds, and a percentage has nothing to be a part of.
+
+**Alone in its box, an avatar keeps no space beside it.** Before a text on the same line, it leaves a small space for that text. Alone, or as an item of a row or of a stack, it leaves none, so a grid or a section that places it in the center of its cell places the avatar itself.
+
+## While its picture loads
+
+The file of a picture is a request of the browser, apart from the one that brought the record. Until it arrives, the avatar is a grey skeleton in its shape, with no initials. Its box is always known, because it is a square, so nothing moves when the picture arrives.
+
+<GalleryExample story="Avatar" cases={['While its picture loads: a skeleton in its shape, with no initials. The gallery keeps these waiting']} />
+
+`GalleryPictures::NOT_ARRIVED` stands for a file that has not arrived, in a case the gallery keeps waiting so that the skeleton can be looked at. Nothing is written for the skeleton: an avatar has it.
+
+A picture that does not load ends its skeleton and shows the initials. With no address there is no skeleton: the initials are drawn at once.
 
 ## Methods
 
-`avatar(?string $url, string $name, Shape $shape = Shape::Circle)` builds the piece. The name gives the initials.
+`avatar(?string $url, string $name)` builds the piece. The name gives the initials: the first letter of its first two words.
 
 | Method | What it does | Default |
 |---|---|---|
-| `size(Size $size, ?Screen $from = null)` | How large the picture is, on the scale of the text | The size of the text beside it |
+| `size(Size $size, ?Screen $from = null)` | How large the picture is, on the scale of the text, when no width is written | The size of the text beside it |
+| `width(string $width, ?Screen $from = null)` | How wide it is, and as tall, as CSS writes a length. It wins over `size()` | The size of the text beside it |
+| `shape(Shape $shape, ?Screen $from = null)` | The shape it is cut to | `Shape::Circle` |
 | `label(string $label, ?Closure $style = null)` | A label. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No label |
+| `span()`, `spanFull()`, `start()` | Its place in a <PageLink href="/components/page/grid/#an-item">grid or a section with columns</PageLink> | One column |
 
 | `Shape` | The picture |
 |---|---|
@@ -41,7 +66,11 @@ An avatar is a piece. Beside a name, the two go in a <PageLink href="/components
 | `Square` | Square |
 | `None` | As it came, not cut. With no picture, nothing is drawn |
 
-`Shape`, `Size` and `Screen` are enums of Trama, in `Trama\Screen`. <PageLink href="/components/page/page-pieces/">Page pieces</PageLink> lists every piece.
+`Shape`, `Size` and `Screen` are enums of Trama, in `Trama\Screen`. `from:` holds an option from that screen up: <PageLink href="/components/page/grid/#by-screen">By screen</PageLink>. <PageLink href="/components/page/page-pieces/">Page pieces</PageLink> lists every piece.
+
+:::note[Coming from Filament]
+In Filament the picture of a person is an `ImageColumn` or an `ImageEntry` written `circular()`. Here it is a piece of its own, with the initials where there is no picture. Its shape is chained, `->shape(Shape::Rounded)`, and its width is a text written as CSS writes a length, `->width('8rem')`.
+:::
 
 ## In the Reference
 

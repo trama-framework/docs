@@ -40,7 +40,7 @@ The pieces a cell can hold are the ones every place shares. <PageLink href="/com
 
 **A long text and a long badge are cut.** `$cell->text(...)->lineClamp(2)` shows a text in two lines at most: past the last one it is cut with an ellipsis, and the whole text is in its title. A badge longer than its place is cut with an ellipsis, and its whole text is in its title.
 
-**Pieces go together in a container.** A cell has the containers every place has: `$cell->row([...])` puts pieces side by side and places the group, `$cell->stack([...])` one under the other, and `$cell->grid()` and `$cell->section()` as on a page. An avatar beside a name is a row, which aligns the two with `verticalAlignment(VerticalAlignment::Center)` and parts them with `gap()`. See <PageLink href="/components/page/row-and-stack/">Row and stack</PageLink>.
+**Pieces go together in a container.** A cell has the containers every place has: `$cell->row([...])` puts pieces side by side and places the group, `$cell->stack([...])` one under the other, and `$cell->section([...])` puts them in a box, with `columns()` when it wants them. A cell has no grid: a grid is of a page only. An avatar beside a name is a row, which aligns the two with `verticalAlignment(VerticalAlignment::Center)` and parts them with `gap()`. See <PageLink href="/components/page/row-and-stack/">Row and stack</PageLink>.
 
 **An empty array draws the short dash**, as a missing value does.
 
@@ -58,7 +58,8 @@ This is the place of `TextColumn::html()`, `formatStateUsing()` returning HTML, 
 | `A row of a cell has, at position [...], a string, which is not a piece. In a cell, a row and a stack hold pieces only: write $cell->text(...) for a text.` | A string inside a row or a stack of a cell | Write `$cell->text(...)` |
 | `A row of a cell holds nothing. A row holds at least one piece: $cell->row([$cell->text(...)]).` | An empty row or stack. The message says stack for a stack | Give it at least one piece |
 | `A section of a cell has, at position [...], a string, which is not a piece. [...]` | A string inside a section of a cell | Write `$cell->text(...)` |
-| `A grid of a cell has, at position [...], a string, which is not a piece. In a cell, a grid holds pieces only: write $cell->text(...) for a text.` | A string inside a grid of a cell | Write `$cell->text(...)` |
+| `A cell of a table has a grid. A cell has no grid: a grid is of a page only. For items side by side, write $cell->row([...]); one under the other, $cell->stack([...]).` | A grid is among the pieces of a cell, or inside a row, a stack or a section of it | Write a row or a stack |
+| `Call to undefined method Trama\Screen\Table\CellFactory::grid()` | `$cell->grid()`: the factory of a cell has no `grid()` | Write `$cell->row([...])` or `$cell->stack([...])` |
 | `A row or a stack has newLine(), which breaks a line of pieces. [...]` | `newLine()` inside a row or a stack | Put a stack beside the row instead |
 
 ## In the Reference

@@ -8,14 +8,14 @@ import GalleryExample from '../../../../components/GalleryExample.astro';
 import PageLink from '../../../../components/PageLink.astro';
 import ThemedPicture from '../../../../components/ThemedPicture.astro';
 
-A row puts its items side by side, and a stack one under the other, with no box around them. They hold pieces, grids and other rows and stacks, and on a page its blocks. They are how two pieces go together: an avatar beside a name, an icon before a text, a name over its city.
+A row puts its items side by side, and a stack one under the other, with no box around them. They hold pieces, sections and other rows and stacks, and on a page its blocks and its grids. In a display they go straight in it, or inside a section. They are how two pieces go together: an avatar beside a name, an icon before a text, a name over its city.
 
 <GalleryExample
   story="RowAndStack"
   cases={['An avatar beside a name, the pair in the center', 'Nested: a row of an avatar and a stack of a name and its city']}
 />
 
-`row()` and `stack()` are in every factory that builds pieces: `$display` in a display, `$block` on a page and `$cell` in a <PageLink href="/components/table/raw-cell/">raw cell</PageLink>. `self::PICTURE` is a picture the gallery carries; your project gives an address, such as a property of its record. The dashboard of the demo places the picture and the name of the account in a stack:
+`row()` and `stack()` are in every factory that builds pieces: `$display` in a display, `$block` on a page and `$cell` in a <PageLink href="/components/table/raw-cell/">raw cell</PageLink>. `self::PICTURE` is a picture the gallery carries; your project gives an address, such as a property of its record. The dashboard of the demo places its two displays of numbers in a stack, one under the other, as one item of its first grid:
 
 <Example file="demo/app/GitHub/Dashboard/DashboardPage.php" />
 
@@ -23,12 +23,14 @@ A row puts its items side by side, and a stack one under the other, with no box 
 
 <ThemedPicture
   name="row-and-stack"
-  alt="The gallery screen Row and stack. An avatar beside a name, the pair in the center; a stack in the center, its avatar, its name and a long text all centered; a row that is a stack on a small screen; three rows of badges with the gap of the display, a small gap and an extra large gap; and a row of an avatar beside a stack of a name and its city."
+  alt="The gallery screen Row and stack. An avatar beside a name, the pair in the center; a stack in the center, its avatar, its name and a long text all centered; an avatar, a name and a badge in a row that is a stack on a small screen; three rows of badges with the gap of the display, a small gap and an extra large gap; a row of an avatar beside a stack of a name and its city; a stack whose texts take its colour, its size and its weight, one of them saying its own, over a row of six badges; and a table with an avatar beside a name in each row."
 />
 
 ## How a container places what it holds
 
-**`horizontalAlignment()` places the group and aligns its text.** A row in the center puts its items, together, in the middle of its room. The alignment of its text is inherited by the text of its items, as `text-align` is in CSS: a long text in a stack in the center is centered in every line. An item cannot say where a pair stands, so a piece has no alignment of its own; its container has.
+**`horizontalAlignment()` places the group and aligns its text.** A row in the center puts its items, together, in the middle of its room. The alignment of its text is inherited by the text of its items, as `text-align` is in CSS: a long text in a stack in the center is centered in every line. 
+
+**How wide an item is.** An item of a stack fills the stack, or is as wide as what it holds when the stack is at the center or at the right. It is never wider than the stack: a table that does not fit scrolls inside itself. An avatar and a picture keep their own width. A row never stretches its items: each is as wide as what it holds, and those that can shrink do, to share the row.
 
 **`verticalAlignment()` aligns the items of a row with one another**: at the top, in the middle or at the bottom of the tallest of them.
 
@@ -38,7 +40,7 @@ A row puts its items side by side, and a stack one under the other, with no box 
 
 <GalleryExample story="RowAndStack" cases={['A stack gives its text a colour, a size and a weight, which its texts inherit, and one that says its own keeps it; a row of badges goes on a new line where they do not fit']} />
 
-**A text aligns its own lines** with its own `horizontalAlignment()`, which overrides the one it inherits: <PageLink href="/components/display/text/">Text</PageLink>.
+**An item of a stack that says its own alignment stands there.** A text, code, or keys and values written with their own `horizontalAlignment()` stand at that side of the stack, with their lines, whatever the stack says: a text that says `Left` in a stack in the center stands at the left. In a row, an item stands where the row places it, and its own alignment is of its lines alone. <PageLink href="/components/display/text/">Text</PageLink> shows both, and a <PageLink href="/components/page/grid/#where-an-item-stands-across-its-cell">grid and a section</PageLink> place each item in its cell the same way.
 
 **A container has no label**: it is structure. The title of a group is the one of a <PageLink href="/components/page/grid/">section</PageLink>.
 
@@ -54,7 +56,7 @@ A row puts its items side by side, and a stack one under the other, with no box 
 |---|---|---|
 | `row(array $items, ?Screen $from = null)` | The items side by side, in the order written. With `from:`, a row from that screen up and a stack under it | |
 | `stack(array $items)` | The items one under the other | |
-| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Where the group stands across its room, and the alignment of its text, which its items inherit: `Left`, `Center` or `Right` | `HorizontalAlignment::Left` |
+| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Where the group stands across its room, and the alignment of its text, which its items inherit: `Left`, `Center` or `Right` | The alignment of the place: at the left unless what holds it says another |
 | `verticalAlignment(VerticalAlignment $alignment, ?Screen $from = null)` | Where the items of a row stand against one another: `Top`, `Center`, `Bottom`, or `Stretch` for each as tall as the tallest | `VerticalAlignment::Top` |
 | `gap(Size $gap, ?Screen $from = null)` | The space between its items | The space of the place |
 | `color(Color $color, ?Screen $from = null)`, `size(Size $size, ?Screen $from = null)`, `weight(Weight $weight, ?Screen $from = null)` | The colour, size and weight of the texts it holds, which they inherit unless they say their own | The ones of the place |
@@ -63,7 +65,7 @@ A row puts its items side by side, and a stack one under the other, with no box 
 `from:` holds the option from that screen up: <PageLink href="/components/page/grid/#by-screen">By screen</PageLink>. Every option returns a copy, so a container can be written once and changed in two places. `HorizontalAlignment`, `VerticalAlignment`, `Size` and `Screen` are enums of Trama, in `Trama\Screen`.
 
 :::note[Coming from Filament]
-This is what `Flex`, `Group` and the alignment of a schema do, as two containers. There is no `alignment()` on a text: its container places it.
+This is what `Flex`, `Group` and the alignment of a schema do, as two containers. There is no `alignment()`: a container places what it holds with `horizontalAlignment()`, and a text says its own with the same method.
 :::
 
 ## When it goes wrong

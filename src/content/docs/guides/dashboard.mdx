@@ -36,45 +36,49 @@ The blocks are built with `$block`, the `BlockFactory`:
 |---|---|
 | `$block->table(TableClass::class)` | A table: a list of records |
 | `$block->display(fn (...) => [...])` | A display: the pieces that show one record |
-| `$block->grid([...])` | Blocks, or pieces of a display, in columns |
+| `$block->grid([...])` | Blocks and pieces of the page in columns, with no box. On a page only |
 | `$block->stack([...])` | Blocks, or pieces, one under the other, as one item of a grid |
-| `$block->section([...])->title('...')` | Blocks, or pieces of a display, in a box with a title |
+| `$block->section([...])->title('...')` | Blocks, or pieces of a display, in a box with a title, and in columns when it says `columns()` |
 | `$block->record(SourceClass::class, $id)` | A reference to a record, read once for every block that uses it |
 
-A grid, a stack and a section hold what their place holds: blocks on a page, and pieces inside the function of a display. They nest at any depth. <PageLink href="/components/page/page-pieces/">Page pieces</PageLink> explains pieces, containers and labels once.
+A stack and a section hold what their place holds: blocks on a page, and pieces inside the function of a display, where they are written with `$display`. They nest at any depth. A grid is of the page only: inside a display, a section gives the columns. <PageLink href="/components/page/page-pieces/">Page pieces</PageLink> explains pieces, containers and labels once.
 
 ### 2. Put blocks in a grid
 
 `$block->grid([...])` places its blocks in columns, in the order written. `->columns(3, from: Screen::Medium)` says the first grid of the dashboard has three columns from a medium screen up, 48rem; under it, a grid with no columns on every screen is one column, and everything stacks. The stack takes two of them from the same screen, `->span(2, from: Screen::Medium)`. The second grid has five columns from the same screen, and its sections take three and two, and the third has two. A grid with no `columns()` has one column.
 
-**The screen is the width of the window.** A grid in a narrow column of a wide screen keeps the columns of the wide screen, so the page writes, for each grid, what suits the room it is in: inside the account, Login and Since are always side by side, `->columns(2)` with no screen. <PageLink href="/components/page/grid/#by-screen">By screen</PageLink> has every option that takes `from: Screen`.
+**The screen is the width of the window.** A grid in a narrow column of a wide screen keeps the columns of the wide screen, so the page writes, for each grid and for each section with columns, what suits the room it is in: inside the account, the section of Login and Since is written `->columns(2)` with no screen, and the two are always side by side. <PageLink href="/components/page/grid/#by-screen">By screen</PageLink> has every option that takes `from: Screen`.
 
-**Items of one height.** `->verticalAlignment(VerticalAlignment::Stretch)` gives each item of a row the height of the tallest of it: the account is as tall as the stack beside it. What grows is what has a frame: a section, a table, a display, a stack.
+**Items of one height.** `->verticalAlignment(VerticalAlignment::Stretch)` gives each item of a row the height of the tallest of it: the account is as tall as the stack beside it. What grows is a section, a table, a display or a stack. A display draws no frame, so each display of the numbers is written `->verticalAlignment(VerticalAlignment::Stretch)` too: it gives its height to the section it holds, and the section, written `->verticalAlignment(VerticalAlignment::Center)`, places its numbers in the middle of it.
 
 <PageLink href="/components/page/grid/">Grid</PageLink> has every choice of a grid and of its items, and what is refused.
 
 ### 3. Put blocks in a box with a title
 
-`$block->section([...])` puts its blocks one under the other, in a box, and `->title('Commits')` gives the box its head. A section has at least one block, and no head without a title.
+`$block->section([...])` puts its blocks one under the other, in a box, and `->title('Commits')` gives the box its head. A section has at least one block, and no head without a title. With `->columns()`, it places what it holds in columns, as a grid does: step 4 writes one.
 
-`->flush()` takes the padding out of the box, and the block inside draws no frame of its own: it fills the box from edge to edge. Every section of the tables of the dashboard is flush, because a table has a frame of its own, and a frame inside a frame is one too many. With more than one block in a flush section, a line parts them. A section inside a display holds pieces, which have no frame, so it is never written `flush()`.
+`->flush()` takes the padding out of the box, and the block inside draws no frame of its own: it fills the box from edge to edge. Every section of the tables of the dashboard is flush, because a table has a frame of its own, and a frame inside a frame is one too many. With more than one block in a flush section, a line parts them. A section inside a display holds pieces, which have no frame, so it is never written `flush()`. A display has no frame either: in a flush section of a page it is not refused, and its texts stand at the edge of the box.
 
 ### 4. Show the values of a record
 
 A display shows one record, with pieces. The dashboard has three displays: the account, the numbers of the activity, and the numbers of the account.
 
-The function receives the factory of pieces and the record, and returns the pieces in the order they are drawn, laid out, when it wants, in `$display->grid()`, `$display->stack()`, `$display->row()` and `$display->section()`. **A text is already written**: `$display->text($account?->login)`. The display knows no type of data: the format of a number, of a date or of money is written by your project before the text is handed over. A text that is `null` or empty is missing: a short dash takes its place.
+The function receives the factory of pieces and the record, and returns the pieces in the order they are drawn.
 
-**The account** holds its picture and its name, in the center of the card:
+**A display only brings its record.** It draws no frame and arranges nothing: what its function returns stands one under the other. Its structure is written: `$display->section([...])` is the box, and `->columns()` on it gives the columns; `$display->row([...])` and `$display->stack([...])` put pieces side by side and one under the other, with no box. A display has no `grid()`. So every display of the dashboard returns one section, its card.
 
-- A container with `->horizontalAlignment(HorizontalAlignment::Center)` places them in the middle and centers the text of the name, which it inherits; the name can still say its own. <PageLink href="/components/page/row-and-stack/">Row and stack</PageLink> and <PageLink href="/components/page/grid/">Grid</PageLink> cover it.
-- The name changes its size by screen: `->size(Size::Large)->size(Size::ExtraLarge, from: Screen::Large)` draws it large on a phone, and extra large from a large screen up.
-- A line across, `$display->separator()->spacing(Size::Medium)`, has no space of its own around it unless `spacing()` gives it one.
-- Login and Since are texts with a label, `->label('Login')`, in a grid of two.
+**A text is already written**: `$display->text($account?->login)`. The display knows no type of data: the format of a number, of a date or of money is written by your project before the text is handed over. A text that is `null` or empty is missing: a short dash takes its place.
 
-**The numbers** are texts in a grid of three columns from `Screen::Small`, centered by the grid. Each is written `->size(Size::ExtraLarge)->label('Followers', fn (LabelStyle $label) => $label->below())`: the number first, its label under it, which a screen reader still reads first. A label never shows unless `label()` is written; <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> has its style, and <PageLink href="/components/display/text/">Text</PageLink> every option of a text.
+**The account** is a section of three columns, `->columns(3)`: the avatar in the first, the name over the other two, and under them, the whole row, a section of its own with the login and since when.
 
-**It is still one block**: one call for its record, one skeleton, one busy indicator, and it fails as a whole. A display that holds a section draws no frame of its own: the sections are its cards.
+- The avatar is written `$display->avatar($account?->avatarUrl, $account->name ?? '')->width('100%')`: as wide as its column, and as tall. The section says no horizontal alignment, so each item fills its cell, and the whole width of the avatar is the one of its column. With no picture, the initials of the name take its place, at that size. <PageLink href="/components/display/avatar/">Avatar</PageLink> covers it.
+- The name takes two columns, `->span(2)`, and says its own alignment, `->horizontalAlignment(HorizontalAlignment::Left)`: it stands at the left of its two columns, at the right of the avatar. It changes its size by screen: `->size(Size::Large)->size(Size::ExtraLarge, from: Screen::Large)` draws it large on a phone, and extra large from a large screen up.
+- `->verticalAlignment(VerticalAlignment::Center)` on the section places the avatar and the name in the middle of the row they share.
+- Login and Since are muted texts with a label, `->label('Login')`, in a section inside the first one, written `->spanFull()->columns(2)->horizontalAlignment(HorizontalAlignment::Center)`: it takes the whole row, and each of the two stands in the center of its half. A section in a section is drawn as it is written, a box inside the box.
+
+**The numbers** are texts in a section of three columns from `Screen::Small`, each in the center of its column: the section says `->horizontalAlignment(HorizontalAlignment::Center)`, which places each item in its cell and centers its text. <PageLink href="/components/page/grid/#where-an-item-stands-across-its-cell">Grid</PageLink> covers it. Each number has a colour, which says what it means: the open pull requests are `Color::Warning`, the reviews asked are `Color::Warning` when there is at least one and `Color::Default` when there is none, the commits are `Color::Info`, and the numbers of the account are `Color::Muted`. Each is written `->size(Size::ExtraLarge)->label('Followers', fn (LabelStyle $label) => $label->below())`: the number first, its label under it, which a screen reader still reads first. A label never shows unless `label()` is written; <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> has its style, and <PageLink href="/components/display/text/">Text</PageLink> every option of a text.
+
+**It is still one block**: one call for its record, one skeleton, one busy indicator, and it fails as a whole, whatever sections, rows and stacks arrange it.
 
 A piece outside a display that a page does not take, a block inside the function of a display, and an empty section stop the page with an error that names it.
 
@@ -94,7 +98,7 @@ The numbers at the top come from a source that counts: three searches of GitHub,
 
 <ThemedPicture
   name="display"
-  alt="The gallery screen Display. Texts with their labels above them, in each size, weight and colour; texts in a grid and in sections with titles; a long name in a row with its avatar; texts placed at the left, in the center and at the right by their stack; missing texts as a short dash; numbers with their labels under them; and lines across the texts."
+  alt="The gallery screen Display. A display with no section, its texts one under the other with their labels and no frame around them; the same texts in a section titled Account, which is their box; a section with columns, a long name with twice the room of a login, over a number straight in the display; two sections one under the other, Account and Numbers; an avatar beside a name and an email with no box, over a section titled Order with its values in columns and two badges; texts in each size, weight and colour; a long name in a row with its avatar, at the top, in the middle and at the bottom; texts placed at the left, in the center and at the right by their stack; a text centered line by line, and a number and code at the right of a stack in the center; missing texts as a short dash; numbers with their labels under them, each in the center of its column; lines across the texts; and the skeleton of two numbers, a grey bar over each label."
 />
 
 ### 5. Put short lists on it
@@ -113,11 +117,13 @@ Nothing has to be written for this. **Every block loads when it is seen.** The p
 
 ![The skeleton of a table in dark mode, as the gallery of the demo draws it in "Loading apart": the header with Name, Email and City, and under it five rows of grey bars and a grey bar at the foot, where the records and the pagination will be](../../../assets/gallery-loading-table.png)
 
-What does not depend on the records is already there: the header of a table, the labels of a display, the title of a section, and the columns and sections a display is laid out in. Nothing moves when the records arrive.
+What does not depend on the records is already there: the header of a table, the labels of a display, and the sections a display is arranged in, with their titles and their columns. Nothing moves when the records arrive.
 
-![The skeleton of a display with sections in dark mode, as the gallery of the demo draws it: two cards with their titles, City and Record, and under each label a grey bar where the value will be](../../../assets/gallery-loading-display-sections.png)
+![The skeleton of a display with sections in dark mode, as the gallery of the demo draws it: two boxes one under the other, titled City and Record, the first with the labels Name and Id in two columns, and under each label a grey bar where the value will be](../../../assets/gallery-loading-display-sections.png)
 
 So a page with several blocks is seen before its slowest call comes back, and an API with a limit of rate is not asked for what nobody looks at.
+
+**A picture loads apart too.** The file of the avatar of the account is one more request, of the browser. Until it arrives, the avatar is a grey circle, and the picture takes its place with nothing moving, because an avatar is always a square. <PageLink href="/components/page/loading-apart/#a-picture-loads-apart-too">Loading apart</PageLink> covers it.
 
 **A block that has to come with its page** writes `->withPage()`. It is ready in the answer of the page, and its display never receives `null`. No block of the demo does it:
 
@@ -125,7 +131,7 @@ So a page with several blocks is seen before its slowest call comes back, and an
 $block->table(CustomerTable::class)->withPage(),
 ```
 
-`withPage()` on a section or on columns holds for every block inside them.
+`withPage()` on a section, a grid, a row or a stack holds for every block inside it.
 
 **A block says it is busy.** While a request of a block is on its way (its first load, a page, a sort, a filter, a size, "Try again"), a thin bar runs along its top edge, what it already shows stays, faded, and its controls are disabled. It shows only after about 150 ms, so a quick answer does not blink, and only on that block: the others are not faded. A screen reader hears that the block is busy. With reduced motion asked by the system, the bar does not move.
 
@@ -151,12 +157,14 @@ The texts are of Trama, in the language of your application.
 ## What just happened
 
 - **A dashboard is a page.** It is written, guarded and placed in the menu as any page. Its blocks could be on any other page, and a table on it is the same table as on a list.
+- **A display brings a record, and nothing else.** Its box and its columns are a section, written by the page.
 - **The project writes the texts.** A display draws pieces, each with what it says of how it is drawn. How a number, a date or money is written is code of your project.
 - **Each block is on its own.** It loads when it is seen, says when it is busy, and fails alone. A page with an API that refuses one call still shows everything else.
 - **What is in sight is asked, and nothing else.** A block that is never seen never calls your API.
 
 :::note[Coming from Filament]
 - There is no `Widget`, no `StatsOverviewWidget` and no dashboard class. A dashboard is a `Page`, and a number is a text of a display, with a label.
+- A display is not a card. It draws no box and no columns: a section does, on a page and inside a display.
 - There is no chart widget yet.
 - Blocks load when they are seen, with nothing declared. `->withPage()` is the exception, for a block that must come with its page.
 - A text has no type of data, no `money()` and no `date()`: your project writes it. An icon or a badge beside it is a piece of its own, in a row.
@@ -177,12 +185,13 @@ The errors below stop the page when it opens, with a message that names it.
 |---|---|---|
 | `The page [...] has a display with no record(). A page has no record of its own yet: write ->record(SourceClass::class, $id) on the display, to say which record it shows.` | The display does not say which record it shows | Write `->record()` on the display |
 | `The page [...] has a display whose function does not take null for its record. [...]` | The function of a display types its record as not nullable | Type the record `?Account` and read it with `?->`, or write `->withPage()` on the display |
-| `A display of the page [...] answered something that is not a list of pieces. [...]` | The function returned something else | Return `[$display->text(...)->label('...'), ...]`, laid out in `$display->grid()` and `$display->section()` when it wants |
-| `A display of the page [...] holds a [...]. Inside a display, grids and sections hold the pieces of the display, and no block: [...]` | A table or a display is inside the function of a display | Place it on the page, beside the display |
+| `A display of the page [...] answered something that is not a list of pieces. [...]` | The function returned something else | Return `[$display->text(...)->label('...'), ...]`, arranged in `$display->section()`, `$display->row()` and `$display->stack()` when it wants |
+| `A display of the page [...] holds a [...]. Inside a display, sections, rows and stacks hold the pieces of the display, and no block: [...]` | A table or a display is inside the function of a display | Place it on the page, beside the display |
+| `A display of the page [...] has a grid. A display has no grid: it arranges nothing by itself. For columns, write $display->section([...])->columns(3), which draws the box too; for items side by side with no box, $display->row([...]).` | A grid of the page is among the pieces of a display. Written `$display->grid()`, PHP stops first, with `Call to undefined method Trama\Screen\Display\DisplayFactory::grid()` | Write `$display->section([...])->columns(...)`, or a row |
 | `A display of the page [...] has a section written flush(). [...]` | A section inside a display is written `flush()` | Take `flush()` away: a piece has no frame to take off |
 | `The page [...] has a section with nothing in it. [...]` | `section([])`. In a display the message starts `A display of the page [...]` | Give the section at least one item |
 | `The page [...] has a stack with nothing in it. [...]` | `$block->stack([])` | Give the stack at least one item |
-| `The page [...] has a block of a grid that takes [...] columns, and the grid has at most [...]. [...]` | A `span()` wider than the most columns the grid ever has | Write a smaller span, or give the grid more columns |
+| `The page [...] has a block of a grid that takes [...] columns, and the grid has at most [...]. [...]` | A `span()` wider than the most columns the grid ever has. For an item of a section the message says section | Write a smaller span, or give the grid or the section more columns |
 | A block shows "Something went wrong." and a code | Its API failed with a status nobody expects, or did not answer | Look for the code in the log, or open the <PageLink href="/guides/debug-panel/">debug panel</PageLink>: the entry of that block has the call and its status |
 | A block shows a message of your API and "Try again" | Your API refused the call with `403`, `404`, `409` or `422` | It is the answer of your API. Read the call in the debug panel |
 | A block stays grey | It has not been seen yet, or its request is still on its way | Scroll to it. If it stays grey in sight, open the debug panel: its entry "load()" says what happened |

@@ -10,7 +10,7 @@ import ThemedPicture from '../../../../components/ThemedPicture.astro';
 What a page, a display and the cell of a raw column show is made of three things, the same in all three places:
 
 - **Pieces**: a text, an icon, a badge, an image, an avatar, a swatch, code, keys and values, a line across, a new line. Each has its own options, chained: `$display->text($name)->size(Size::Large)->weight(Weight::Bold)`.
-- **Containers** that group pieces: a <PageLink href="/components/page/row-and-stack/">row and a stack</PageLink>, a <PageLink href="/components/page/grid/">grid and a section</PageLink>. A container places the group and aligns its text.
+- **Containers** that group pieces: a <PageLink href="/components/page/row-and-stack/">row and a stack</PageLink> and a <PageLink href="/components/page/grid/#a-section">section</PageLink>, in every place, and a <PageLink href="/components/page/grid/">grid</PageLink>, on a page only. A row and a stack place the group, a grid and a section place each item in its cell, and all four align the text.
 - **Parts** that never stand alone and never show by default: a label, a title, an icon in a fixed place. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink>.
 
 <GalleryExample
@@ -36,15 +36,15 @@ Every factory below has these methods. Each returns a piece, and every option re
 | `text(?string $text)` | A text, escaped. `null` or empty is a short dash. See <PageLink href="/components/display/text/">Text</PageLink> | `size()`, `color()`, `weight()`, `horizontalAlignment()`, `lineClamp()` |
 | `icon(IconSet $icon)` | An icon, at the size of the text. See <PageLink href="/components/display/icon/">Icon</PageLink> | `size()`, `color()` |
 | `badge(?string $text, Color $color = Color::Default)` | A text in a small rounded label. See <PageLink href="/components/display/badge/">Badge</PageLink> | `size()`, `color()`, `icon()` |
-| `image(?string $url, string $alternative)` | A picture at the address. See <PageLink href="/components/display/image/">Image</PageLink> | `size()` |
-| `avatar(?string $url, string $name, Shape $shape = Shape::Circle)` | The small picture of a person or of an organisation. See <PageLink href="/components/display/avatar/">Avatar</PageLink> | `size()` |
+| `image(?string $url, string $alternative)` | A picture at the address, with a skeleton while its file loads. See <PageLink href="/components/display/image/">Image</PageLink> | `size()`, `width()`, `height()`, `aspectRatio()`, `shape()` |
+| `avatar(?string $url, string $name)` | The picture of a person or of an organisation, a circle unless `shape()` says another shape, with a skeleton while it loads. See <PageLink href="/components/display/avatar/">Avatar</PageLink> | `size()`, `width()`, `shape()` |
 | `swatch(?string $color)` | A small square of a colour. See <PageLink href="/components/display/colour/">Colour</PageLink> | `size()` |
 | `code(?string $code)` | Code, as it is written. See <PageLink href="/components/display/code/">Code</PageLink> | `grammar()`, `size()`, `horizontalAlignment()` |
 | `keyValues(?array $entries, int $shown = 10)` | A map, a key and its value in each line. See <PageLink href="/components/display/keys-and-values/">Keys and values</PageLink> | `size()`, `color()`, `weight()`, `horizontalAlignment()` |
 | `separator()` | A line across the place, with no space of its own around it | `spacing()`: the space above and under it |
 | `newLine()` | The pieces after it start on a new line. Only in a cell, outside a row and a stack | |
 
-Every piece but a separator and a new line takes a `label()`, and every piece takes `span()` and `start()` in a grid.
+Every piece but a separator and a new line takes a `label()`, and every piece takes `span()`, `spanFull()` and `start()` in a grid and in a section with columns.
 
 **An icon, a badge or an image is always a piece.** A text has no option that draws an icon, an avatar, a badge or a swatch beside it: the two pieces go in a row, `$display->row([$display->icon(Icon::Star), $display->text('Starred')])`, which places them together.
 
@@ -59,9 +59,11 @@ A behaviour, such as a size, a colour or an alignment, is written once and given
 | Code | `size()`, `horizontalAlignment()` of its own lines; its colours come from its `grammar()` |
 | Badge | `size()`, `color()`, `icon()` |
 | Icon | `size()`, `color()` |
-| Image, avatar, swatch | `size()` |
+| Image | `size()`, `width()`, `height()`, `aspectRatio()`, `shape()` |
+| Avatar | `size()`, `width()`, `shape()` |
+| Swatch | `size()` |
 | Separator | `spacing()` |
-| <PageLink href="/components/page/row-and-stack/">Row, stack</PageLink>, <PageLink href="/components/page/grid/">grid, section</PageLink> | `color()`, `size()`, `weight()`, which their items inherit, as CSS does; `horizontalAlignment()` of the group and of the text it passes on; `verticalAlignment()`; `gap()`. A row also `wrap()` |
+| <PageLink href="/components/page/row-and-stack/">Row, stack</PageLink>, <PageLink href="/components/page/grid/">grid, section</PageLink> | `color()`, `size()`, `weight()`, which their items inherit, as CSS does; `horizontalAlignment()`, which places the group in a row and a stack and each item in its cell in a grid and a section, and sets the alignment of the text it passes on; `verticalAlignment()`; `gap()`. A row also `wrap()`, and a grid and a section `columns()` |
 | A display | `verticalAlignment()`, `gap()` |
 | <PageLink href="/components/table/columns/">A column of a table</PageLink> | `horizontalAlignment()` and `verticalAlignment()` of its cells, `wrap()`; a text or badge column also `color()`. Its header is a label |
 | <PageLink href="/components/page/labels-and-titles/">A label, a title, a hint</PageLink> | `size()`, `color()`, `weight()`, `horizontalAlignment()`; a label also `hide()`, `below()`, `icon()`; a title also `icon()`, `description()` |
@@ -73,11 +75,15 @@ A behaviour, such as a size, a colour or an alignment, is written once and given
 
 | Place | Factory | How the pieces stand |
 |---|---|---|
-| A page | `$block`, the `BlockFactory` of `blocks()` | One under the other, among the blocks. A text is a paragraph, an icon is large and grey unless a colour is said, and an image is large unless a size is said |
-| A display | `$display`, the `DisplayFactory` of the function of a display | One under the other, the width of the display |
+| A page | `$block`, the `BlockFactory` of `blocks()` | One under the other, among the blocks. A text is a paragraph, an icon is large and grey unless a colour is said, and an image is large unless a size or a measure is said |
+| A display | `$display`, the `DisplayFactory` of the function of a display | One under the other. A display only brings its record: it draws no frame and arranges nothing, and a section, a row and a stack give it its structure |
 | The cell of a raw column | `$cell`, the `CellFactory` of the function of `raw()` | One after the other, on a line, as words do. See <PageLink href="/components/table/raw-cell/">Raw cell</PageLink> |
 
-The three factories extend `PieceFactory`, which holds the pieces and the containers. A project writes the factory of its place, never `PieceFactory`.
+The three factories extend `PieceFactory`, which holds the pieces, the section, the row and the stack. `grid()` is of `BlockFactory` alone: a grid is of a page only. A project writes the factory of its place, never `PieceFactory`.
+
+**A display has no box and no columns of its own.** `$display->section([...])` is the box, with a title when it wants, and `->columns()` on it gives the columns; `$display->row([...])` and `$display->stack([...])` put pieces side by side and one under the other with no box, straight in the display or inside a section:
+
+<GalleryExample story="Display" cases={['A row and a stack straight in a display, with no box, and a section that holds a row that wraps']} />
 
 **A page and a display stack what they hold**, so `newLine()` has nothing to break there and is refused.
 
@@ -97,7 +103,7 @@ These are the `Text`, `Icon`, `Image` and `UnorderedList` of a schema, the entri
 |---|---|---|
 | `The page [...] has newLine(), which breaks a line of pieces. A page stacks its blocks, one under the other: there is no line to break. For a line across, write $block->separator().` | `$block->newLine()` on a page | Take it away, or write `$block->separator()` |
 | `A display of the page [...] has newLine(), which breaks a line of pieces. A display stacks its pieces: there is no line to break. For a line across, write $display->separator().` | `$display->newLine()` in a display | Take it away, or write `$display->separator()` |
-| `A display of the page [...] holds a list, a piece of a page. Inside a display, grids and sections hold the pieces of the display: place the list on the page, beside the display.` | `$block->list()` inside the function of a display | Place the list in `blocks()`, beside the display |
+| `A display of the page [...] holds a list, a piece of a page. Inside a display, sections, rows and stacks hold the pieces of the display: place the list on the page, beside the display.` | `$block->list()` inside the function of a display | Place the list in `blocks()`, beside the display |
 | `The page [...] has a list with no item. A list has at least one: $block->list(['...']).` | `$block->list([])` | Give the list at least one item |
 
 What a cell refuses is in <PageLink href="/components/table/raw-cell/#when-it-goes-wrong">Raw cell</PageLink>, and what a container refuses in <PageLink href="/components/page/row-and-stack/#when-it-goes-wrong">Row and stack</PageLink>.

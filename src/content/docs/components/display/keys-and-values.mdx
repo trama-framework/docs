@@ -11,13 +11,13 @@ Keys and values draw a map of the record, such as its headers or its metadata, a
 
 <GalleryExample story="KeyValues" cases={['A map, a long one cut after three lines, and an empty one']} />
 
-It is a piece: `$display->keyValues()` in a display, laid out here in a <PageLink href="/components/page/grid/">grid</PageLink> with `$display->grid()`. In a display of your own, the map comes from the record, such as `$request?->headers`.
+It is a piece: `$display->keyValues()` in a display, placed here in a <PageLink href="/components/page/grid/#a-section">section</PageLink> of three columns, which is the box of the three maps. In a display of your own, the map comes from the record, such as `$request?->headers`.
 
 ## What it looks like
 
 <ThemedPicture
   name="key-values"
-  alt="The gallery screen Keys and values. Three maps side by side, each with its label: Headers, four lines of a key and its value, with a short dash for a value that is null; Metadata, three lines and a line saying there are three more; and Labels, a short dash. Under them, the skeleton of a display with a grey bar."
+  alt="The gallery screen Keys and values. Three maps side by side in one box, each with its label: Headers, four lines of a key and its value, with a short dash for a value that is null; Metadata, three lines and a line saying there are three more; and Labels, a short dash. Under them, the skeleton of a display, the label Headers over a grey bar."
 />
 
 ## Methods
@@ -27,7 +27,7 @@ It is a piece: `$display->keyValues()` in a display, laid out here in a <PageLin
 | `keyValues(?array $entries, int $shown = 10)` | The map. `$shown` is how many lines are shown, at least 1 | 10 lines |
 | `size(Size $size, ?Screen $from = null)` | How large its lines are drawn | The size of the place |
 | `color(Color $color, ?Screen $from = null)`, `weight(Weight $weight, ?Screen $from = null)` | The colour and the weight of its lines | The ones of the place |
-| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Where its own lines stand, overriding the alignment it inherits | The one of its container |
+| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Where its own lines stand, overriding the alignment it inherits. In a stack, a grid and a section, the map stands at that side | The one of its container |
 | `label(string $label, ?Closure $style = null)` | A label. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No label |
 
 A value is written as it is, a yes or no as `true` or `false`, and `null` as the short dash.

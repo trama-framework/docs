@@ -1,24 +1,81 @@
 ---
 title: Image
-description: A picture at an address, a logo, a photo or a preview, at a height of the scale of the panel, with its alternative for a screen reader.
+description: A picture at an address, a logo, a photo or a preview, at a height of the scale of the panel or at the measures it says, with its alternative for a screen reader and a skeleton while its file loads.
 ---
 
 import GalleryExample from '../../../../components/GalleryExample.astro';
 import PageLink from '../../../../components/PageLink.astro';
 import ThemedPicture from '../../../../components/ThemedPicture.astro';
 
-An image is a picture at an address: a logo, a photo, a preview, at a height of the scale of the panel, never wider than its room. The alternative is read by a screen reader, and seen where the picture does not load. With no address, nothing is drawn.
+An image is a picture at an address: a logo, a photo, a preview. `size()` gives it a height of the scale of the panel, and `width()` and `height()` a measure written as CSS writes a length. The alternative is read by a screen reader, and seen where the picture does not load. While the file of the picture loads, its box is a grey skeleton. With no address, nothing is drawn.
 
 <GalleryExample story="Image" cases={['In a display, at each height; with no address nothing is drawn']} />
 
-An image is a piece: `$display->image()` in a display, `$block->image()` on a page, `$cell->image()` in a <PageLink href="/components/table/raw-cell/">raw cell</PageLink>. `GalleryPictures::LOGO` is a picture the gallery carries; your project gives an address, such as a property of its record. The small round picture of a person is the <PageLink href="/components/display/avatar/">avatar</PageLink>.
+An image is a piece: `$display->image()` in a display, `$block->image()` on a page, `$cell->image()` in a <PageLink href="/components/table/raw-cell/">raw cell</PageLink>. `GalleryPictures::LOGO` is a picture the gallery carries; your project gives an address, such as a property of its record. The picture of a person, with initials where there is none, is the <PageLink href="/components/display/avatar/">avatar</PageLink>.
 
 ## What it looks like
 
 <ThemedPicture
   name="image"
-  alt="The gallery screen Image. The Acme logo at a small, a medium and a large height, each with its label; nothing drawn for an image with no address; and the skeleton of a display with a grey bar for the picture."
+  alt="The gallery screen Image. The Acme logo at a small, a medium and a large height, and nothing drawn for an image with no address; the logo as wide as its room, 12rem wide, 3rem tall and at a width worked out with calc; the logo cut to fill a box of 8rem by 8rem and one of 4rem by 8rem, and cut to the height of large across the whole width; the logo with no shape said, square, rounded and in a circle; the logo at 20rem on a large screen; the logo cut to a box of 16 to 9 and to a square; four grey skeletons, a rectangle for both measures, one for a width and a proportion, a square for a size alone and a circle; the skeleton of a display, a grey bar under the label Logo; and a table with the logo in one row and the name Acme in the other."
 />
+
+## Its measures
+
+`width()` and `height()` take a text, written as CSS writes a length: `'100%'`, `'8rem'`, `'128px'`, `'calc(100% - 2rem)'`.
+
+**With one measure, the picture keeps its proportion.** `width('100%')` with no height is as wide as what holds it, and as tall as its proportion asks.
+
+<GalleryExample story="Image" cases={['With one measure, as CSS writes a length: the picture keeps its proportion']} />
+
+**With both, the picture fills that box**, and is cut where it does not fit. It is never stretched. A logo that must be seen whole says one measure only.
+
+<GalleryExample story="Image" cases={['With both measures: the picture fills the box, cut where it does not fit, never stretched']} />
+
+**A measure wins over `size()` for its side**, and nothing is refused: `size(Size::Large)->width('100%')` has the height of `Large` and the whole width. That is a box too, so the picture is cut to it.
+
+**Trama does not check the text.** Whatever CSS accepts is accepted, and a text CSS does not understand draws as CSS draws it. It sets that one measure and nothing else: the text ends where its value ends, at a semicolon, and what is written after that is left out.
+
+**A written measure always holds**, as in CSS: an image with `width('8rem')` is 8rem wide also where its room is narrower, and goes past it. With no width written, an image is never wider than its room.
+
+Each takes `from: Screen`, as every option does:
+
+<GalleryExample story="Image" cases={['By screen: the whole width on a phone, 20rem from a large screen']} />
+
+## Its proportion
+
+`aspectRatio()` takes a text, written as CSS writes `aspect-ratio`: `'16 / 9'`, `'4 / 3'`, `'1'`. It is not checked either, and sets that one property. One measure and a proportion are a box: the picture fills it and is cut where it does not fit, as with both measures. With a width and a height both written, the two measures win, as in CSS.
+
+<GalleryExample story="Image" cases={['With a proportion, as CSS writes aspect-ratio: one measure and a proportion are a box, the picture cut where it does not fit']} />
+
+## Its shape
+
+`shape()` cuts the corners of the picture. With none said, an image has lightly rounded corners, the radius of the theme.
+
+<GalleryExample story="Image" cases={['Each shape']} />
+
+| `Shape` | The picture |
+|---|---|
+| `Rounded` | Rounded corners, as with no shape said |
+| `Square` | Straight corners |
+| `None` | Straight corners: the picture as it came |
+| `Circle` | A circle, when the picture is as wide as it is tall |
+
+## While its file loads
+
+The file of a picture is a request of the browser, apart from the one that brought the record. Until it arrives, the image shows a skeleton, a grey box as the one of a block, and the picture takes its place when it arrives. The skeleton has the box the image will have, as far as it is known before the picture is there:
+
+| Written | The box before the picture arrives |
+|---|---|
+| `width()` and `height()` | Known: nothing moves |
+| One measure and `aspectRatio()` | Known: nothing moves |
+| One measure alone, or `size()` alone | The written side is known. The other is as long as the height of the scale, and adjusts when the picture arrives |
+
+<GalleryExample story="Image" cases={['While its file loads: a skeleton, in the box known before the picture arrives. The gallery keeps these waiting']} />
+
+`GalleryPictures::NOT_ARRIVED` stands for a file that has not arrived, in a case the gallery keeps waiting so that the skeleton can be looked at. Nothing is written for the skeleton: an image has it.
+
+A picture that does not load ends its skeleton and shows its alternative. With no address there is no skeleton, and nothing is drawn. While the display itself loads its record, a grey bar stands for the picture: <PageLink href="/components/page/loading-apart/">Loading apart</PageLink>.
 
 ## Methods
 
@@ -26,13 +83,20 @@ An image is a piece: `$display->image()` in a display, `$block->image()` on a pa
 
 | Method | What it does | Default |
 |---|---|---|
-| `size(Size $size, ?Screen $from = null)` | Its height, on the scale of the panel | The height of the place: small in a cell, large on a page |
+| `size(Size $size, ?Screen $from = null)` | Its height, on the scale of the panel | The height of the place: small in a display and in a cell, large on a page |
+| `width(string $width, ?Screen $from = null)` | Its width, as CSS writes a length. It wins over `size()` for its side | The one its proportion asks, never wider than its room |
+| `height(string $height, ?Screen $from = null)` | Its height, as CSS writes a length. It wins over the height `size()` gives | The height of its size, or the one its proportion asks under a width |
+| `aspectRatio(string $aspectRatio, ?Screen $from = null)` | Its width to its height, as CSS writes `aspect-ratio`. With one measure it is a box | The proportion of the picture |
+| `shape(Shape $shape, ?Screen $from = null)` | The shape it is cut to | Lightly rounded corners |
 | `label(string $label, ?Closure $style = null)` | A label. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No label |
+| `span()`, `spanFull()`, `start()` | Its place in a <PageLink href="/components/page/grid/#an-item">grid or a section with columns</PageLink> | One column |
+
+`Shape`, `Size` and `Screen` are enums of Trama, in `Trama\Screen`. `from:` holds an option from that screen up: <PageLink href="/components/page/grid/#by-screen">By screen</PageLink>. Every option returns a copy.
 
 :::note[Coming from Filament]
-There is no `ImageColumn` and no `ImageEntry`: an image is a piece, in a display, on a page and in a cell.
+There is no `ImageColumn` and no `ImageEntry`: an image is a piece, in a display, on a page and in a cell. What `square()` and `circular()` do there is `shape()` here, and a width or a height is a text written as CSS writes a length.
 :::
 
 ## In the Reference
 
-<PageLink href="/reference/screen/piece/image-piece/">ImagePiece</PageLink> and <PageLink href="/reference/screen/size/">Size</PageLink>.
+<PageLink href="/reference/screen/piece/image-piece/">ImagePiece</PageLink>, <PageLink href="/reference/screen/shape/">Shape</PageLink> and <PageLink href="/reference/screen/size/">Size</PageLink>.

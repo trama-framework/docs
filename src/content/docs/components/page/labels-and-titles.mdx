@@ -11,7 +11,7 @@ Some parts never stand alone: the label of a text, the title of a section, the i
 
 <GalleryExample
   story="Display"
-  cases={['Numbers with their label under them, in a grid: a colour, the center, and one missing']}
+  cases={['Numbers with their label under them, in a section with columns: a colour, the center, and one missing']}
 />
 
 <GalleryExample story="Code" cases={['A small command, its label read and not seen']} />
@@ -20,7 +20,7 @@ Some parts never stand alone: the label of a text, the title of a section, the i
 
 <ThemedPicture
   name="display"
-  alt="The gallery screen Display. Texts with their labels above them, in each size, weight and colour; texts in a grid and in sections with titles; a long name in a row with its avatar; texts placed at the left, in the center and at the right by their stack; missing texts as a short dash; numbers with their labels under them; and lines across the texts."
+  alt="The gallery screen Display. A display with no section, its texts one under the other with their labels and no frame around them; the same texts in a section titled Account, which is their box; a section with columns, a long name with twice the room of a login, over a number straight in the display; two sections one under the other, Account and Numbers; an avatar beside a name and an email with no box, over a section titled Order with its values in columns and two badges; texts in each size, weight and colour; a long name in a row with its avatar, at the top, in the middle and at the bottom; texts placed at the left, in the center and at the right by their stack; a text centered line by line, and a number and code at the right of a stack in the center; missing texts as a short dash; numbers with their labels under them, each in the center of its column; lines across the texts; and the skeleton of two numbers, a grey bar over each label."
 />
 
 ## The parts
@@ -51,7 +51,7 @@ The function receives the style and answers it changed: `fn (LabelStyle $label) 
 | `size(Size $size, ?Screen $from = null)` | How large the label is drawn | The size of a label |
 | `color(Color $color, ?Screen $from = null)` | What the colour of the label means | The colour of a label |
 | `weight(Weight $weight, ?Screen $from = null)` | How heavy its letters are | The weight of a label |
-| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Where the label stands across its room | `HorizontalAlignment::Left` |
+| `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Where the label stands across its room | The one it inherits: a label stands with what it names |
 
 ## The style of a title, a hint, an affix and an icon
 

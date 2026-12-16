@@ -22,7 +22,7 @@ The blocks of a reference look as any block: each draws its skeleton, then the r
 
 <ThemedPicture
   name="grid"
-  alt="The gallery screen Grid. Among its cases, two displays side by side, the name of a city in large letters and its id, both read from one record."
+  alt="The gallery screen Grid. Among its cases, two displays side by side, each in a section of its own: the name of a city, Lisbon, in large letters, and its id as it is written in an address, both read from one record."
 />
 
 ## How it loads
@@ -47,7 +47,7 @@ A page about one record, such as a repository at `/repositories/{owner}/{name}`,
 | `$block->record(string $sourceClass, string $id)` | A reference to one record, its source and its id | |
 | `record(RecordReference $reference)` on a display | The display shows the record of the reference | |
 | `record(string $sourceClass, string $id)` on a display | A reference of that display alone | |
-| `parent(RecordReference $reference)` on a table | The record the rows of the table are of: the parent of the criteria its source is asked with, read by `path()` as `$context->parentModel` | No parent |
+| `parent(RecordReference $reference)` on a table | The record the rows of the table are of: the parent in the context its source is handed, read in `path()`, `list()` and `find()` as `$context->parentModel` | No parent |
 | `$context->route(string $name)` | A value of the address of the page, by its name in the route | |
 
 :::note[Coming from Filament]

@@ -1,6 +1,6 @@
 ---
 title: Loading apart
-description: What a block shows until it loads, in a request of its own, when it enters the visible area, and how a block comes ready with its page instead.
+description: What a block shows until it loads, in a request of its own, when it enters the visible area, how a block comes ready with its page instead, and what a picture shows until its file arrives.
 ---
 
 import GalleryExample from '../../../../components/GalleryExample.astro';
@@ -17,18 +17,26 @@ Every block of a page loads apart: the page appears at once with the skeleton of
 
 <ThemedPicture
   name="loading-apart"
-  alt="The gallery screen Loading apart. The skeleton of a table: its header Name, Email and City, and five rows of grey bars. The skeleton of a display: the labels City and Id, each with a grey bar under it. The skeleton of a display with sections: two cards titled City and Record, with grey bars under their labels."
+  alt="The gallery screen Loading apart. The skeleton of a table: its header Name, Email and City, five rows of grey bars and a grey bar at its foot. The skeleton of a display: the labels City and Id, each with a grey bar under it. The skeleton of a display with sections: two boxes titled City and Record, the first with the labels Name and Id in columns, each label with a grey bar under it. The skeletons of two pictures: a grey circle for an avatar and a grey rectangle for an image."
 />
 
-What does not depend on the records is already in the skeleton: the header of a table, the labels of a display, the title of a section, and the grid and the sections a display is laid out in. Nothing moves when the records arrive. While a block asks again, for a page, a sort or a filter, a thin bar runs along its top edge and what it shows stays, faded.
+What does not depend on the records is already in the skeleton: the header of a table, the labels of a display, and the sections a display is arranged in, with their titles and their columns. Nothing moves when the records arrive. While a block asks again, for a page, a sort or a filter, a thin bar runs along its top edge and what it shows stays, faded.
+
+## A picture loads apart too
+
+The file of a picture is one more request, which the browser makes once the record is there. An <PageLink href="/components/display/image/#while-its-file-loads">image</PageLink> and an <PageLink href="/components/display/avatar/#while-its-picture-loads">avatar</PageLink> show a skeleton until it arrives: a grey box in the shape of the picture. Nothing is written for it.
+
+<GalleryExample story="LoadingApart" cases={['A picture: its file is a request apart too. A grey box in its shape until it arrives. The gallery keeps these waiting']} />
+
+The box of an avatar is always known, because it is a square. The box of an image is known when it says both measures, or one measure and `aspectRatio()`: then nothing moves when the picture arrives. `GalleryPictures::NOT_ARRIVED` stands for a file that has not arrived, in a case the gallery keeps waiting.
 
 ## Methods
 
 | Method | What it does | Default |
 |---|---|---|
-| `withPage()` on any block | The block is ready in the answer of the page and never loads apart. Its display never receives `null`. On columns or a section, it holds for every block inside | Loads when it is seen |
+| `withPage()` on any block | The block is ready in the answer of the page and never loads apart. Its display never receives `null`. On a grid, a row, a stack or a section, it holds for every block inside | Loads when it is seen |
 
-A page piece (a text, an icon, an image, a list) is always drawn with its page: there is nothing to load.
+A page piece (a text, an icon, an image, a list) is always drawn with its page: it has no record to load. The file of an image or of an avatar still arrives after it, behind its skeleton.
 
 ## When it goes wrong
 
