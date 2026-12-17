@@ -9,8 +9,8 @@ import ThemedPicture from '../../../../components/ThemedPicture.astro';
 
 What a page, a display and the cell of a raw column show is made of three things, the same in all three places:
 
-- **Pieces**: a text, a number, a boolean, a date, a reference, an icon, a badge, an image, an avatar, a swatch, code, keys and values, a line across, a new line. Each has its own options, chained: `$display->text($name)->size(Size::Large)->weight(Weight::Bold)`.
-- **Containers** that group pieces: a <PageLink href="/components/page/row-and-stack/">row and a stack</PageLink> and a <PageLink href="/components/page/grid/#a-section">section</PageLink>, in every place, and a <PageLink href="/components/page/grid/">grid</PageLink>, on a page only. A row and a stack place the group, a grid and a section place each item in its cell, and all four align the text.
+- **Pieces**: a text, a number, a boolean, a date, a reference, an icon, a badge, an image, an avatar, a swatch, code, keys and values, Markdown, a line across, a new line. Each has its own options, chained: `$display->text($name)->size(Size::Large)->weight(Weight::Bold)`.
+- **Containers** that group pieces: a <PageLink href="/components/page/row-and-stack/">row and a stack</PageLink> a <PageLink href="/components/page/grid/#a-section">section</PageLink> and <PageLink href="/components/page/tabs/">tabs</PageLink>, in every place, and a <PageLink href="/components/page/grid/">grid</PageLink>, on a page only. A row and a stack place the group, a grid and a section place each item in its cell, and those four align the text. Tabs show what each tab holds, one tab at a time.
 - **Parts** that never stand alone and never show by default: a label, a title, an icon in a fixed place. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink>.
 
 <GalleryExample
@@ -33,8 +33,8 @@ Every factory below has these methods. Each returns a piece, and every option re
 
 | Method | What it draws | Its options |
 |---|---|---|
-| `text(?string $text)` | A text, escaped. `null` or empty is a short dash. See <PageLink href="/components/display/text/">Text</PageLink> | `size()`, `color()`, `weight()`, `horizontalAlignment()`, `lineClamp()` |
-| `number(int\|float\|null $number)`, `boolean(?bool $boolean)`, `date(?DateTimeImmutable $date)`, `dateTime(?DateTimeImmutable $date)`, `ref(?Ref $ref)` | A value of its type, drawn as a text: a number as PHP writes it, `true` or `false`, a day, a day and its hour, a reference by its label. `null` is a short dash. See <PageLink href="/components/display/text/#a-value-of-each-type">Text</PageLink> | The ones of a text |
+| `text(?string $text)` | A text, escaped. `null` or empty is a short dash. See <PageLink href="/components/display/text/">Text</PageLink> | `size()`, `color()`, `weight()`, `horizontalAlignment()`, `lineClamp()`, `link()` |
+| `number(int\|float\|null $number)`, `boolean(?bool $boolean)`, `date(?DateTimeImmutable $date)`, `dateTime(?DateTimeImmutable $date)`, `ref(?Ref $ref)` | A value of its type, drawn as a text: a number as PHP writes it, `true` or `false`, a day, a day and its hour, a reference by its label. `null` is a short dash. See <PageLink href="/components/display/text/#a-value-of-each-type">Text</PageLink> | The ones of a text; a date has no `link()`, and has `relative()`: <PageLink href="/components/display/relative-date/">Relative date</PageLink> |
 | `icon(IconSet $icon)` | An icon, at the size of the text. See <PageLink href="/components/display/icon/">Icon</PageLink> | `size()`, `color()` |
 | `badge(?string $text, Color $color = Color::Default)` | A text in a small rounded label. See <PageLink href="/components/display/badge/">Badge</PageLink> | `size()`, `color()`, `icon()` |
 | `image(?string $url, string $alternative)` | A picture at the address, with a skeleton while its file loads. See <PageLink href="/components/display/image/">Image</PageLink> | `size()`, `width()`, `height()`, `aspectRatio()`, `shape()` |
@@ -42,6 +42,7 @@ Every factory below has these methods. Each returns a piece, and every option re
 | `swatch(?string $color)` | A small square of a colour. See <PageLink href="/components/display/colour/">Colour</PageLink> | `size()` |
 | `code(?string $code)` | Code, as it is written. See <PageLink href="/components/display/code/">Code</PageLink> | `grammar()`, `size()`, `horizontalAlignment()` |
 | `keyValues(?array $entries, int $shown = 10)` | A map, a key and its value in each line. See <PageLink href="/components/display/keys-and-values/">Keys and values</PageLink> | `size()`, `color()`, `weight()`, `horizontalAlignment()` |
+| `markdown(?string $text)` | A text written in Markdown, drawn as HTML by the server, every HTML inside it shown as text. See <PageLink href="/components/display/markdown/">Markdown</PageLink> | |
 | `separator()` | A line across the place, with no space of its own around it | `spacing()`: the space above and under it |
 | `newLine()` | The pieces after it start on a new line. Only in a cell, outside a row and a stack | |
 
@@ -55,7 +56,8 @@ A behaviour, such as a size, a colour or an alignment, is written once and given
 
 | Part or component | Services |
 |---|---|
-| Text | `size()`, `color()`, `weight()`, `horizontalAlignment()` of its own lines, `lineClamp()` |
+| Text | `size()`, `color()`, `weight()`, `horizontalAlignment()` of its own lines, `lineClamp()`, `link()` |
+| Date | The ones of a text but `link()`, and `relative()` |
 | Keys and values | `size()`, `color()`, `weight()`, `horizontalAlignment()` of their own lines |
 | Code | `size()`, `horizontalAlignment()` of its own lines; its colours come from its `grammar()` |
 | Badge | `size()`, `color()`, `icon()` |
@@ -80,7 +82,7 @@ A behaviour, such as a size, a colour or an alignment, is written once and given
 | A display | `$display`, the `DisplayFactory` of the function of a display | One under the other. A display only brings its record: it draws no frame and arranges nothing, and a section, a row and a stack give it its structure |
 | The cell of a raw column | `$cell`, the `CellFactory` of the function of `raw()` | One after the other, on a line, as words do. See <PageLink href="/components/table/raw-cell/">Raw cell</PageLink> |
 
-The three factories extend `PieceFactory`, which holds the pieces, the section, the row and the stack. `grid()` is of `BlockFactory` alone: a grid is of a page only. A project writes the factory of its place, never `PieceFactory`.
+The three factories extend `PieceFactory`, which holds the pieces, the section, the tabs, the row and the stack. `grid()` is of `BlockFactory` alone: a grid is of a page only. A project writes the factory of its place, never `PieceFactory`.
 
 **A display has no box and no columns of its own.** `$display->section([...])` is the box, with a title when it wants, and `->columns()` on it gives the columns; `$display->row([...])` and `$display->stack([...])` put pieces side by side and one under the other with no box, straight in the display or inside a section:
 

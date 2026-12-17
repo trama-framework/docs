@@ -1,6 +1,6 @@
 ---
 title: Text
-description: A text, with its size, its weight, the meaning of its colour and a label that names it, and the pieces that write a number, a boolean, a date and a reference, in a display, on a page and in a cell.
+description: A text, with its size, its weight, the meaning of its colour, a label that names it and a link, and the pieces that write a number, a boolean, a date and a reference, in a display, on a page and in a cell.
 ---
 
 import GalleryExample from '../../../../components/GalleryExample.astro';
@@ -35,6 +35,7 @@ In a display, `$display` is the `DisplayFactory` its function receives with the 
 | `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Where its own lines stand: `Left`, `Center` or `Right`. It overrides the alignment it inherits from its container, and in a stack, a grid and a section the text stands at that side, with its label | The one of its container |
 | `lineClamp(int $lines)` | The text in so many lines at most, cut with an ellipsis, the whole text in its title | Every line |
 | `label(string $label, ?Closure $style = null)` | A label that names the text: above it, below it with `below()`, or hidden with `hide()`. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No label |
+| `link(?string $address, string ...$values)` | The text leads to an address, or to a page of the panel by the values of its address. See <PageLink href="/components/display/link/">Link</PageLink> | No link |
 | `span()`, `spanFull()`, `start()` | Its place in a <PageLink href="/components/page/grid/#an-item">grid or a section with columns</PageLink> | One column |
 
 `Size`, `Weight`, `Color` and `Screen` are enums of Trama, in `Trama\Screen`. `from:` holds an option from that screen up: <PageLink href="/components/page/grid/#by-screen">By screen</PageLink>. Every option returns a copy.
@@ -59,11 +60,11 @@ A text piece takes a text. A value of another type has the piece of its type, in
 |---|---|
 | `number(int\|float\|null $number)` | The number as PHP writes it: `2409`, `0.5` |
 | `boolean(?bool $boolean)` | The words `true` or `false` |
-| `date(?DateTimeImmutable $date)` | The day of a date: "Dec 14, 2026". Over a date with an hour, its day |
-| `dateTime(?DateTimeImmutable $date)` | The day of a date and its hour: "Dec 14, 2026, 7:45 AM" |
+| `date(?DateTimeImmutable $date)` | The day of a date: "Dec 14, 2026". Over a date with an hour, its day. With `relative()`, "yesterday" |
+| `dateTime(?DateTimeImmutable $date)` | The day of a date and its hour: "Dec 14, 2026, 7:45 AM". With `relative()`, "5 hours ago" |
 | `ref(?Ref $ref)` | A reference to another record, by its label |
 
-- **Each is a text piece.** It has every option of the table above: `$display->number($account?->followers)->size(Size::ExtraLarge)->color(Color::Muted)->label('Followers')`.
+- **Each is drawn as a text.** It has every option of the table above, `link()` aside for a date: `$display->number($account?->followers)->size(Size::ExtraLarge)->color(Color::Muted)->label('Followers')`. A number, a boolean and a reference are text pieces. A date is a piece of its own, `DatePiece`, which also writes it from now with `relative()`: <PageLink href="/components/display/relative-date/">Relative date</PageLink>.
 - **Each takes a value of its type, or `null`.** Nothing is inferred from the value. `null` is missing: a short dash.
 - **A piece has no function.** The value is in the hands of whoever writes the piece, so another way to write it is a text: `$display->text(number_format($order->total, 2))`. Other words for a boolean are a text too, and an icon for it is the <PageLink href="/components/display/icon/">icon piece</PageLink>.
 - **A date is written as the columns write it**: in the language of the application, or as `TRAMA_DATE_FORMAT` and `TRAMA_DATETIME_FORMAT` say, with the hour the date has. <PageLink href="/components/table/columns/#dates">Dates</PageLink> covers the format and the time zone.
@@ -88,4 +89,4 @@ This is a `TextEntry` whose formats are pieces of their own. Where a `TextEntry`
 
 ## In the Reference
 
-<PageLink href="/reference/screen/piece/text-piece/">TextPiece</PageLink>, <PageLink href="/reference/screen/display/display-factory/">DisplayFactory</PageLink> and <PageLink href="/reference/screen/piece/piece-factory/">PieceFactory</PageLink>.
+<PageLink href="/reference/screen/piece/text-piece/">TextPiece</PageLink>, <PageLink href="/reference/screen/piece/date-piece/">DatePiece</PageLink>, <PageLink href="/reference/screen/display/display-factory/">DisplayFactory</PageLink> and <PageLink href="/reference/screen/piece/piece-factory/">PieceFactory</PageLink>.

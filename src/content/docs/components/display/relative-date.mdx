@@ -1,0 +1,66 @@
+---
+title: Relative date
+description: A date written from now, such as "5 hours ago" or "yesterday", with the whole date on the pointer and for a screen reader, on the pieces and the columns of a date and of a date and time.
+---
+
+import Example from '../../../../components/Example.astro';
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A date may be written from now, in the language of the application: "5 hours ago", "2 days from now", and a day as "yesterday". The whole date stays on the pointer, and a screen reader reads it. It is `relative()`, of the pieces `date()` and `dateTime()` and of the columns of the same names.
+
+<GalleryExample story="RelativeDate" cases={['A date and time and a day, written from now, under their labels']} />
+
+`$now` is the moment the gallery is drawn, as a `CarbonImmutable`: your display gives the date of its record. The page of a repository of the demo writes its last push this way, as GitHub does:
+
+<Example file="demo/app/GitHub/Repositories/RepositoryPage.php" />
+
+## What it looks like
+
+<ThemedPicture
+  name="relative-date"
+  alt="The gallery screen Relative date. Three values side by side under their labels: Updated, 5 hours ago; Due, 2 days from now; Opened, yesterday. The text Ana opened this issue beside 3 days ago, in grey. And a table of looms with a column Serviced: Jacquard, 20 minutes ago; Wide warp, 2 months ago; Retired, a short dash."
+/>
+
+## How it is written
+
+- **A date and time is written from now**: "20 minutes ago", "5 hours ago", "1 day ago", "2 months ago", and in the future "2 days from now".
+- **A day is written in days, from today**: "today", "yesterday", "tomorrow", "3 days ago". A date with an hour given to `date()` is its day, so the evening before is still "yesterday".
+- **In the language of the application**, the one of `locale` in `config/app.php`, as Carbon writes it: in Brazilian Portuguese, "há 5 horas" and "ontem".
+- **The whole date is kept.** The text is in a `<time>` element whose `datetime` is the date, its title is the whole date, as `dateTime()` writes it with no `relative()`, and a screen reader reads that whole date after the relative one.
+- **It is worked out when the page is drawn**, and does not change while the page is open. A page read an hour later says what was true when it was drawn. A block that reloads writes it again.
+
+`TRAMA_DATE_FORMAT` and `TRAMA_DATETIME_FORMAT`, when your environment sets them, write the whole date on the pointer: <PageLink href="/components/table/columns/#dates">Dates</PageLink>.
+
+## A date is drawn as a text
+
+The pieces `date()` and `dateTime()` are drawn as a text is, relative or not, with the options of a text: its size, its colour, its weight, its alignment, its lines and its label.
+
+<GalleryExample story="RelativeDate" cases={['A date drawn as a text is: muted, beside a text']} />
+
+A date has no `link()`. A date that leads somewhere is written as a text: <PageLink href="/components/display/link/">Link</PageLink>.
+
+## In a column
+
+`relative()` of a column of `date()` or `dateTime()` writes the date of every row from now, each when its cell is drawn. A row with no date is a short dash.
+
+<GalleryExample story="RelativeDate" cases={['A column of dates and times, each written from now']} />
+
+**The function of a column wins.** A column with a function, its second argument, shows what the function writes, with `relative()` or without, as it wins over the format.
+
+## Methods
+
+| Method | Of | What it does | Default |
+|---|---|---|---|
+| `relative()` | `date()` and `dateTime()` of a display, a page and a cell; `$column->date()` and `$column->dateTime()` | Writes the date from now, the whole date on the pointer and for a screen reader | The whole date: "Dec 14, 2026, 7:45 AM" |
+
+It returns a copy, and leaves the piece or the column it was called on as it was.
+
+:::note[Coming from Filament]
+This is `since()` of a `TextEntry` and of a `TextColumn`, with the whole date on the pointer as `dateTooltip()` would put it, written once by `relative()`. It is written on the server: it does not count on in the browser.
+:::
+
+## In the Reference
+
+<PageLink href="/reference/screen/piece/date-piece/">DatePiece</PageLink>, <PageLink href="/reference/screen/table/date-column/">DateColumn</PageLink>, <PageLink href="/reference/screen/table/date-time-column/">DateTimeColumn</PageLink> and <PageLink href="/reference/screen/piece/piece-factory/">PieceFactory</PageLink>.

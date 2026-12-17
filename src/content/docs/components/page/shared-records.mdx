@@ -40,9 +40,11 @@ A page about one record, such as a repository at `/repositories/{owner}/{name}`,
 
 <Example file="demo/app/Panels/GitHubPanel.php" />
 
-`$context->route($name)` gives a value of the address by the name its route writes between braces. It fetches nothing. The page writes its title with it, and a reference its display reads:
+`$context->route($name)` gives a value of the address by the name its route writes between braces. It fetches nothing. The page writes its title with it, and two references, one for each display: the repository, and its README, read from another source with the same id:
 
 <Example file="demo/app/GitHub/Repositories/RepositoryPage.php" />
+
+The two references have two sources, so the two displays are two records, each loading when it is seen and failing alone. The README is drawn by the <PageLink href="/components/display/markdown/">Markdown piece</PageLink>.
 
 - **A route may have any name between braces**, and as many as its address needs, in a resource or in `pages()` of the panel. No name has a meaning for Trama: `{owner}`, `{name}` or `{id}` are read the same way, by the page.
 - **The id of the reference is what the page makes of the address.** Here it is the two values joined, `acme/loom`, and `find()` of the source splits them again. A page whose route is `/customers/{id}` hands `$context->route('id')` as it is.

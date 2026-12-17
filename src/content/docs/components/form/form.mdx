@@ -45,6 +45,14 @@ A form with a record loads apart, as every block: it appears with its page as it
 
 `->withPage()` makes the form ready in the answer of the page, its record read before the page is drawn: <PageLink href="/components/page/loading-apart/">Loading apart</PageLink>.
 
+## Tabs among the fields
+
+A form may put some of its fields in tabs, with `$field->tabs()` and `$field->tab()`. Every field of every tab is of the form and is sent with it, the ones of the closed tabs too, and after an answer that marked a field, the tab that holds the first one marked is open:
+
+<GalleryExample story="Tabs" cases={['In a form, among its fields: every field of every tab is sent with the form']} />
+
+<PageLink href="/components/page/tabs/#in-a-form">Tabs</PageLink> covers them.
+
 ## The buttons
 
 A form draws no button of its own. `actions()` receives the `ActionFactory` and answers the buttons, in the order they are drawn:
@@ -99,7 +107,7 @@ A defect of the project, such as one of the refusals below, is not shown to the 
 
 ## Methods
 
-`$block->form(Closure $fields)` builds the block. The function receives the `FieldFactory` and answers the fields, in the order they are drawn. Every field of the Form group of these pages can be placed in it.
+`$block->form(Closure $fields)` builds the block. The function receives the `FieldFactory` and answers the fields, in the order they are drawn, and the tabs that hold some of them, `$field->tabs([...])`. Every field of the Form group of these pages can be placed in it.
 
 | Method | What it does | Default |
 |---|---|---|
@@ -131,7 +139,7 @@ Each of these stops the page with an error. In a message, `[...]` stands for the
 | `A form of the page [...] has no submit. A form sends its values through a button that submits: add $action->submit('Save', $this->save(...)) to its actions().` | Its buttons are only a cancel | Add a submit |
 | `A form of the page [...] has among its actions a [...], which is not an action of a form. Its actions are built with the action factory: $action->submit('Save', $this->save(...)) and $action->cancel().` | `actions()` answered something that is not a button of the factory | Build each button with the `ActionFactory` |
 | `A form of the page [...] has no field. A form has at least one: $field->text('name').` | The function of the form answered an empty list | Write its fields |
-| `A form of the page [...] holds a [...], which is not a field. A form holds the fields its function builds with the field factory: $field->text('name').` | The function answered something that is not a field, such as a text | Build each field with the `FieldFactory` |
+| `A form of the page [...] holds a [...], which is not a field. A form holds the fields its function builds with the field factory, $field->text('name'), and the tabs that hold them, $field->tabs([...]).` | The function answered something that is not a field, such as a text. Inside a tab the message says `holds in the tab [...]` | Build each field with the `FieldFactory` |
 | `A form of the page [...] has two fields named [...]. A field is bound to the property of the record with its name, so a name is of one field.` | Two fields have the same name | Give each field the name of its own property |
 | `A form of the page [...] has the fields [...] and [...], and one is inside the other. A name with a dot reaches a nested object: a field is of the object or of what is inside it, not of both.` | A field is of an object, and another of something inside it, as `billingAddress` and `billingAddress.zipCode` | Keep the field of the object, or the ones inside it |
 | `A form of the page [...] has the field [...], and its record, a [...], has no property [...]. A field is bound to the property of the record with its name; a dot reaches a nested object: 'billingAddress.zipCode'.` | A field is named after a property the model does not have | Name the field after a property of the model |

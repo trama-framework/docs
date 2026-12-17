@@ -1,0 +1,99 @@
+---
+title: Link
+description: A text that leads somewhere, to an address written whole or to a page of the panel by the values of its address, and stays a text, in a display, a cell, a page and a column.
+---
+
+import Example from '../../../../components/Example.astro';
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A text leads somewhere with `link()`: to an address written whole, or to a page of the panel, with the values of its address by name. It stays a text, with its size, its colour, its weight and its label. An address of another site opens in a new tab.
+
+<GalleryExample story="Link" cases={['To another site, which opens in a new tab, and to a page of the panel']} />
+
+`GalleryCityPage` is a page of the gallery, whose route is `/cities/{city}`: your link names a page of your panel. The page of a repository of the demo leads its name to the page of the repository on GitHub:
+
+<Example file="demo/app/GitHub/Repositories/RepositoryPage.php" />
+
+`$repository?->htmlUrl` is `null` while the display loads, and the name is drawn with no link until the repository arrives.
+
+## What it looks like
+
+<ThemedPicture
+  name="link"
+  alt="The gallery screen Link. Under the label Elsewhere, the text The handbook of the looms underlined in the colour of the panel; under the label In the panel, Lisbon, large, underlined the same way. And a table of cities with the columns City, Country and Handbook, whose rows Lisbon and Turin have their city and the word Handbook as links, and their country as plain text."
+/>
+
+## An address
+
+`link(string $address)` leads the text to an address written whole, such as `'https://acme.test/handbook'`, from the root of the site, such as `'/orders'`, or to `mailto:` and `tel:`.
+
+- **An address of another site opens in a new tab**, with `rel="noopener noreferrer"`, so the site it opens gets nothing of the panel. An address of the site the panel answers on, written whole or from its root, opens in the same tab, and so do `mailto:` and `tel:`.
+- **The address is written in the page as it is**, escaped. Trama does not encode the values inside it: an address built from data is built with the functions of PHP or of Laravel that encode them.
+- **Only http, https, mailto and tel are opened.** An address of another scheme, such as `javascript:` or `data:`, is refused when `link()` is written, however it is written: in capitals, after spaces, or with a tab or a new line inside its scheme. It could run code on the screen of whoever is signed in.
+- **An empty address is refused.** A text that leads nowhere has no `link()`, or a `null` one.
+
+## A page of the panel
+
+`link(string $page, string ...$values)` leads the text to a page of the panel, by its class, with one named argument for each name its route has between braces, as <PageLink href="/components/table/row-click/#the-values-of-the-address-by-name">openInPage()</PageLink> writes them. The second piece of the first case above leads to the page of a city: `->link(GalleryCityPage::class, city: 'lisbon')`.
+
+- **Each value is a `string`**, and never an empty one.
+- **The address is found by the class of the page**, among the routes of the panel the text is drawn in, when the text is drawn.
+- **The names are checked as `openInPage()` checks them**, when the text is drawn: a name missing, a name the route does not have, a value with no name, or values given to a page with no name between braces stop the page, with the names of the route.
+- **A page with no name between braces takes no value**: `->link(AboutPage::class)`.
+- **It opens in the same tab**, as a link of the panel.
+
+## Null, and a missing text
+
+- **`link(null)` leads nowhere.** The text is drawn with no link. It is for a display that loads, whose record is `null`, and for an API that sends no address: `->link($repository?->htmlUrl)` writes the link once the address is there.
+- **A text that is missing leads nowhere either.** Its short dash is not a link.
+- **Values given to a `null` address are refused**: values are of a page of the panel.
+
+## In a column
+
+`$column->text()` takes `link()` too, and the text of every row leads to the same address. The text a function of the column writes leads there as well.
+
+A link that depends on the row is a <PageLink href="/components/table/raw-cell/">raw cell</PageLink> with a text and its `link()`, as the city of the second case of the gallery:
+
+<GalleryExample story="Link" cases={['In a row that opens a page: the city leads to its own page, the rest of the row opens it too, and the handbook is another site']} />
+
+`self::city(...)` is a function of the story that answers the cell: `[$cell->text($city->text('name'))->link(GalleryCityPage::class, city: $city->id)]`. In your table, the function of `raw()` receives your model.
+
+**In a row that opens a page, the link of the text wins.** A click on the text follows its link, and a click anywhere else on the row opens the page of the row. The keyboard reaches the link of the row first, then the link of the text in it. <PageLink href="/components/table/row-click/">Row click</PageLink> covers the rows.
+
+## Methods
+
+| Method | Of | What it does | Default |
+|---|---|---|---|
+| `link(?string $address, string ...$values)` | `text()`, `number()`, `boolean()` and `ref()` of a display, a page and a cell; `$column->text()` | The text leads to the address, or to the page of the class with the values of its address by name. `null` leads nowhere | No link |
+
+It returns a copy. A date, from `date()` or `dateTime()`, has no `link()`: a date that leads somewhere is written as a text.
+
+:::note[Coming from Filament]
+- This is `url()` with `openUrlInNewTab()`, decided by the address: another site opens in a new tab, the panel in the same one.
+- A page of the panel is named by its class and the values of its address, not by `route()` and the name of a route.
+- The `link()` of a column takes no function of the row: the same address for every row. A link of each row is a raw cell.
+:::
+
+## When it goes wrong
+
+`[...]` stands for the text, or the name of the column, and for your address or your page. The refusals of an address stop the page when `link()` is written; the ones of a page, when the text is drawn.
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The link of the text [...] leads to [...], an address of the scheme [...], which a link of the panel does not open: it could run code on the screen of whoever is signed in. [...]` | An address of a scheme other than http, https, mailto and tel, such as `javascript:` | Lead to an address of a site, to `mailto:` or `tel:`, or to a page of the panel |
+| `The link of the text [...] leads to an empty address. [...]` | `link('')` or an address of spaces | Give the address, or `null` for no link |
+| `The link of the text [...] gives values to [...], which is not a page of Trama. [...]` | Named values after an address written whole | Write the values inside the address, or name the class of a page |
+| `The link of the text [...] gives values to no address. [...]` | Named values after `null` | Take the values away, or name the class of a page |
+| `The link of the text [...] opens [...] without [...]. The route [...] names: ....` | The route of the page has a name the link did not write | Write a named argument for each name of the route |
+| `The link of the text [...] gives [...] [...], which the route [...] does not have. The route names: ....` | A name the route does not have, often written wrong | Write the name as the route writes it |
+| `The link of the text [...] gives [...] a value with no name. The route [...] names: ....` | A value written by its place | Write each value by its name |
+| `The link of the text [...] gives [...] the values [...], and the route [...] has no name between braces.` | Values given to a page whose address has none | Call `link()` with the class alone |
+| `The link of the text [...] leads to the page [...], and is drawn where no panel is: [...]` | A link to a page drawn outside a panel | Draw it in a page of the panel the page is registered in |
+
+A column says `The link of the column [...]` where a text says `The link of the text [...]`. A missing text is named `a text that is missing`.
+
+## In the Reference
+
+<PageLink href="/reference/screen/piece/text-piece/">TextPiece</PageLink>, <PageLink href="/reference/screen/table/text-column/">TextColumn</PageLink> and <PageLink href="/reference/screen/piece/piece-factory/">PieceFactory</PageLink>.

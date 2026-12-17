@@ -1,0 +1,101 @@
+---
+title: Tabs
+description: A container that shows what each tab holds one tab at a time, on a page with blocks, in a display with pieces and in a form with fields, with the keys of the pattern of tabs of the web.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+Tabs show what each tab holds, one tab at a time. The first tab is open, and another opens when its label is pressed. They are a container, as a <PageLink href="/components/page/grid/#a-section">section</PageLink>, a <PageLink href="/components/page/row-and-stack/">row and a stack</PageLink> are, and the same one in every place: on a page they hold blocks and pieces, in a display and in a cell pieces, and in a form fields.
+
+<GalleryExample story="Tabs" cases={['On a page: a display of a city in the first tab, text and a list in the second']} />
+
+`tabs()` holds tabs only, each built with `tab()`: its label, and what it holds, one under the other, as a section holds it. On a page they are written with `$block`, the `BlockFactory` that `blocks()` of a page receives. `GalleryCitySource` is a source of the gallery: your display names a source of your project.
+
+## What it looks like
+
+<ThemedPicture
+  name="tabs"
+  alt="The gallery screen Tabs. Tabs City and About, City open, over a box with the city Lisbon and its address lisbon side by side. Tabs Summary and Notes, Summary open, over the name Acme Loom and the city Lisbon under their labels. A form with a required field Name, then tabs Contact and Address, Contact open with the fields Email and Phone, and a button Save. The same form after an answer that marked the street: the tab Address is open, its field Street outlined in red with the message Write the street and the number under it, a field City, and Save."
+/>
+
+## On a page
+
+A tab of a page holds what a page holds: tables, displays, forms, pieces, and the sections, rows and stacks that arrange them.
+
+**A block in a closed tab loads when its tab is opened.** What a closed tab holds is not seen, and a block loads when it is seen, as every block of a page: a table or a display in a closed tab is drawn as its skeleton, and asks your API for nothing until its tab is opened. Once loaded, it stays: opening its tab again asks nothing. There is nothing to declare for it. <PageLink href="/components/page/loading-apart/">Loading apart</PageLink> covers how a block loads.
+
+`->withPage()` on the tabs makes every block inside them ready with the page, the closed tabs too, as it does on a section.
+
+## In a display
+
+<GalleryExample story="Tabs" cases={['In a display: the pieces of a record, in two tabs']} />
+
+In a display, a tab holds the pieces of the display, written with `$display`: the record of the display is read once, for every tab. A block inside them, such as a table, is refused: a table goes on the page, beside the display, or in a tab of the page. In the skeleton of a display that loads, the tabs are drawn with their labels.
+
+In a <PageLink href="/components/table/raw-cell/">raw cell</PageLink>, `$cell->tabs()` holds pieces the same way.
+
+## In a form
+
+<GalleryExample story="Tabs" cases={['In a form, among its fields: every field of every tab is sent with the form']} />
+
+In a form, `$field->tabs()` and `$field->tab()` hold fields, among the other fields of the form:
+
+- **Every field of every tab is of the form.** It starts from the property of the record with its name, and is sent with the form, the ones of the closed tabs too.
+- **The names of the fields are of the whole form.** Two fields of one name, in two tabs or in a tab and out of it, are refused.
+- **After an answer that marked a field, the tab that holds the first one marked is open**, so its message is in sight:
+
+<GalleryExample story="Tabs" cases={['In a form, after an answer that marked a field in a closed tab: that tab is open']} />
+
+The <PageLink href="/components/form/markdown-field/">Markdown field</PageLink> is built with these same tabs, Write and Preview.
+
+## The keyboard and a screen reader
+
+The tabs follow the pattern of tabs of the web:
+
+- **The tabs are one stop of the key Tab**: the open one. The key Tab then goes on to the open panel.
+- **The arrows move the focus between the tabs**, Right to the next and Left to the previous, round from the last to the first. **Home** and **End** go to the first and to the last.
+- **Enter or Space opens the tab in focus.** The focus alone opens nothing, because opening a tab may load its blocks or ask for a preview.
+- **A screen reader hears a list of tabs**, which one is chosen, and the panel each one controls.
+
+## The open tab is not kept
+
+The open tab lives in the page while it is open. It is not kept in the address, nor anywhere else: a reload, or a page opened again, opens on the first tab.
+
+## Methods
+
+| Method | What it does | Default |
+|---|---|---|
+| `tabs(array $tabs)` | The tabs, in the order written, each built with `tab()`, at least one. Of `$block`, `$display`, `$cell` and `$field` | |
+| `tab(string $label, array $items)` | One tab: its label, which is what is pressed to open it, and what it holds, at least one item. Of the same factories | |
+| `withPage()` on tabs of a page | Every block inside them comes with the page, and does not load when it is seen | Each block loads when its tab is opened |
+
+A label is escaped, and is the text of the tab: it takes no icon and no badge.
+
+:::note[Coming from Filament]
+- These are `Tabs` and `Tab`, built with `tabs()` and `tab()` of the factory of the place, and the same class on a page, in a display and in a form.
+- A block in a closed tab loads when its tab is opened, with no `lazyLoaded()` to write.
+- There is no `persistTabInQueryString()` and no `activeTab()`: the first tab is open, and the open one is not kept.
+- A tab has no `icon()` or `badge()`, and tabs have no `vertical()`.
+:::
+
+## When it goes wrong
+
+`[...]` stands for the names of your classes and labels. On a page, the message starts with `The page [...]`; in a display, with `A display of the page [...]`; in a form, with `A form of the page [...]`; in a cell, with `A cell`.
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The page [...] has tabs with no tab. Tabs hold at least one: $block->tabs([$block->tab('Summary', [...])]).` | `tabs([])` | Give them at least one tab |
+| `The page [...] has tabs that hold, at position [...], a [...], which is not a tab. Tabs hold tabs only, each with its label and what it holds: [...]` | Something else than a `tab()` inside `tabs()` | Put it inside a `tab()` |
+| `The page [...] has the tab [...] with nothing in it. A tab holds at least one block or piece: [...]` | `tab('...', [])`. In a display it says `piece`, and in a form `field` | Give the tab at least one item |
+| `The page [...] has the tab [...] outside tabs. A tab stands inside tabs: [...]` | A `tab()` written straight in the page, a display or a form | Put it inside `tabs()` |
+| `A tab has an empty label. Its label is what is pressed to open it: tab('Summary', [...]).` | `tab('', [...])` | Give it a label |
+| `A display of the page [...] holds a table. Inside a display, sections, rows and stacks hold the pieces of the display, and no block: place the table on the page, beside the display.` | A block in a tab of a display | Place the block on the page, or in tabs of the page |
+| `The tab [...] of a cell has, at position [...], a [...], which is not a piece. In a cell, a tab holds pieces only: [...]` | A block in a tab of a cell | Write pieces with `$cell` |
+| `A form of the page [...] holds in the tab [...] a [...], which is not a field. A form holds the fields its function builds with the field factory, $field->text('name'), and the tabs that hold them, $field->tabs([...]).` | A piece in a tab of a form | Write fields with `$field` |
+| `A form of the page [...] has two fields named [...]. [...]` | The same name in two tabs, or in a tab and out of it | Give each field the name of its own property |
+
+## In the Reference
+
+<PageLink href="/reference/screen/block/tabs-block/">TabsBlock</PageLink>, <PageLink href="/reference/screen/block/tab/">Tab</PageLink>, <PageLink href="/reference/screen/piece/piece-factory/">PieceFactory</PageLink> and <PageLink href="/reference/screen/form/field-factory/">FieldFactory</PageLink>.

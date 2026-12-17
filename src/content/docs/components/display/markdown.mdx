@@ -1,0 +1,90 @@
+---
+title: Markdown
+description: A text written in Markdown, such as the body of an issue or a README, drawn as HTML by the server and styled by the panel, with every HTML written inside it shown as text.
+---
+
+import Example from '../../../../components/Example.astro';
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+Markdown is a piece: a text written in Markdown, such as the body of an issue, a comment or a README, drawn as HTML by the server and styled by the panel, in the light theme and in the dark one. Headings, paragraphs, lists, quotes, code, tables, lists of tasks, struck text and links are drawn. HTML written inside the text is not: it is shown as text.
+
+<GalleryExample story="Markdown" cases={['A heading, a list, code, a table, a list of tasks and a link']} />
+
+Markdown is one of the <PageLink href="/components/page/page-pieces/">pieces every place shares</PageLink>: `$display->markdown()` in a display, `$cell->markdown()` in a <PageLink href="/components/table/raw-cell/">raw cell</PageLink>, and `$block->markdown()` on a page. The page of a repository of the demo shows its README in a display of its own, in a section titled README:
+
+<Example file="demo/app/GitHub/Repositories/RepositoryPage.php" />
+
+`$readme?->text` is the README as GitHub sends it, decoded by the source of the README. While the display loads, the record is `null`, and the piece waits as three grey lines.
+
+## What it looks like
+
+<ThemedPicture
+  name="markdown"
+  alt="The gallery screen Markdown. Under the label Notes, a heading The north workshop with a line under it, a paragraph with bold and italic words, a link handbook and inline code, a list with a nested item, a quote with a grey bar at its left, a block of code, a table of looms with its numbers at the right, and a list of tasks with one ticked. Under the label Comment, the text Before <script>alert('stolen')</script> after, <img src=x onerror=...>, written out as text, and a link that runs code drawn as a link with no address. Under the label Notes, a short dash for a missing text. And, in a display that loads, three grey lines under the label Notes, the last one shorter."
+/>
+
+## Methods
+
+`markdown(?string $text)` builds the piece. A text that is `null` or empty is missing: a short dash takes its place, and its label stays.
+
+| Method | What it does | Default |
+|---|---|---|
+| `label(string $label, ?Closure $style = null)` | A label that names the text, above it, below it with `below()`, or hidden with `hide()`. See <PageLink href="/components/page/labels-and-titles/">Labels and titles</PageLink> | No label |
+| `span()`, `spanFull()`, `start()` | Its place in a <PageLink href="/components/page/grid/#an-item">grid or a section with columns</PageLink> | One column |
+
+The text has the size and the colours of the panel, and its lines are at most 70 characters wide, so they stay readable in a wide display. A heading, a table or a block of code is drawn as the panel draws it, and a piece of Markdown has no `size()`, `color()` or `weight()` of its own.
+
+## What is drawn
+
+The text is turned into HTML on the server, when the piece is drawn, by CommonMark with the extensions of GitHub's flavour that Laravel's `Str::markdown()` brings:
+
+- **Headings, emphasis, lists, quotes and code**, as CommonMark writes them. A block of code with a language, such as `php`, keeps it as a class, and is drawn in one colour.
+- **Tables**, with the alignment of each column written in the line under its head.
+- **Lists of tasks**: `- [x]` is a ticked box, `- [ ]` an empty one. The boxes are disabled: a person cannot tick them on the page.
+- **Struck text**, `~~old~~`.
+- **An address written bare**, such as `https://acme.test/handbook`, becomes a link.
+- **Blocks written deep inside one another**, past fifty levels, are drawn as text, so no text can make the server work without end.
+
+Nothing runs in the browser to draw it: what reaches the page is HTML.
+
+## HTML written in the text is shown as text
+
+<GalleryExample story="Markdown" cases={['HTML written inside is shown as text, and a link that runs code loses its address']} />
+
+- **Every tag written inside the text is escaped**, in a line or in a block of its own: `<script>`, `<img onerror="...">` and `<div onclick="...">` reach the page as the characters they are, and run nothing.
+- **A link or a picture to an address that runs code loses its address.** `[Click](javascript:alert(1))` is drawn as the word "Click", with no address. An address of `data:` is dropped the same way.
+
+**Why.** The text comes from an API, and most often was written by someone else: an issue, a comment, a README of a repository. Drawn as it came, a tag written in it would run on the screen of whoever is signed in to the panel, with their session. So the panel draws Markdown, and never HTML that came from outside. There is no piece for HTML.
+
+The cost: HTML written by hand in a README, such as a centred logo or a `<details>` block, which GitHub draws, is shown here as text.
+
+## Links
+
+A link written in the text opens as any link of the panel does:
+
+- **A link to another site opens in a new tab**, with `rel="noopener noreferrer"`, so the site it opens gets nothing of the panel.
+- **A link to the site the panel answers on**, written whole or from the root, such as `/orders`, opens in the same tab.
+
+A text piece that leads somewhere follows the same rule: <PageLink href="/components/display/link/">Link</PageLink>.
+
+## While it loads, and with no text
+
+<GalleryExample story="Markdown" cases={['A text that is missing keeps its label and a dash', 'In a display that loads: grey lines under its label']} />
+
+In a display that loads, the piece waits as three grey lines, under its label when it has one, so the page moves less when the text arrives. A text that is `null` or empty is a short dash, as every missing value. The README of a repository that has none is drawn that way in the demo: its source answers a `null` text when GitHub answers `404`.
+
+## Written by a person
+
+The <PageLink href="/components/form/markdown-field/">Markdown field</PageLink> edits a text in Markdown, with a tab that previews it. Its preview is drawn by the same rule, on the server, so what the person previews is what this piece shows.
+
+:::note[Coming from Filament]
+- This is `markdown()` of a `TextEntry`, as a piece of its own, the same in a display, a cell and on a page.
+- There is no `html()`. HTML that an API made is not drawn: an API that sends HTML sends something the panel does not trust.
+- HTML inside the Markdown is escaped, not cleaned: it is shown, and none of it passes.
+:::
+
+## In the Reference
+
+<PageLink href="/reference/screen/piece/markdown-piece/">MarkdownPiece</PageLink> and <PageLink href="/reference/screen/piece/piece-factory/">PieceFactory</PageLink>.

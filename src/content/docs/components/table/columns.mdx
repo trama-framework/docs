@@ -101,6 +101,8 @@ A format written this way names a month in English, as `format()` of PHP does. T
 
 There is no time zone of a person or of a request.
 
+**From now.** `relative()` writes the date of each row from now, "5 hours ago" or "yesterday", with the whole date on the pointer and for a screen reader: `$column->dateTime('pushedAt')->relative()`. The function of a column wins over it, as over the format. <PageLink href="/components/display/relative-date/">Relative date</PageLink> covers it.
+
 ## Methods
 
 | Method | Of | What it does | Default |
@@ -112,6 +114,8 @@ There is no time zone of a person or of a request.
 | `horizontalAlignment(HorizontalAlignment $alignment, ?Screen $from = null)` | Every column | Where the content of each cell stands across it: `Left`, `Center` or `Right`. The header keeps the alignment of its label | `HorizontalAlignment::Left` |
 | `verticalAlignment(VerticalAlignment $alignment, ?Screen $from = null)` | Every column | Where the content of each cell stands in the height of its row: `Top`, `Center` or `Bottom` | `VerticalAlignment::Top` |
 | `icon(IconSet $icon, ?Closure $style = null)` | Badge | An icon before the text of each badge | No icon |
+| `link(?string $address, string ...$values)` | Text | The text of every row leads to the same address, or to the same page of the panel. A link that depends on the row is a raw cell. See <PageLink href="/components/display/link/#in-a-column">Link</PageLink> | No link |
+| `relative()` | Date, date and time | Each date written from now. See [Dates](#dates) | The whole date |
 
 `Color`, `HorizontalAlignment`, `VerticalAlignment` and `Screen` are enums of Trama, in `Trama\Screen`. Every option returns a copy.
 
@@ -130,6 +134,7 @@ There is no time zone of a person or of a request.
 - A column is of the type of its value: `number()`, `boolean()`, `date()`, `dateTime()` and `ref()` are columns of their own, beside `text()`, where a `TextColumn` has `numeric()`, `date()` and `dateTime()` as options. There is no `money()`: how money is written is a function of your project.
 - The place of `formatStateUsing()` is the second argument of the column. The function receives the row, typed, and nothing is resolved by the name of a parameter.
 - There is no `timezone()` on a column: every date is shown in the time zone of the application.
+- The place of `since()` is `relative()`. The place of `url()` is `link()`, which takes no function of the row: a link of each row is a raw cell.
 - There is no `IconColumn`, `ImageColumn` or `ColorColumn`, and no `icon()`, `badge()` or `avatar()` option on a text column: an icon, an image or a swatch is a piece in a raw cell.
 :::
 

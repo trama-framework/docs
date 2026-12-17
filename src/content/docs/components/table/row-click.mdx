@@ -21,6 +21,8 @@ And the page reads the two values with `$context->route()`, by the same names:
 
 <Example file="demo/app/GitHub/Repositories/RepositoryPage.php" />
 
+Its name leads to the repository on GitHub, in a new tab (<PageLink href="/components/display/link/">Link</PageLink>), its last push is written from now (<PageLink href="/components/display/relative-date/">Relative date</PageLink>), and its README is a display of its own (<PageLink href="/components/display/markdown/">Markdown</PageLink>).
+
 <PageLink href="/components/page/shared-records/#the-record-in-focus-of-a-page">The record in focus of a page</PageLink> covers the route and the page that is opened. The list of customers of the demo opens the page of a customer over the list, in a slide-over: [A row that opens its page over the list](#a-row-that-opens-its-page-over-the-list).
 
 ## What it looks like
@@ -75,6 +77,15 @@ Each row is a real link, with its address in the page from the moment the table 
 - **The keyboard reaches one link for each row**, with Tab, and Enter opens it. The row it is on is outlined and highlighted.
 - **A screen reader reads one link for each row, named by what its first cell shows.** So the first column of a table whose rows open a page is the one that names the record, as "acme/loom" in the list above.
 - **The text of a row that opens a page cannot be selected with the pointer.** The link lies over every cell of the row.
+
+## A link inside a row
+
+A text of the row that leads somewhere, with `link()` of a text column or of a text in a raw cell, stands above the link of the row, and wins:
+
+- **A click on the text follows its own link.** A click anywhere else on the row opens the page of the row.
+- **The keyboard reaches both**: the link of the row, then the link of the text in it, with Tab.
+
+The gallery screen Link has a table whose rows open the page of their city, with a city that leads to its page and a handbook on another site: <PageLink href="/components/display/link/#in-a-column">Link in a column</PageLink>.
 
 ## Methods
 
