@@ -37,7 +37,7 @@ export const areas = [
 export const guideCategories = [
   { label: 'Getting started', guides: ['demo', 'installation'] },
   { label: 'Data', guides: ['api-contract', 'debug-panel', 'login', 'writes'] },
-  { label: 'Screens', guides: ['dashboard', 'form', 'list-page'] },
+  { label: 'Screens', guides: ['action', 'dashboard', 'form', 'list-page'] },
   { label: 'Panel', guides: ['menu', 'middleware', 'plugin', 'theme'] },
 ];
 

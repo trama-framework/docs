@@ -1,0 +1,141 @@
+---
+title: Add an action
+description: Block and unblock a customer from its row and from its page. An action is a class with its label, when it is there, what it asks before it runs and what it does, used in the rows of a table and in a block of actions of a page.
+---
+
+import Example from '../../../components/Example.astro';
+import PageLink from '../../../components/PageLink.astro';
+import ThemedPicture from '../../../components/ThemedPicture.astro';
+
+At the end each row of the list of customers has a button at its end: "Block" for a customer that is active, "Unblock" for one that is blocked. "Block" opens a modal that asks before it runs and asks why; "Unblock" runs at the click. The same two buttons stand on the page of a customer, where blocking also shows the new status of the customer.
+
+The example is the admin panel of the demo application, at `/admin/customers`. The picture is of the gallery, which draws the same pieces with cities that are closed and reopened: the actions of a row, a block of actions of a page, and the modal, with fields, alone, and after the API refused a value:
+
+<ThemedPicture
+  name="action"
+  alt="The gallery screen Action. Two tables of three cities, Lisbon, Manchester and Turin, with the columns City and Country, and at the end of each row one button: Close for Lisbon and Turin, Reopen for Manchester. A block of actions with one button, Close. A modal with the heading Close this city?, the message Its looms stop until it opens again., a text area Reason marked required, and the buttons Close, in lime, and Cancel. The same modal with no field. The same modal after a validation, the text area outlined in red with the message Write at least ten letters. under it."
+/>
+
+It takes two classes, two methods of the source, and a few lines in the table and in the page:
+
+| Class | Extends | Says |
+|---|---|---|
+| `BlockCustomerAction` | `ModelAction` | Blocks a customer: asks before it runs, and asks why |
+| `UnblockCustomerAction` | `ModelAction` | Unblocks a customer, at the click |
+
+## Before you start
+
+- A list page, and the page of one record. <PageLink href="/guides/list-page/">Build a list page</PageLink> ends with the list of customers, and <PageLink href="/guides/form/">Build a form</PageLink> with the page of a customer.
+- An API that does the operation. The demo API blocks a customer with `POST /customers/{id}/block`, with the reason in the body, unblocks it with `POST /customers/{id}/unblock`, and answers the customer as it is now. The [demo API](https://github.com/trama-framework/demo-api) answers that way.
+
+## The steps
+
+### 1. Write the operations in the source
+
+The source of the customers gains two methods, one for each operation of the API:
+
+<Example file="demo/app/Customers/CustomerSource.php" />
+
+- **`block()` and `unblock()` are methods of your source**, with the names your project chooses. An action calls them, as the method of a submit calls `update()`.
+- **`$this->api->post($path, $values)`** sends a `POST` to a path of the API, with the values in its body, and reads the record the API answers. `$this->modelFrom()` turns that record into a `Customer`, with `toModel()`. A write is never tried again.
+- **The customer is `$context->model`**: the record the action acts on. The reason the person wrote is in `$context->formData`.
+
+### 2. Write the action that blocks
+
+An action is a class that extends `ModelAction`. It acts on one record, and every method receives the context of that record:
+
+<Example file="demo/app/Customers/BlockCustomerAction.php" />
+
+Each method answers one question:
+
+- **`label()` is the text of its button**, and the button of its modal. It is written: an action has no label taken from the name of its class.
+- **`visible()` says whether the action is there for this record.** Blocking is there for a customer that is not blocked. It is asked for each row a table draws, and again when the action runs: an action that is not visible then does not run.
+- **`confirmation()` is what the person is asked before it runs**, built with the `ConfirmationFactory` it receives: `$confirmation->ask('Block this customer?', 'They will not be able to sign in.')`, a question and the sentence under it.
+- **`fields()` are what the person fills before it runs**, built with the `FieldFactory`, as the fields of a form. Each starts empty. A field marked `required()` is checked before anything is sent.
+- **`submit()` does the operation.** It names its source, `$context->source(CustomerSource::class)`, which answers the source built for whoever is signed in, calls `block()`, and answers a next step: `$nextStep->doNothing()->notify('Customer blocked.')` stays where it is, and says so.
+
+An action with fields or a confirmation opens in a modal, and runs when the person confirms. `@extends ModelAction<Customer>` tells static analysis that `$context->model` is a `Customer`; `visible()` checks it all the same, with `instanceof`.
+
+### 3. Write the action that runs at the click
+
+Unblocking asks nothing, so it writes neither `confirmation()` nor `fields()`:
+
+<Example file="demo/app/Customers/UnblockCustomerAction.php" />
+
+An action with no fields and no confirmation runs at the click. `label()` and `submit()` are the two methods every action writes; the others have defaults: visible, asking nothing, with no field and no icon.
+
+### 4. Put the actions in the rows
+
+`rowActions()` of the table answers the actions of a row, in the order they are drawn. It receives the `ActionFactory`:
+
+<Example file="demo/app/Customers/CustomerTable.php" />
+
+`$action->use(BlockCustomerAction::class)` uses the action in each row, acting on the customer of that row. Both are written for every row, and each row shows the one whose `visible()` says it is there: "Block" for an active customer, "Unblock" for a blocked one.
+
+After an action of a row that stays, the table reloads: the row shows what is true now. The list of the demo opens on the active customers, so a customer just blocked leaves it.
+
+The same table answers `onRowClick()` with `$nextStep->openInSlideOver(CustomerPage::class, id: $context->model->id)`: a click on a row opens the page of its customer in a panel that slides in over the list. <PageLink href="/components/page/page-over-another/">Page over another</PageLink> covers it. A click on an action does not open the row.
+
+### 5. Put the actions on the page, with another next step
+
+The page of a customer has a block of actions, between its display and its form:
+
+<Example file="demo/app/Customers/CustomerPage.php" />
+
+- **`$block->actions()` is a block of buttons.** Its function receives the `ActionFactory` and answers them, side by side.
+- **`->record($customer)` is the record they act on**, the same reference the display and the form read, so the customer is still read once for the three.
+- **`->nextStep($this->afterBlocking(...))` replaces the step of the action, on this page.** `afterBlocking()` is a method of the page, written as the method of a submit. It runs after `submit()` of the action, with the same context, and answers `$nextStep->doNothing()->reloadBlocks([CustomerBlock::Details])`: the display reloads, and shows the new status. It says no notification, so the one of the action, "Customer blocked.", is shown.
+
+After an action that stays, the block of actions draws again, so "Block" gives its place to "Unblock". The display reloads only because the step names it, by the case of its enum:
+
+<Example file="demo/app/Customers/CustomerBlock.php" />
+
+Open `/admin/customers`, and press "Block" on a row.
+
+## What the person sees
+
+- **"Block" opens a modal** over the list. Its heading is the question, "Block this customer?", with "They will not be able to sign in." under it, the text area Reason, and the buttons "Block" and "Cancel". The page under it is out of reach, and the focus is inside the modal.
+- **"Block" with no reason** marks the field "Fill in this field.", and sends nothing.
+- **"Cancel", or Escape**, closes the modal and sends nothing. The focus goes back to the button that opened it.
+- **"Block" with a reason** sends it, closes the modal, shows "Customer blocked." and reloads the list.
+- **"Unblock"**, on a blocked customer, runs at once: "Customer unblocked.", and the list reloads.
+- **When the API refuses**, the modal stays, with what was typed. A validation puts the message of the API under its field. A refusal, such as the `403` the demo answers Rui, who only reads, is a notification with the message of the API. <PageLink href="/guides/demo/#who-can-sign-in-and-what-differs">Who can sign in, and what differs</PageLink> has the two people of the demo.
+- **An action that stopped being there** is not run. When another person blocked the customer while the modal was open, "Block" shows "This action is not available any more." and the modal closes.
+
+## What just happened
+
+- **An action is a class of its own.** The same `BlockCustomerAction` stands in a row and on a page. Each place says where it is, and the class says what it is.
+- **Every method receives the context.** The action holds nothing of a row: it is asked once for each row a table draws, and again when it runs, with the record read again from its source.
+- **The place may answer its own step.** The action says what follows in general, and the page that uses it says what follows there.
+
+:::note[Coming from Filament]
+- There is no `Action::make()` with `->action()`, `->requiresConfirmation()` and `->schema()` chained on it. An action is a class, and its label, its visibility, its confirmation, its fields and what it does are methods of that class.
+- The place of `recordActions()` of a table is `rowActions()`, in the class of the table, and it receives the `ActionFactory`.
+- The place of `visible()` and `hidden()` is the method `visible()` of the action, asked for each record. It is asked again when the action runs, so an action that is not visible cannot be run by its name.
+- The heading and the message of the modal are the question and the sentence of `$confirmation->ask()`, where Filament has `modalHeading()` and `modalDescription()`.
+:::
+
+## What an action cannot do yet
+
+- **No action on the rows a person selected.** A row has no checkbox, and a table no bulk action.
+- **No action on a column or on a field**, and no button in the header of a page that submits a form.
+- **The fields of an action are its own.** A page cannot write the fields of an action inline.
+
+## When it goes wrong
+
+Each of these stops the request with an error, as a defect of the project. In a message, `[...]` stands for the names of your classes.
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The rows of [...], in rowActions(), uses the action [...] twice. An action is run by its name, so a list has each action once.` | The same action is in a list twice | Write each action once |
+| `The rows of [...], in rowActions(), uses [...], which is not an action. An action class extends ModelAction: final class BlockCustomerAction extends ModelAction.` | `$action->use()` received a class that does not extend `ModelAction` | Give it an action class |
+| `The rows of [...], in rowActions(), holds a [...], which is not an action of a row or of a block of actions. They are built with the action factory: $action->use(BlockCustomerAction::class) and $action->link(...). A submit and a cancel are buttons of a form.` | `rowActions()` answered a submit, a cancel or something that is not a button of the factory | Build each with `use()` or `link()` |
+| `The block of actions of the page [...] uses the action [...], and has no record for it to act on. Write ->record($customer) on the block, with a reference of the block factory: $customer = $block->record(SourceClass::class, $id).` | A block of actions with no `record()` holds an action | Write `->record()` on the block, as in step 5 |
+| "This action is not available any more." in a notification, and nothing runs | `visible()` of the action says no for the record as it is now | Nothing, when the record changed. Otherwise check what `visible()` reads |
+
+<PageLink href="/components/form/action/#when-it-goes-wrong">Action</PageLink> has the other messages.
+
+## Next
+
+- <PageLink href="/components/form/action/">Action</PageLink>: an action in a row and on a page, its modal, a link, and every method.
+- <PageLink href="/components/page/page-over-another/">Page over another</PageLink>: the page of a customer in a slide-over, over the list.

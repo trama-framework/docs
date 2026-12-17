@@ -1,0 +1,178 @@
+---
+title: Action
+description: An operation on one record, with a class of its own. Its label, whether it is there for the record, what it asks before it runs and what it does, used in the rows of a table and in a block of actions of a page, in a modal when it asks something.
+---
+
+import Example from '../../../../components/Example.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+An action is an operation on one record: block a customer, close an order. It is a class that extends `ModelAction`, and every method receives the context of the record it acts on, `$context->model`. The same class is used in the rows of a table, with `rowActions()`, and in a block of actions of a page, with `$block->actions()`.
+
+This action of the demo application blocks a customer. It is there for a customer that is not blocked, asks before it runs, asks why, and writes through the source of the customers:
+
+<Example file="demo/app/Customers/BlockCustomerAction.php" />
+
+<PageLink href="/guides/action/">Add an action</PageLink> goes through it step by step, from the source to what the person sees.
+
+## What it looks like
+
+An action is a small button. In a row it stands at the end, in a column of its own that a screen reader names "Actions". On a page, the buttons of a block of actions stand side by side. An action with fields or a confirmation opens a modal:
+
+<ThemedPicture
+  name="action"
+  alt="The gallery screen Action. A table of three cities, Lisbon, Manchester and Turin, with the columns City and Country, and at the end of each row one button: Close for Lisbon and Turin, which are open, Reopen for Manchester, which is closed. The same table, whose rows open a page, with the same buttons. A block of actions of a page with one button, Close. A modal with the heading Close this city?, the message Its looms stop until it opens again., a text area Reason marked required, and the buttons Close, in lime, and Cancel. The same modal with no field, a confirmation alone. The same modal after a validation, the text area outlined in red with the message Write at least ten letters. under it."
+/>
+
+## The class
+
+`label()` and `submit()` are abstract. The others have a default, and an action overrides only the ones it needs. There are no hooks.
+
+- **`label()`** is the text of its button, and of the button that runs it in its modal. It is written: the name of the class is not read.
+- **`visible()`** says whether the action is there for this record. A permission the API gives is read here, from the record: `$context->model->meta->can('block')`. The default is `true`.
+- **`confirmation()`** is what the person is asked before it runs, built with the `ConfirmationFactory` it receives: `$confirmation->ask('Block this customer?', 'They will not be able to sign in.')`. The second text is optional. The default, `null`, asks nothing.
+- **`fields()`** are the fields the person fills before it runs, built with the `FieldFactory`, as the fields of a form. Each starts empty. The default is none.
+- **`icon()`** is the icon of its button, an `IconSet`, as on the page <PageLink href="/components/display/icon/">Icon</PageLink>. The default, `null`, draws none.
+- **`submit()`** does the operation, with the record in `$context->model` and, when the action has fields, their values in `$context->formData`. It reaches a source with `$context->source(CustomerSource::class)`, and answers a next step, always.
+
+An action asks for nothing in its constructor: the source is named in `submit()`, as in the method of a submit of a form. `@extends ModelAction<Customer>` says to static analysis which model `$context->model` is.
+
+An action with no confirmation and no field runs at the click. This one unblocks a customer:
+
+<Example file="demo/app/Customers/UnblockCustomerAction.php" />
+
+## In a row
+
+`rowActions()` of a table answers the actions of a row, in the order they are drawn. It receives the `ActionFactory` and the context, whose `$context->model` is the row:
+
+<Example file="demo/app/Customers/CustomerTable.php" />
+
+- **It is asked once for each row the table draws**, so the list may differ from one row to another. `visible()` and `label()` of each action run as many times as there are rows.
+- **An action is there when its `visible()` says so**, for that row. A row with no action visible has an empty cell. A table where no row has one draws no column of actions.
+- **The skeleton of the table has no column of actions.** It appears when the rows arrive.
+- **In a row that opens a page, the actions stand above the link of the row**: a click on an action runs the action, and does not open the row. <PageLink href="/components/table/row-click/">Row click</PageLink> covers the row.
+- **After an action that stays, the table reloads**, with its page, its sort and its filters.
+
+## On a page
+
+`$block->actions()` is a block of buttons. Its function receives the `ActionFactory`, and `->record()` says the record every action acts on. The page of a customer has one between its display and its form:
+
+<Example file="demo/app/Customers/CustomerPage.php" />
+
+- **The record is a reference of the block factory**, `$block->record(CustomerSource::class, $id)`. It is read once for every block that uses it, and they load together: <PageLink href="/components/page/shared-records/">Shared records</PageLink>.
+- **While its record loads, the block draws a row of the height of its buttons**, with nothing to press.
+- **After an action that stays, the block draws again**: an action that stopped being visible leaves, and one that became visible appears. Here "Block" gives its place to "Unblock".
+- **A block of actions with no `record()` holds links only.** An action in it is refused when the page is opened.
+
+## A link
+
+`$action->link()` is a button that opens a page of the panel and sends nothing. The values of the address of the page are written each by its name, as for `openInPage()`, and checked against the route of the page when the button is drawn. No file of the demo holds one: this is `rowActions()` of the table of the customers with a link to the page of each:
+
+```php title="demo/app/Customers/CustomerTable.php (fragment)"
+use Trama\Data\DataContext;
+use Trama\Screen\Action\ActionFactory;
+
+public function rowActions(ActionFactory $action, DataContext $context): array
+{
+    return [
+        $action->use(BlockCustomerAction::class),
+        $action->use(UnblockCustomerAction::class),
+        $action->link('Open', CustomerPage::class, id: $context->model->id),
+    ];
+}
+```
+
+<PageLink href="/components/table/row-click/#the-values-of-the-address-by-name">The values of the address, by name</PageLink> covers the names of an address.
+
+## Its modal
+
+An action with fields or a confirmation opens in a modal, and runs when the person confirms it.
+
+- **Its heading is the title of the confirmation**, and the label of the action when it has none. The message of the confirmation is under it, then the fields, then two buttons: the label of the action, and "Cancel".
+- **It is a dialog of the browser.** The page under it is out of reach, the focus stays inside it, Escape closes it, and the focus goes back to the button that opened it.
+- **Enter in a field of one line runs the action.** In a text area it writes a new line.
+- **A field marked `required()` is checked first.** Left empty, it is marked "Fill in this field.", and nothing is sent.
+- **"Cancel" and Escape send nothing**, and what was typed is gone.
+
+## When it runs
+
+The browser asks for an action by the id of its record and the short name of its class, `BlockCustomerAction`. Nothing else it sends is used as it comes:
+
+- **The record is read again from its source**, and the actions of the place are asked again for it. The action runs only when it is among them and its `visible()` says so now.
+- **An action is judged three times**: when its button is drawn, when its modal opens, and when it runs. One that stopped being visible meanwhile, as a customer another person blocked while the modal was open, runs nothing, and the person sees "This action is not available any more.".
+- **It runs once.** A write is never tried again.
+
+When `submit()` throws, the modal stays, with what was typed:
+
+| The API answered | What the person sees |
+|---|---|
+| `422`, the data is not valid | The message the API wrote for each field, under that field, and the focus on the first field marked |
+| `403`, `404` or `409` | A notification with the message of the API, which stays until it is dismissed |
+| Anything else, such as `500` | A notification that says "Something went wrong.", with the code of the request to quote to support. The message of the failure goes to the log |
+
+The same as for a form: <PageLink href="/components/form/form/#when-the-api-refuses">When the API refuses</PageLink>.
+
+## The next step
+
+`submit()` answers a step of the `NextStepFactory`. `$nextStep->doNothing()` stays, `openInPage()` leaves for another page, `openInModal()` and `openInSlideOver()` open a page over this one, and `back()` goes back. <PageLink href="/components/page/next-steps/">Next steps</PageLink> covers each one.
+
+**After a step that stays, the block the action came from reloads**: the table of the row, or the block of actions. On a page opened over a table, the table that opened it reloads too. `->reloadBlocks([...])` names other blocks of the page, and `->reloadPage()` reloads them all.
+
+**The place may answer its own step**, with `->nextStep()` on the action it uses. The page of a customer, above, writes `$action->use(BlockCustomerAction::class)->nextStep($this->afterBlocking(...))`, and `afterBlocking()` answers `$nextStep->doNothing()->reloadBlocks([CustomerBlock::Details])`: the display shows the new status.
+
+- **The method is of the page, or of the table**, written as the method of a submit: `(DataContext $context, NextStepFactory $nextStep)`.
+- **It runs after `submit()` of the action**, with the same context, and its step is the one taken.
+- **Its notification is shown.** When it says none, the notification of the action is: `afterBlocking()` says none, so "Customer blocked." is shown.
+
+## Methods
+
+| Method of `ModelAction` | What it answers | Default |
+|---|---|---|
+| `label(DataContext $context): string` | The text of its button, and the heading of its modal when it has no confirmation | Abstract |
+| `submit(DataContext $context, NextStepFactory $nextStep): NextStep` | Runs the operation, and answers the next step | Abstract |
+| `visible(DataContext $context): bool` | Whether the action is there for this record | `true` |
+| `confirmation(ConfirmationFactory $confirmation, DataContext $context): ?Confirmation` | What the person is asked before it runs | `null`, nothing |
+| `fields(FieldFactory $field, DataContext $context): array` | The fields of its modal, each starting empty | None |
+| `icon(DataContext $context): ?IconSet` | The icon of its button | `null`, none |
+
+| Method | What it builds |
+|---|---|
+| `$action->use(string $actionClass)` | An action class used in this place, a `UsedAction` |
+| `->nextStep(Closure $method)` on a `UsedAction` | The step of this place, in the place of the one of the action |
+| `$action->link(string $label, string $page, string ...$values)` | A button that opens a page of the panel, a `LinkAction` |
+| `$confirmation->ask(string $title, ?string $message = null)` | What is asked before the action runs, a `Confirmation` |
+
+| Method | Of | What it does | Default |
+|---|---|---|---|
+| `rowActions(ActionFactory $action, DataContext $context): array` | `Table` | The actions of a row, in the order they are drawn | None |
+| `actions(Closure $actions)` | `BlockFactory` | A block of actions. The function receives the `ActionFactory` | |
+| `record(RecordReference $reference)` | `ActionsBlock` | The record its actions act on | None, and then links only |
+| `name(UnitEnum $name)` | `ActionsBlock` | The name of the block on its page. See <PageLink href="/components/page/next-steps/#name-a-block">Name a block</PageLink> | No name |
+| `withPage()` | `ActionsBlock` | Ready with its page, its record read before the page is drawn | Loads when it is seen, when it has a record |
+
+`ModelAction`, `ActionFactory`, `UsedAction`, `LinkAction`, `ConfirmationFactory` and `Confirmation` are in `Trama\Screen\Action`, and `ActionsBlock` in `Trama\Screen\Block`.
+
+:::note[Coming from Filament]
+- An action is a class, not `Action::make()` with options chained on it. What `->action()`, `->requiresConfirmation()`, `->schema()` and `->visible()` say in Filament are methods of the class: `submit()`, `confirmation()`, `fields()` and `visible()`.
+- The place of `recordActions()` of a table is `rowActions()`, which receives the row.
+- The heading and the message of the modal are the two texts of `$confirmation->ask()`, where Filament has `modalHeading()` and `modalDescription()`.
+- `visible()` is asked again when the action runs. An action that is not visible for a record cannot be run for it.
+:::
+
+## When it goes wrong
+
+Each of these stops the request with an error, as a defect of the project. In a message, `[...]` stands for the names of your classes. A message about a row starts with `The rows of [...], in rowActions(),`, and one about a block of actions with `The block of actions of the page [...]`.
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The rows of [...], in rowActions(), uses the action [...] twice. An action is run by its name, so a list has each action once.` | The same action is twice in one list | Write each action once |
+| `The rows of [...], in rowActions(), uses [...], which is not an action. An action class extends ModelAction: final class BlockCustomerAction extends ModelAction.` | `$action->use()` received a class that does not extend `ModelAction` | Give it an action class |
+| `The rows of [...], in rowActions(), holds a [...], which is not an action of a row or of a block of actions. They are built with the action factory: $action->use(BlockCustomerAction::class) and $action->link(...). A submit and a cancel are buttons of a form.` | The list holds a submit, a cancel, or something that is not a button of the factory | Build each with `use()` or `link()` |
+| `The block of actions of the page [...] answered something that is not a list of actions. It returns [$action->use(BlockCustomerAction::class), $action->link('Orders', OrderListPage::class, customer: $id)].` | The function of the block answered something that is not a list | Answer a list |
+| `The block of actions of the page [...] uses the action [...], and has no record for it to act on. Write ->record($customer) on the block, with a reference of the block factory: $customer = $block->record(SourceClass::class, $id).` | A block with no `record()` holds an action | Write `->record()` on the block |
+| `The link [...] of the rows of [...], in rowActions(), opens [...] without [...]. The route [...] names: .... Write each value of the address by its name in openInPage().` | A link is missing a value of the address of its page. The other messages of <PageLink href="/components/table/row-click/#when-it-goes-wrong">Row click</PageLink> come the same way, starting with the link | Write each value by its name |
+| `The action [...] of the rows of [...], in rowActions(), has a method in nextStep() that answered something that is not a next step: a [...]. It answers $nextStep->doNothing(), or another step of the factory of next steps.` | The method of `->nextStep()` returned no step | Return a step of the `NextStepFactory` |
+
+## In the Reference
+
+<PageLink href="/reference/screen/action/model-action/">ModelAction</PageLink>, <PageLink href="/reference/screen/action/action-factory/">ActionFactory</PageLink>, <PageLink href="/reference/screen/action/used-action/">UsedAction</PageLink>, <PageLink href="/reference/screen/action/link-action/">LinkAction</PageLink>, <PageLink href="/reference/screen/action/confirmation-factory/">ConfirmationFactory</PageLink>, <PageLink href="/reference/screen/action/confirmation/">Confirmation</PageLink>, <PageLink href="/reference/screen/block/actions-block/">ActionsBlock</PageLink> and <PageLink href="/reference/screen/table/table/">Table</PageLink>.

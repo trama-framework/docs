@@ -43,7 +43,7 @@ export function readStoryCase({ story, name, from, root = frameworkPath() }) {
     throw new Error(`[story] The story "${story}" has no case named "${name}".${where(from)}`);
   }
 
-  const arrow = source.slice(named).match(/fn \((?:\?[\\\w]+ \$\w+)?\)(?:: [\\\w|<>]+)? => /);
+  const arrow = source.slice(named).match(/fn \((?:\??[\\\w]+ \$\w+)?\)(?:: [\\\w|<>]+)? => /);
   if (!arrow) {
     throw new Error(`[story] The case "${name}" of the story "${story}" has no function.${where(from)}`);
   }

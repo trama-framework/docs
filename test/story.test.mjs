@@ -34,6 +34,7 @@ writeFileSync(
     "                $this->display->value('City', $city?->name),",
     '            ]),',
     "            StoryCase::notification('A step', fn () => $this->nextStep->doNothing()->notify('Saved.')),",
+    "            StoryCase::pageOver('Over', fn (NextStepFactory $nextStep): OpenInModal => $nextStep->openInModal(CityPage::class, city: 'lisbon')),",
     '        ];',
     '    }',
     '}',
@@ -68,6 +69,10 @@ test('the record a skeleton is called with is not shown', () => {
 
 test('the factory of next steps is shown as a project names it', () => {
   assert.equal(readStoryCase({ story: 'Sample', name: 'A step', root }), "$nextStep->doNothing()->notify('Saved.')");
+});
+
+test('a case whose function receives a factory is the body of that function', () => {
+  assert.equal(readStoryCase({ story: 'Sample', name: 'Over', root }), "$nextStep->openInModal(CityPage::class, city: 'lisbon')");
 });
 
 test('a case that does not exist stops with a message that names it', () => {

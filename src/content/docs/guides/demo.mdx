@@ -116,7 +116,9 @@ Each method of the panel is one of the things you saw:
 
 The list of customers shows the name, the email and the group of the customers the API has, in pages of 25, with the numbers of the pages at its foot. A click on the header of Name or of Email sorts it.
 
-A click on a row opens the page of its customer: what the API has of it, and a form that changes its name and its email. "Save" sends them to the demo API, which validates them.
+A click on a row opens the page of its customer in a panel that slides in over the list: what the API has of it, "Block" or "Unblock", and a form that changes its name and its email. "Save" sends them to the demo API, which validates them. "Open as a page", at its top, opens the page at its own address, `/admin/customers/{id}`.
+
+At the end of each row, "Block" blocks an active customer, after asking why, and "Unblock" unblocks a blocked one. <PageLink href="/guides/action/">Add an action</PageLink> writes them.
 
 Above the table are its two filters, Name and Blocked. The list opens with "Active" selected, on the 57 customers that are not blocked. "Clear" shows the 64 the API has. <PageLink href="/components/table/table-filters/">Table filters</PageLink> covers them.
 
@@ -126,7 +128,7 @@ In both, the page and the sort are in the address: `/admin/customers?page=2&sort
 
 <PageLink href="/guides/menu/">Add a menu to a panel</PageLink> covers `menu()`, and <PageLink href="/guides/middleware/">Guard pages with middleware</PageLink> covers `middleware()`.
 
-The list of customers is five classes in `demo/app/Customers`. <PageLink href="/guides/list-page/">Build a list page</PageLink> writes them one by one, and <PageLink href="/guides/form/">Build a form</PageLink> writes the page of a customer.
+The list of customers is five classes in `demo/app/Customers`. <PageLink href="/guides/list-page/">Build a list page</PageLink> writes them one by one, <PageLink href="/guides/form/">Build a form</PageLink> writes the page of a customer, and <PageLink href="/guides/action/">Add an action</PageLink> the two actions, `BlockCustomerAction` and `UnblockCustomerAction`.
 
 The resource says at which address the page opens:
 
@@ -247,13 +249,13 @@ Everything of GitHub is in `demo/app/GitHub`, and nothing of it is in Trama:
 
 Ana and Rui differ in their scopes, which the demo API gives with the session. Ana has `*`, every scope. Rui has only the four that read.
 
-Both may read the customers and what happened to them, so both see the same screens. The difference shows when they write: "Save" on the page of a customer, pressed by Rui, is answered by the API with a `403`, and a notification shows its message, "You are not allowed to do this. It needs the scope customers.write.".
+Both may read the customers and what happened to them, so both see the same screens. The difference shows when they write: "Save" on the page of a customer, pressed by Rui, is answered by the API with a `403`, and a notification shows its message, "You are not allowed to do this. It needs the scope customers.write.". "Block" and "Unblock" are refused to him the same way.
 
 It is the API that refuses. The scopes of a session are information for a screen to decide what to show, and never what protects a record.
 
 ## Where the data comes from
 
-Everything the admin panel shows comes from the demo API: plain PHP over SQLite, in a container of its own. It has 64 customers, 150 orders, three groups of customers and 180 events, what happened to the customers, and it filters, sorts, paginates, writes, validates and refuses for real. The demo application reads the customers and the events, and changes the name and the email of a customer. The [README of the demo API](https://github.com/trama-framework/demo-api#what-it-has) lists every call.
+Everything the admin panel shows comes from the demo API: plain PHP over SQLite, in a container of its own. It has 64 customers, 150 orders, three groups of customers and 180 events, what happened to the customers, and it filters, sorts, paginates, writes, validates and refuses for real. The demo application reads the customers and the events, changes the name and the email of a customer, and blocks and unblocks one. The [README of the demo API](https://github.com/trama-framework/demo-api#what-it-has) lists every call.
 
 The data is the same every time. Nothing in it is random, and the database is created again when the container of the API starts, so whatever was changed is gone after `make down` and `make demo`.
 

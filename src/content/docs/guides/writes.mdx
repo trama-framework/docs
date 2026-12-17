@@ -96,7 +96,7 @@ final class CustomerSource extends ApiSource
 
 ## The version of the record
 
-A record says its version, when the API gives one, in `meta`: `$payload->meta()` reads it from `_meta.version` of the answer, and the model keeps it. `update()` and `delete()` send the version of the record in the header `If-Match`. When the record changed since that version, the API answers `409`, and the person sees the message of the API in a notification. Nothing of what they typed is lost.
+A record says its version, when the API gives one, in `meta`: `$payload->meta()` reads it from `_meta.version` of the answer, and the model keeps it. `update()` and `delete()` send the version of `$context->model` in the header `If-Match`. In the method of a submit of a form, that is the version the person saw: the form keeps the version its record had when it opened, and the method receives the record read again with that version. So when another person changed the record since the form opened, the API answers `409`, and the person sees the message of the API in a notification. Nothing of what they typed is lost.
 
 A record with no version is written with no `If-Match`, and the last write wins.
 

@@ -1,0 +1,97 @@
+---
+title: Page over another
+description: A page of the panel opened over the one that is there, in a modal or in a panel that slides in from the side, by a click on a row, a submit or an action. The same page class, the address of the browser unchanged, and a link to the page itself.
+---
+
+import Example from '../../../../components/Example.astro';
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A page of the panel can open over the page that is there, without leaving it: in a modal, with `$nextStep->openInModal()`, or in a panel that slides in from the side, with `$nextStep->openInSlideOver()`. It is the same page class that opens at its own address, with its title and its blocks, each loading apart as on a page. Nothing of the page is written for it.
+
+The list of customers of the demo application opens each customer in a slide-over, over the list. Its `onRowClick()` answers `$nextStep->openInSlideOver(CustomerPage::class, id: $context->model->id)`:
+
+<Example file="demo/app/Customers/CustomerTable.php" />
+
+`CustomerPage` is the page at `/admin/customers/{id}`, the same one a link opens as a whole page. <PageLink href="/guides/form/">Build a form</PageLink> writes it.
+
+## Modal or slide-over
+
+The two steps take the same arguments as `openInPage()`: the class of the page, then the values of its address, each by its name. <PageLink href="/components/table/row-click/#the-values-of-the-address-by-name">The values of the address, by name</PageLink> covers them.
+
+<GalleryExample story="PageOver" cases={['In a modal', 'In a slide-over']} />
+
+`GalleryCityPage` is a page of the gallery, at an address with the name `city`: your step names a page of your panel.
+
+<ThemedPicture
+  name="page-over"
+  alt="The gallery screen Page over another. A modal with the title Lisbon, a link Open as a page in lime and a button with a cross, over a box with the values City, Lisbon, and In an address, lisbon. Below it the same page in a slide-over: a panel of the same content, its head with the title Lisbon, the link Open as a page and the cross."
+/>
+
+- **The head has the title of the page**, the link "Open as a page", and a button that closes it.
+- **Its blocks are the blocks of the page**, each loading apart as on a page, with its skeleton while it waits.
+- **A modal stands in the middle of the screen. A slide-over slides in from the side.**
+
+## What opens one
+
+| Where | Written |
+|---|---|
+| A click on a row | `onRowClick()` of a table answers `OpenInModal` or `OpenInSlideOver`. See <PageLink href="/components/table/row-click/">Row click</PageLink> |
+| A submit of a form | Its method answers `$nextStep->openInModal(...)` or `$nextStep->openInSlideOver(...)` |
+| An action | `submit()` of the action, or the method the place gives it with `->nextStep()`, answers one. See <PageLink href="/components/form/action/#the-next-step">The next step</PageLink> |
+
+**A row that opens a page over the list is still a link to the page.** A plain click opens it over the list. A click with a modifier key or the middle button, or "Open link in new tab" in the menu of the browser, opens the page itself, as any link.
+
+A notification written on the step of a submit or of an action is shown when the page opens. One written on the step of a row is not read, as for any step of a row.
+
+## The address does not change
+
+While a page is open over another, the address of the browser is the one of the page under it.
+
+- **Reloading the browser, going back, or sharing the address leads to the page under it**, with nothing open over it.
+- **The page itself is reached by "Open as a page"**, at the top of the page over the list, and by the row opened in a new tab.
+- **What the browser sends back to open it was signed by the server.** It cannot name another page, nor other values.
+- **A table of a page opened over another keeps its page, its sort and its filters to itself**, not in the address.
+
+## Closing it
+
+- **The button with a cross, and Escape**, close it. The focus goes back to what opened it, as the row of the list.
+- **`cancel()` of a form inside it, and a step `back()`**, close it, and leave the page under it as it was.
+- **While it is open, the page under it is out of reach**, and the focus stays inside it.
+
+One page is open over another at a time: opening another replaces it.
+
+## What reloads
+
+The blocks of a page opened over another are blocks of that page, apart from the ones under it.
+
+- **After a submit or an action inside it that stays**, the block of the page under it that opened it reloads, always: the list of customers shows the new name after a save in the slide-over.
+- **Besides that, the step says what reloads**, as on any page: the block it came from, the blocks `reloadBlocks()` names, or the page with `reloadPage()`. The names are of the blocks of the page that is open over the other. <PageLink href="/components/page/next-steps/#say-what-reloads">Say what reloads</PageLink> covers them.
+
+## Who may open it
+
+The page that opens over another is guarded by its own middleware, as when it opens at its address, and so is each of its blocks. <PageLink href="/guides/middleware/">Guard pages with middleware</PageLink> covers it.
+
+## Methods
+
+| Method | What it does |
+|---|---|
+| `$nextStep->openInModal(string $page, string ...$values)` | Opens a page of the panel in a modal, over the page that is there |
+| `$nextStep->openInSlideOver(string $page, string ...$values)` | Opens a page of the panel in a panel that slides in from the side, over the page that is there |
+| `$nextStep->back()` | In a page opened over another, closes it |
+
+`NextStepFactory`, `OpenInModal` and `OpenInSlideOver` are in `Trama\Screen\NextStep`.
+
+:::note[Coming from Filament]
+- In Filament a modal or a slide-over, with `slideOver()`, is the modal of an action. Here it is a page of the panel, the same class that opens at its address, opened over another by a step.
+- No view action or modal of a record is written for it: whatever the page shows at its address, it shows over the list.
+:::
+
+## When it goes wrong
+
+The values of the address are checked as for `openInPage()`, and the messages are the same, starting with where the step was written: `onRowClick() of [...]` for a row, `The submit [...] of a form of the page [...]` for a submit, and `The action [...] of ...` for an action. Their message ends with `in openInPage()` for the three steps. <PageLink href="/components/table/row-click/#when-it-goes-wrong">Row click</PageLink> lists them.
+
+## In the Reference
+
+<PageLink href="/reference/screen/next-step/next-step-factory/">NextStepFactory</PageLink>, <PageLink href="/reference/screen/next-step/open-in-modal/">OpenInModal</PageLink> and <PageLink href="/reference/screen/next-step/open-in-slide-over/">OpenInSlideOver</PageLink>.

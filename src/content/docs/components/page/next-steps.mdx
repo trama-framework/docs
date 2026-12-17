@@ -1,13 +1,13 @@
 ---
 title: Next steps
-description: What the screen does after a click on a row or the submit of a form, built with the factory of next steps. Stay, go back or open a page, with a notification, and the blocks that reload, named by a case of an enum.
+description: What the screen does after a click on a row, the submit of a form or an action, built with the factory of next steps. Stay, go back, open a page or open one over this one, with a notification, and the blocks that reload, named by a case of an enum.
 ---
 
 import Example from '../../../../components/Example.astro';
 import GalleryExample from '../../../../components/GalleryExample.astro';
 import PageLink from '../../../../components/PageLink.astro';
 
-A next step is what the screen does after an interaction: a click on a row of a table, or the submit of a form. The method that handles the interaction receives a `NextStepFactory` and answers one step, always. The return type of the method says which steps it may answer.
+A next step is what the screen does after an interaction: a click on a row of a table, the submit of a form, or an action. The method that handles the interaction receives a `NextStepFactory` and answers one step, always. The return type of the method says which steps it may answer.
 
 The page of a customer in the demo application saves its form and stays: the display of the customer reloads, and a notification says the customer was saved.
 
@@ -19,15 +19,18 @@ The page of a customer in the demo application saves its form and stays: the dis
 
 | Step | What the screen does | Answered by |
 |---|---|---|
-| `$nextStep->doNothing()`, a `DoNothing` | Stays where it is | A click on a row, and a submit |
-| `$nextStep->openInPage()`, an `OpenInPage` | Opens a page of the panel, the values of its address written each by its name | A click on a row, and a submit |
-| `$nextStep->back()`, a `Back` | Goes to the previous screen, as the back button of the browser does. It is what the cancel of a form does | A submit |
+| `$nextStep->doNothing()`, a `DoNothing` | Stays where it is | A click on a row, a submit and an action |
+| `$nextStep->openInPage()`, an `OpenInPage` | Opens a page of the panel, the values of its address written each by its name | A click on a row, a submit and an action |
+| `$nextStep->openInModal()`, an `OpenInModal` | Opens a page of the panel in a modal, over the page that is there | A click on a row, a submit and an action |
+| `$nextStep->openInSlideOver()`, an `OpenInSlideOver` | Opens a page of the panel in a panel that slides in from the side, over the page that is there | A click on a row, a submit and an action |
+| `$nextStep->back()`, a `Back` | Goes to the previous screen of the panel. It is what the cancel of a form does | A submit and an action |
 
-`onRowClick()` of a table answers `OpenInPage|DoNothing`: <PageLink href="/components/table/row-click/">Row click</PageLink> covers it, with the names of the address of a page. A submit method answers any of the three, and declares the ones it may answer: `DoNothing`, `DoNothing|Back`, or `NextStep` for any.
+`onRowClick()` of a table answers `OpenInPage|OpenInModal|OpenInSlideOver|DoNothing`: <PageLink href="/components/table/row-click/">Row click</PageLink> covers it, with the names of the address of a page. A submit method and `submit()` of an action answer any of the five, and declare the ones they may answer: `DoNothing`, `DoNothing|Back`, or `NextStep` for any.
 
-- **`doNothing()` after a submit** stays on the page, and the form the submit came from reloads: a form with a record shows the record as the API has it now, and a form with no record is emptied.
-- **`openInPage()` after a submit** leaves the page for the one it names, and the notification of the step is shown there.
-- **`back()`** goes back one screen in the history of the browser, and the notification of the step is shown on that screen. In a tab that was opened straight on the page there is no previous screen: the screen stays, and the notification is not shown.
+- **`doNothing()` after a submit or an action** stays on the page, and the block it came from reloads: a form with a record shows the record as the API has it now, a form with no record is emptied, and a table or a block of actions draws again.
+- **`openInPage()` after a submit or an action** leaves the page for the one it names, and the notification of the step is shown there.
+- **`openInModal()` and `openInSlideOver()`** open the page they name over this one, and the notification of the step is shown at once. The address of the browser does not change. <PageLink href="/components/page/page-over-another/">Page over another</PageLink> covers them.
+- **`back()`** goes back one screen in the history of the browser, when the tab came from a page of the same site, and the notification of the step is shown on that screen. In a tab that was opened straight on the page, or that came from another site, it goes to the home of the panel instead: it never leaves the panel. In a page opened over another, it closes that page.
 
 ## Say something: `notify()`
 
@@ -37,13 +40,15 @@ The page of a customer in the demo application saves its form and stays: the dis
 
 ## Say what reloads
 
-After a submit that stays on the page, three widths:
+After a submit or an action that stays on the page, three widths:
 
 | Written | What reloads |
 |---|---|
-| Nothing | The form the submit came from |
-| `->reloadBlocks([CustomerBlock::Details])` | The blocks named, and the form the submit came from |
+| Nothing | The block it came from: the form of the submit, the table of the row, or the block of actions |
+| `->reloadBlocks([CustomerBlock::Details])` | The blocks named, and the block it came from |
 | `->reloadPage()` | Every block of the page |
+
+On a page opened over another, the block of the page under it that opened it reloads too, whatever the step says.
 
 A block that reloads asks its source again and draws what it answers. The blocks named reload together, in one request, so a record they share is read once.
 
@@ -58,7 +63,7 @@ A block is named with a case of an enum of your project, with `->name()`. The pa
 `->name(CustomerBlock::Details)` names the block, and `->reloadBlocks([CustomerBlock::Details])` reloads it by the same case.
 
 - **A name is a case of an enum, never a text.** A case written wrong is an error of PHP, and the blocks of a page that may reload are the cases of its enum.
-- **A table, a display and a form may have a name.** A block with no name is never reloaded by name.
+- **A table, a display, a form and a block of actions may have a name.** A block with no name is never reloaded by name.
 - **A name is of one block of a page.** Two blocks of one page with the same name are refused when the page is opened.
 - **One enum for each page is the habit**, as `CustomerBlock` for the page of the customer. Any enum serves, with or without a backing type: a block is found by the case itself.
 
@@ -93,20 +98,22 @@ The exceptions of an API are in `Trama\Data\Api`: `ValidationException` for `422
 |---|---|
 | `$nextStep->doNothing()` | Stays where it is |
 | `$nextStep->openInPage(string $page, string ...$values)` | Opens a page of the panel. See <PageLink href="/components/table/row-click/#the-values-of-the-address-by-name">The values of the address, by name</PageLink> |
-| `$nextStep->back()` | Goes to the previous screen |
+| `$nextStep->openInModal(string $page, string ...$values)` | Opens a page of the panel in a modal, over the page that is there |
+| `$nextStep->openInSlideOver(string $page, string ...$values)` | Opens a page of the panel in a panel that slides in from the side, over the page that is there |
+| `$nextStep->back()` | Goes to the previous screen of the panel, or closes the page opened over another |
 | `notify(string $text)` on any step | A notification with this text, once the step is taken |
-| `reloadBlocks(array $names)` on any step | After a submit that stays, the blocks named reload, each named by a case of an enum |
-| `reloadPage()` on any step | After a submit that stays, every block of the page reloads |
-| `name(UnitEnum $name)` on a table, a display or a form | The name of the block on its page |
+| `reloadBlocks(array $names)` on any step | After a submit or an action that stays, the blocks named reload, each named by a case of an enum |
+| `reloadPage()` on any step | After a submit or an action that stays, every block of the page reloads |
+| `name(UnitEnum $name)` on a table, a display, a form or a block of actions | The name of the block on its page |
 
-`NextStepFactory`, `DoNothing`, `OpenInPage` and `Back` are in `Trama\Screen\NextStep`.
+`NextStepFactory`, `DoNothing`, `OpenInPage`, `OpenInModal`, `OpenInSlideOver` and `Back` are in `Trama\Screen\NextStep`.
 
-`notify()`, `reloadBlocks()` and `reloadPage()` are taken after a submit. A click on a row answers where it leads: what the step says besides is not read.
+`notify()`, `reloadBlocks()` and `reloadPage()` are taken after a submit or an action. A click on a row answers where it leads: what the step says besides is not read.
 
 :::note[Coming from Filament]
 - The place of `getRedirectUrl()` of an edit page is the step the method answers. As in Filament, a save stays on the page unless it says otherwise.
 - The place of `getSavedNotificationTitle()` is `->notify()` on the step. Nothing is notified unless the method says so.
-- Nothing reloads on its own but the form. The other blocks of the page reload when the step names them.
+- Nothing reloads on its own but the block the submit or the action came from. The other blocks of the page reload when the step names them.
 :::
 
 ## When it goes wrong
@@ -122,4 +129,4 @@ Each of these stops the request with an error, as a defect of the project. In a 
 
 ## In the Reference
 
-<PageLink href="/reference/screen/next-step/next-step-factory/">NextStepFactory</PageLink>, <PageLink href="/reference/screen/next-step/next-step/">NextStep</PageLink>, <PageLink href="/reference/screen/next-step/do-nothing/">DoNothing</PageLink>, <PageLink href="/reference/screen/next-step/open-in-page/">OpenInPage</PageLink> and <PageLink href="/reference/screen/next-step/back/">Back</PageLink>.
+<PageLink href="/reference/screen/next-step/next-step-factory/">NextStepFactory</PageLink>, <PageLink href="/reference/screen/next-step/next-step/">NextStep</PageLink>, <PageLink href="/reference/screen/next-step/do-nothing/">DoNothing</PageLink>, <PageLink href="/reference/screen/next-step/open-in-page/">OpenInPage</PageLink>, <PageLink href="/reference/screen/next-step/open-in-modal/">OpenInModal</PageLink>, <PageLink href="/reference/screen/next-step/open-in-slide-over/">OpenInSlideOver</PageLink> and <PageLink href="/reference/screen/next-step/back/">Back</PageLink>.

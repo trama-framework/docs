@@ -35,7 +35,7 @@ After a submit that stays on the page, a form with no record is emptied, ready f
 - **A field is bound by its name.** `$field->text('email')` shows the property `email`. A name with a dot reaches a nested object: `billingAddress.zipCode`.
 - **A field shows a text, a number, a yes or no, a reference or a case of an enum.** A reference, a `Ref`, is shown by its id, which a select lists among its options. A case of an enum is shown by its value. A checkbox holds a yes or no.
 - **After a submit that stays, the form shows the record as the API has it now.** What was typed is replaced by what the API answered.
-- **In the method of a submit, the record is `$context->model`.**
+- **In the method of a submit, the record is `$context->model`**, read again for the method, with the version the person saw when the form opened. A write sends that version, so the API refuses it with a `409` when another person changed the record meanwhile: <PageLink href="/guides/writes/#the-version-of-the-record">The version of the record</PageLink>.
 
 ## Its skeleton
 
@@ -50,9 +50,11 @@ A form with a record loads apart, as every block: it appears with its page as it
 A form draws no button of its own. `actions()` receives the `ActionFactory` and answers the buttons, in the order they are drawn:
 
 - **`$action->submit('Save', $this->save(...))`** is a button that submits the form through a method of the page. A form may have more than one, each with its own method, such as "Create" and "Create and add another". The first submit is drawn as the main button, and the others as secondary ones.
-- **`$action->cancel()`** is a button that goes back to the previous screen and sends nothing, as the back button of the browser does. In a tab that was opened straight on the page there is no previous screen, and it does nothing.
+- **`$action->cancel()`** is a button that goes back to the previous screen and sends nothing, as the back button of the browser does, when the tab came from a page of the same site. In a tab that was opened straight on the page, or that came from another site, it goes to the home of the panel: it never leaves the panel. In a page opened over another, it closes that page.
 
 **Enter submits.** Enter in a field of one line submits the form through its first submit. In a text area it writes a new line.
+
+A button that does an operation on a record, outside a form, is an action: <PageLink href="/components/form/action/">Action</PageLink>.
 
 ## The method of a submit
 
@@ -109,7 +111,7 @@ A defect of the project, such as one of the refusals below, is not shown to the 
 | Method of `ActionFactory` | What it builds |
 |---|---|
 | `submit(string $label, Closure $method)` | A button that submits the form through the method, written `$this->save(...)` |
-| `cancel()` | A button that goes back to the previous screen, labelled "Cancel" |
+| `cancel()` | A button that goes back to the previous screen of the panel, or closes the page opened over another, labelled "Cancel" |
 
 A form draws no frame. To put it in a box with a title, place it in a section, as the page of the customer does with `$block->section([...])->title('Edit')`: <PageLink href="/components/page/grid/">Grid</PageLink> covers the section.
 

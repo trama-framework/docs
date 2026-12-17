@@ -1,13 +1,13 @@
 ---
 title: Row click
-description: A table says where a click on a row leads. Each row becomes a link to a page of the panel, with the values of the address of that page written by name.
+description: A table says where a click on a row leads. Each row becomes a link to a page of the panel, with the values of the address of that page written by name, and may open that page over the list.
 ---
 
 import Example from '../../../../components/Example.astro';
 import PageLink from '../../../../components/PageLink.astro';
 import ThemedPicture from '../../../../components/ThemedPicture.astro';
 
-A table says where a click on a row leads, in `onRowClick()`. Answering `$nextStep->openInPage()` makes each row a link to a page of the panel, and the values of the address of that page are written each by its name. A table that does not write the method has rows that do nothing when they are clicked.
+A table says where a click on a row leads, in `onRowClick()`. Answering `$nextStep->openInPage()` makes each row a link to a page of the panel, and the values of the address of that page are written each by its name. A table that does not write the method has rows that do nothing when they are clicked. A row may also open its page over the list, in a modal or a slide-over: see [A row that opens its page over the list](#a-row-that-opens-its-page-over-the-list).
 
 <Example file="demo/app/GitHub/Repositories/RepositoryTable.php" />
 
@@ -21,7 +21,7 @@ And the page reads the two values with `$context->route()`, by the same names:
 
 <Example file="demo/app/GitHub/Repositories/RepositoryPage.php" />
 
-<PageLink href="/components/page/shared-records/#the-record-in-focus-of-a-page">The record in focus of a page</PageLink> covers the route and the page that is opened. The list of customers of the demo opens the page of a customer the same way, with a form that changes it: <PageLink href="/guides/form/">Build a form</PageLink>.
+<PageLink href="/components/page/shared-records/#the-record-in-focus-of-a-page">The record in focus of a page</PageLink> covers the route and the page that is opened. The list of customers of the demo opens the page of a customer over the list, in a slide-over: [A row that opens its page over the list](#a-row-that-opens-its-page-over-the-list).
 
 ## What it looks like
 
@@ -51,7 +51,20 @@ A row that opens a page is drawn as any other row. Under the pointer it is highl
 - **`$context->parentModel` is the record the rows are of**, when the page placed the table with `->parent($reference)`, and `$context->route()` reads the address of the page the table is on.
 - **The return type says which steps the table may answer.** A table whose every row opens a page declares `OpenInPage`, as the one above. A table where some rows open nothing declares `OpenInPage|DoNothing`, and answers `$nextStep->doNothing()` for those rows: they are drawn as the rows of a table with no `onRowClick()`.
 
-`openInPage()` and `doNothing()` are the two steps a row may answer. A row click says only where it leads: a notification or a reload written on its step is not read. The submit of a form answers these two and `back()`, and says what reloads: <PageLink href="/components/page/next-steps/">Next steps</PageLink>.
+`openInPage()`, `openInModal()`, `openInSlideOver()` and `doNothing()` are the steps a row may answer. A row click says only where it leads: a notification or a reload written on its step is not read. The submit of a form and an action answer these and `back()`, and say what reloads: <PageLink href="/components/page/next-steps/">Next steps</PageLink>.
+
+## A row that opens its page over the list
+
+Answering `$nextStep->openInModal()` or `$nextStep->openInSlideOver()` opens the same page over the list, in a modal or in a panel that slides in from the side, and the address of the browser stays the one of the list. The values of the address are written by name, as for `openInPage()`. The list of customers of the demo does it:
+
+<Example file="demo/app/Customers/CustomerTable.php" />
+
+- **The row is still a link to the page.** A plain click opens the page over the list. A click with a modifier key or the middle button, or a new tab from the menu of the browser, opens the page itself.
+- **The keyboard and a screen reader reach it as any row that opens a page**, below.
+- **Closing it gives the focus back to the row.**
+- **The actions of a row stand above its link**: a click on one runs the action, and does not open the row. <PageLink href="/components/form/action/#in-a-row">In a row</PageLink> covers them.
+
+<PageLink href="/components/page/page-over-another/">Page over another</PageLink> covers the page that opens, what reloads after a save inside it, and how it closes.
 
 ## A row that opens a page is a link
 
@@ -67,11 +80,13 @@ Each row is a real link, with its address in the page from the moment the table 
 
 | Method | What it does | Default |
 |---|---|---|
-| `onRowClick(DataContext $context, NextStepFactory $nextStep): OpenInPage\|DoNothing` on a table | Where a click on a row leads. The row is `$context->model` | `$nextStep->doNothing()` |
+| `onRowClick(DataContext $context, NextStepFactory $nextStep): OpenInPage\|OpenInModal\|OpenInSlideOver\|DoNothing` on a table | Where a click on a row leads. The row is `$context->model` | `$nextStep->doNothing()` |
 | `$nextStep->openInPage(string $page, string ...$values)` | Opens a page of the panel, the values of its address written each by its name | |
+| `$nextStep->openInModal(string $page, string ...$values)` | Opens the page over the list, in a modal | |
+| `$nextStep->openInSlideOver(string $page, string ...$values)` | Opens the page over the list, in a panel that slides in from the side | |
 | `$nextStep->doNothing()` | Stays where it is: nothing opens and nothing is fetched | |
 
-`NextStepFactory`, `OpenInPage` and `DoNothing` are in `Trama\Screen\NextStep`, and `DataContext` in `Trama\Data`.
+`NextStepFactory`, `OpenInPage`, `OpenInModal`, `OpenInSlideOver` and `DoNothing` are in `Trama\Screen\NextStep`, and `DataContext` in `Trama\Data`.
 
 :::note[Coming from Filament]
 - The place of `recordUrl()` is `onRowClick()`, in the class of the table. It does not answer an address: it names the class of a page and the values of its address, and Trama writes the address.
@@ -80,7 +95,7 @@ Each row is a real link, with its address in the page from the moment the table 
 
 ## When it goes wrong
 
-Each of these stops the page with an error when the table is drawn. In a message, `[...]` and `...` stand for the names of your classes, of your route and of its values. Every message starts with the table that wrote the step, `onRowClick() of [...]`, and lists the names of the route.
+Each of these stops the page with an error when the table is drawn. In a message, `[...]` and `...` stand for the names of your classes, of your route and of its values. Every message starts with the table that wrote the step, `onRowClick() of [...]`, and lists the names of the route. The messages are the same for `openInModal()` and `openInSlideOver()`, and name `openInPage()` in their last sentence.
 
 | Message | Cause | What to do |
 |---|---|---|
@@ -95,4 +110,4 @@ A page in two routes of a panel, and an entry of the menu that leads to a page w
 
 ## In the Reference
 
-<PageLink href="/reference/screen/table/table/">Table</PageLink>, <PageLink href="/reference/screen/next-step/next-step-factory/">NextStepFactory</PageLink>, <PageLink href="/reference/screen/next-step/open-in-page/">OpenInPage</PageLink>, <PageLink href="/reference/screen/next-step/do-nothing/">DoNothing</PageLink> and <PageLink href="/reference/data/data-context/">DataContext</PageLink>.
+<PageLink href="/reference/screen/table/table/">Table</PageLink>, <PageLink href="/reference/screen/next-step/next-step-factory/">NextStepFactory</PageLink>, <PageLink href="/reference/screen/next-step/open-in-page/">OpenInPage</PageLink>, <PageLink href="/reference/screen/next-step/open-in-modal/">OpenInModal</PageLink>, <PageLink href="/reference/screen/next-step/open-in-slide-over/">OpenInSlideOver</PageLink>, <PageLink href="/reference/screen/next-step/do-nothing/">DoNothing</PageLink> and <PageLink href="/reference/data/data-context/">DataContext</PageLink>.

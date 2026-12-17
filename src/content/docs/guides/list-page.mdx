@@ -69,7 +69,7 @@ The names of the model are converted to snake case on the way out and back on th
 
 ### 3. Write the table
 
-A table is one list of records: a class that extends `Table`. `source()` returns the name of the class of the source, and `columns()` returns the columns, in the order they are drawn. The table of the demo also has `filters()` and `onRowClick()`, which a table does not need: <PageLink href="/components/table/table-filters/">Table filters</PageLink> covers the first, and [step 7](#7-open-a-record-from-its-row) the second. `onRowClick()` names `CustomerPage`: leave the method out until that page exists.
+A table is one list of records: a class that extends `Table`. `source()` returns the name of the class of the source, and `columns()` returns the columns, in the order they are drawn. The table of the demo also has `filters()`, `onRowClick()` and `rowActions()`, which a table does not need: <PageLink href="/components/table/table-filters/">Table filters</PageLink> covers the first, [step 7](#7-open-a-record-from-its-row) the second, and <PageLink href="/guides/action/">Add an action</PageLink> the third. `onRowClick()` names `CustomerPage`, and `rowActions()` two action classes: leave both methods out until those classes exist.
 
 <Example file="demo/app/Customers/CustomerTable.php" />
 
@@ -115,7 +115,7 @@ Open `/admin/customers`.
 
 ### 7. Open a record from its row
 
-A list often leads to the page of each record. `onRowClick()` of the table above says where a click on a row leads: `$nextStep->openInPage(CustomerPage::class, id: $context->model->id)` opens the page of the customer of that row, at `/admin/customers/{id}`, the second route of the resource. Each row becomes a link. <PageLink href="/components/table/row-click/">Row click</PageLink> covers it.
+A list often leads to the page of each record. `onRowClick()` of the table above says where a click on a row leads: `$nextStep->openInSlideOver(CustomerPage::class, id: $context->model->id)` opens the page of the customer of that row, the one at `/admin/customers/{id}`, the second route of the resource, in a panel that slides in over the list. Each row is a link to that page, for a new tab. `$nextStep->openInPage()`, with the same arguments, opens the page itself instead. <PageLink href="/components/table/row-click/">Row click</PageLink> covers both.
 
 The page of the customer shows it and changes it with a form: <PageLink href="/guides/form/">Build a form</PageLink> writes it.
 
@@ -152,7 +152,7 @@ The page is a class that extends `Page`, like the one of step 4. Nothing in it s
 ## What a list page cannot do yet
 
 - **No search across every column.** A table has pages, sorting, an empty state and <PageLink href="/components/table/table-filters/">filters</PageLink>, a text and a select. There is no `searchable()`.
-- **A column of each type of value, a badge column and a raw one**, and no other. A page has three kinds of block, a table, a display and a form, and the containers that place them, a grid, a stack and a section: <PageLink href="/guides/dashboard/">Build a dashboard</PageLink>.
+- **A column of each type of value, a badge column and a raw one**, and no other. A page has four kinds of block, a table, a display, a form and a block of actions, and the containers that place them, a grid, a stack and a section: <PageLink href="/guides/dashboard/">Build a dashboard</PageLink>.
 
 ## When it goes wrong
 
@@ -176,5 +176,6 @@ All but the last stop the application with an error. The ones about a route, a r
 
 - <PageLink href="/components/table/pagination-and-sort/">Pagination and sort</PageLink>: the pages of the list, the columns it is sorted by, what it shows when it is empty, and its address.
 - <PageLink href="/guides/form/">Build a form</PageLink>: the page a row opens, with a form that changes its record.
+- <PageLink href="/guides/action/">Add an action</PageLink>: a button at the end of each row that does an operation on its record.
 - <PageLink href="/guides/menu/">Add a menu to a panel</PageLink>: an entry that leads to the page you wrote.
 - <PageLink href="/reference/data/api-source/">ApiSource</PageLink> and <PageLink href="/reference/data/payload/">Payload</PageLink> in the Reference: every method, with its signature.
