@@ -1,0 +1,156 @@
+---
+title: Write through a source
+description: Create, change and delete records of your API from the method of a submit, with create(), update() and delete() of a source, shape what is sent with data(), and read the values of a form with FormData.
+---
+
+import Example from '../../../components/Example.astro';
+import PageLink from '../../../components/PageLink.astro';
+
+At the end the method of a submit of your panel writes to your API: it creates, changes or deletes a record through a source, with the values of its form, and the API answers a conflict when the record changed meanwhile.
+
+The source is the one that reads: a source over an API writes with no code of its own. This is the source of the customers of the demo application, which the page of a customer writes through:
+
+<Example file="demo/app/Customers/CustomerSource.php" />
+
+## Before you start
+
+- A form on a page, with a submit. <PageLink href="/guides/form/">Build a form</PageLink> ends with one.
+- An API that writes: `POST` on the address of the records creates one, `PUT` on the address of a record changes it, `DELETE` deletes it. Each answers the record as it is now, but the delete, and refuses a value with `422` and the messages of each field. The [demo API](https://github.com/trama-framework/demo-api) answers that way.
+
+## The steps
+
+### 1. Ask for the source in the method
+
+The method of a submit asks for a source with `$context->source()`, naming its class:
+
+<Example file="demo/app/Customers/CustomerPage.php" />
+
+`$context->source(CustomerSource::class)` answers the source built for whoever is signed in, typed as `CustomerSource`. The method says by itself where it writes, and may ask for more than one source. A form does not declare a source, and a page has no constructor that asks for one.
+
+`$context->source()` is handed only in a method that acts, today the method of a submit. In `title()`, in `blocks()` and inside a source it is refused: a block reads its records by naming its source, `record()` of a display or of a form, `source()` of a table.
+
+### 2. Write with `create()`, `update()` or `delete()`
+
+Each receives the context of the method, as it came:
+
+| Method | What it sends | What it answers |
+|---|---|---|
+| `create(DataContext $context)` | `POST` on `path()`, with the values of the form | The record the API created, as a model |
+| `update(DataContext $context)` | `PUT` on `path()` and the id of `$context->model`, with the values of the form and the version of the record | The record as the API has it now, as a model |
+| `delete(DataContext $context)` | `DELETE` on `path()` and the id of `$context->model`, with the version of the record | Nothing |
+
+- **The values sent are the ones of the form**, `$context->formData`, under the names the API uses: a source that converts names writes `billingAddress.zipCode` as `billing_address` and `zip_code`.
+- **`$context->model` is the record of the form.** A form with no record has none, and `update()` and `delete()` are refused there.
+- **A write is sent once, and never tried again**, whatever failed: a write that is sent twice may be done twice.
+- **The messages of a validation come back under the names of the project**, so a form marks each of its fields with its own.
+
+What the method does with the answer is up to it. A method that creates may open the page of the new record with its id: `$nextStep->openInPage(CustomerPage::class, id: $created->id)`.
+
+### 3. Shape what is sent, in `data()`
+
+`data()` of a source receives the context of a write and answers it with the values as they are sent. It runs before every `create()` and `update()`, and by default changes nothing. It is the place for what the API expects and the form does not show, such as a value written in capitals. No file of the demo holds it:
+
+```php title="app/Customers/CustomerSource.php (fragment)"
+<?php
+
+declare(strict_types=1);
+
+namespace App\Customers;
+
+use Trama\Data\ApiSource;
+use Trama\Data\Criteria;
+use Trama\Data\DataContext;
+use Trama\Data\FormData;
+use Trama\Data\Payload;
+
+/** @extends ApiSource<Customer> */
+final class CustomerSource extends ApiSource
+{
+    protected function path(DataContext $context, ?Criteria $criteria): ?string
+    {
+        return '/customers';
+    }
+
+    protected function data(DataContext $context): DataContext
+    {
+        return $context->formData(fn (DataContext $context): FormData => $context->formData->with(
+            'email',
+            mb_strtolower($context->formData->string('email')),
+        ));
+    }
+
+    protected function toModel(Payload $payload): Customer
+    {
+        return new Customer(
+            id: $payload->string('id'),
+            name: $payload->string('name'),
+            email: $payload->string('email'),
+            group: $payload->nullableRef('group'),
+            meta: $payload->meta(),
+        );
+    }
+}
+```
+
+`$context->formData(fn (DataContext $context): FormData => ...)` answers the same context with other values. The function runs only when there are values: with none, as when a record is deleted, nothing runs. The context the method holds is not changed, so the method reads the values as the person left them.
+
+## The version of the record
+
+A record says its version, when the API gives one, in `meta`: `$payload->meta()` reads it from `_meta.version` of the answer, and the model keeps it. `update()` and `delete()` send the version of the record in the header `If-Match`. When the record changed since that version, the API answers `409`, and the person sees the message of the API in a notification. Nothing of what they typed is lost.
+
+A record with no version is written with no `If-Match`, and the last write wins.
+
+An API that carries the version in another header, or wraps the body of a write, says so in its contract: <PageLink href="/guides/api-contract/#how-a-write-is-sent">How a write is sent</PageLink>.
+
+## The values of a form
+
+`$context->formData` is a `FormData`: the values of the form, one for each field, by the name of the field. A name with a dot reaches a nested object, `billingAddress.zipCode`. Each reader answers the value as one type:
+
+| Method | Answers |
+|---|---|
+| `string(string $name)` | A text. A number is read as its text, and a field left empty is the empty text |
+| `int(string $name)` | A whole number, or a text that writes one |
+| `float(string $name)` | A number, or a text that writes one |
+| `bool(string $name)` | A yes or no: `true` or `false`, as a checkbox holds it, or the texts `"true"`, `"false"`, `"1"` and `"0"` |
+| `enum(string $name, string $enum)` | The case of a backed enum whose value the field holds |
+| `array(string $name)` | A list, or a nested object, as it is |
+| `with(string $name, mixed $value)` | The same values with one changed, or added. A name with a dot writes inside a nested object |
+| `all()` | Every value, nested as the names with a dot say: what a source sends |
+
+A reader never invents a value. A name the form does not have is refused, as a defect of the code. A value that is not of the type asked, which may be what a person typed, throws a `FormDataException` that names it: in the method of a submit, the person sees "Something went wrong." and the code to quote, and the message goes to the log.
+
+## A source written by hand
+
+A source whose records do not come from an API extends `Source`, and writes by hand the operations a screen uses. Of the three that write, `create()`, `update()` and `delete()` are not abstract: one that is not written refuses, saying so. Each receives the context, with the values of the form in `$context->formData` and the record in `$context->model`.
+
+## What just happened
+
+- **The method says where it writes.** It names its source, and the type of the source is known, so `update()` is checked as any call of PHP.
+- **The source writes as it reads.** The address of the records, the names of the API and the reading of an answer are the ones `path()` and `toModel()` already say.
+- **The API validates, and its messages are shown.** A source never decides that a value is wrong: the API does, and each field shows its message.
+
+:::note[Coming from Filament]
+- There is no `$record->update($data)` and no Eloquent: a source sends the values to the API, and the API keeps them.
+- The place of `mutateFormDataBeforeSave()` is `data()` of the source, and it holds for every form that writes through that source.
+:::
+
+## When it goes wrong
+
+Each of these stops the request with an error, as a defect of the project. In a message, `[...]` stands for the names of your classes and of your fields.
+
+| Message | Cause | What to do |
+|---|---|---|
+| `$context->source([...]::class) was asked where no source is handed. A context hands a source in a method that acts, such as the method of a submit of a form. A block reads its records by naming its source: record() of a display or of a form, source() of a table.` | `$context->source()` was called in `title()`, in `blocks()` or inside a source | Ask for a source only in the method of a submit |
+| `The page [...] asks $context->source() for [...], which talks to an API, and nobody is signed in there. Add RequireSession to the middleware of the route of the page, of its resource or of its panel.` | A page with no session writes through a source over an API | Add `RequireSession` to the middleware of the page, of its resource or of its panel |
+| `[...] was asked to update() with no record: $context->model is null. In the method of a submit it is the record of the form, written with ->record(). Nothing was asked of the API.` | `update()` in the method of a form with no record. The message says `delete()` for a delete | Give the form its record with `->record()`, or call `create()` |
+| `[...] was asked to create() with no values of a form: $context->formData is null. It holds them in the method of a submit. Nothing was asked of the API.` | A write that sends values was called with a context that has none | Write from the method of a submit, with the context it received |
+| `[...] does not write: it has no update(). A source over an API extends ApiSource, which has it ready; a source written by hand overrides update(DataContext $context).` | A source that extends `Source` was asked a write it does not write | Write the operation in the source |
+| `[...] has no path. Define path() or override create().` | A source over an API has no `path()` | Write `path()` |
+| `The form has no value named [...]. Its values: .... Write the name as the field of the form has it.` | A reader of `FormData` was given a name the form does not have | Write the name as the field has it, with a dot for a nested object |
+| "Something went wrong." in a notification, and in the log `The value [...] of the form is not a whole number: it is the string [...].` | A reader of `FormData` was asked a type the value is not | Read the value as a text, or check it before reading it as a number |
+| "Something went wrong." in a notification, and not the message of the API, when another person changed the record meanwhile | Your API answers a write behind the version of the record with another status than `409`, such as `412`. Trama reads a conflict from `409` only | Answer `409` from the API, with its message in `detail` |
+
+## Next
+
+- <PageLink href="/components/page/next-steps/">Next steps</PageLink>: what the screen does after the write, what reloads, and how to react to a failure in the method.
+- <PageLink href="/reference/data/api-source/">ApiSource</PageLink>, <PageLink href="/reference/data/source/">Source</PageLink> and <PageLink href="/reference/data/form-data/">FormData</PageLink> in the Reference: every method, with its signature.

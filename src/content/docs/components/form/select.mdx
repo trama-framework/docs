@@ -15,7 +15,7 @@ A select offers one choice from a list: a fixed one, written in the code, or the
   cases={['With an error and its own placeholder', 'With options from a source, more than it shows: what Trama says of it is in its (i)']}
 />
 
-`$field` is the `FieldFactory`. **A page has no form yet**: today a select is placed as a <PageLink href="/components/table/table-filters/">filter of a table</PageLink>, in `filters()`, which receives the factory. `GalleryCitySource` is a source of the gallery: your select names a source of its own. <PageLink href="/components/table/table-filters/">Table filters</PageLink> covers it as a filter, and [Options read from a source](#options-read-from-a-source), below, a list known only when the screen opens.
+`$field` is the `FieldFactory`. A select is placed in a <PageLink href="/components/form/form/">form</PageLink>, whose function receives the factory, where it starts from the property of the record with its name, a reference by its id; and as a <PageLink href="/components/table/table-filters/">filter of a table</PageLink>, in `filters()`. `GalleryCitySource` is a source of the gallery: your select names a source of its own. <PageLink href="/components/table/table-filters/">Table filters</PageLink> covers it as a filter, and [Options read from a source](#options-read-from-a-source), below, a list known only when the screen opens.
 
 ## What it looks like
 

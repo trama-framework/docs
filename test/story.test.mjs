@@ -33,6 +33,7 @@ writeFileSync(
     "            StoryCase::displaySkeleton('A record', fn (?City $city) => [",
     "                $this->display->value('City', $city?->name),",
     '            ]),',
+    "            StoryCase::notification('A step', fn () => $this->nextStep->doNothing()->notify('Saved.')),",
     '        ];',
     '    }',
     '}',
@@ -63,6 +64,10 @@ test('a list ends at its closing bracket, and what follows it is not code of the
 
 test('the record a skeleton is called with is not shown', () => {
   assert.equal(readStoryCase({ story: 'Sample', name: 'A record', root }), "[\n    $display->value('City', $city?->name),\n]");
+});
+
+test('the factory of next steps is shown as a project names it', () => {
+  assert.equal(readStoryCase({ story: 'Sample', name: 'A step', root }), "$nextStep->doNothing()->notify('Saved.')");
 });
 
 test('a case that does not exist stops with a message that names it', () => {

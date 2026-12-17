@@ -12,7 +12,7 @@ A page often shows one record in more than one block: the account in a card and 
 
 <GalleryExample story="Grid" cases={['Two displays of one record: a reference, read once for both']} />
 
-`$block->record(SourceClass::class, $id)` writes the reference. A display reads it with `->record($reference)`, and a table takes it as the parent of its rows with `->parent($reference)`. The dashboard of the demo reads the account once for its two displays:
+`$block->record(SourceClass::class, $id)` writes the reference. A display and a form read it with `->record($reference)`, and a table takes it as the parent of its rows with `->parent($reference)`. The dashboard of the demo reads the account once for its two displays:
 
 <Example file="demo/app/GitHub/Dashboard/DashboardPage.php" />
 
@@ -53,6 +53,8 @@ A page about one record, such as a repository at `/repositories/{owner}/{name}`,
 
 **The title never reads a record.** `title()` is written from the address, or written as it is, so the page draws at once, with the skeletons of its blocks, and never waits for the API before it shows anything.
 
+**The page of a customer of the demo** reads its reference in a display and in a form, so the customer is read once for the two, and a save reloads the display: <PageLink href="/guides/form/">Build a form</PageLink>.
+
 **A row of a table opens such a page.** The table names the class of the page and writes the values of its address by the same names: <PageLink href="/components/table/row-click/">Row click</PageLink>.
 
 ## Methods
@@ -62,6 +64,7 @@ A page about one record, such as a repository at `/repositories/{owner}/{name}`,
 | `$block->record(string $sourceClass, string $id)` | A reference to one record, its source and its id | |
 | `record(RecordReference $reference)` on a display | The display shows the record of the reference | |
 | `record(string $sourceClass, string $id)` on a display | A reference of that display alone | |
+| `record(RecordReference $reference)` on a form | The form starts from the record of the reference, and its submit receives it as `$context->model` | Starts empty |
 | `parent(RecordReference $reference)` on a table | The record the rows of the table are of: the parent in the context its source is handed, read in `path()`, `list()` and `find()` as `$context->parentModel` | No parent |
 | `$route->page(string $path, string $pageClass)` | A route of a resource or of a panel. Its path may have names between braces, as `/repositories/{owner}/{name}` | |
 | `$context->route(string $name)` | A value of the address of the page, by its name in the route | |
@@ -81,4 +84,4 @@ There is no `$record` of the page, and no `mount()` that reads it. A page names 
 
 ## In the Reference
 
-<PageLink href="/reference/screen/block/block-factory/">BlockFactory</PageLink>, <PageLink href="/reference/screen/block/record-reference/">RecordReference</PageLink>, <PageLink href="/reference/screen/block/display-block/">DisplayBlock</PageLink>, <PageLink href="/reference/screen/block/table-block/">TableBlock</PageLink>, <PageLink href="/reference/screen/resource/route-factory/">RouteFactory</PageLink> and <PageLink href="/reference/data/data-context/">DataContext</PageLink>.
+<PageLink href="/reference/screen/block/block-factory/">BlockFactory</PageLink>, <PageLink href="/reference/screen/block/record-reference/">RecordReference</PageLink>, <PageLink href="/reference/screen/block/display-block/">DisplayBlock</PageLink>, <PageLink href="/reference/screen/block/form-block/">FormBlock</PageLink>, <PageLink href="/reference/screen/block/table-block/">TableBlock</PageLink>, <PageLink href="/reference/screen/resource/route-factory/">RouteFactory</PageLink> and <PageLink href="/reference/data/data-context/">DataContext</PageLink>.

@@ -1,0 +1,125 @@
+---
+title: Next steps
+description: What the screen does after a click on a row or the submit of a form, built with the factory of next steps. Stay, go back or open a page, with a notification, and the blocks that reload, named by a case of an enum.
+---
+
+import Example from '../../../../components/Example.astro';
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+
+A next step is what the screen does after an interaction: a click on a row of a table, or the submit of a form. The method that handles the interaction receives a `NextStepFactory` and answers one step, always. The return type of the method says which steps it may answer.
+
+The page of a customer in the demo application saves its form and stays: the display of the customer reloads, and a notification says the customer was saved.
+
+<Example file="demo/app/Customers/CustomerPage.php" />
+
+`save()` answers `$nextStep->doNothing()->reloadBlocks([CustomerBlock::Details])->notify('Customer saved.')`.
+
+## The steps
+
+| Step | What the screen does | Answered by |
+|---|---|---|
+| `$nextStep->doNothing()`, a `DoNothing` | Stays where it is | A click on a row, and a submit |
+| `$nextStep->openInPage()`, an `OpenInPage` | Opens a page of the panel, the values of its address written each by its name | A click on a row, and a submit |
+| `$nextStep->back()`, a `Back` | Goes to the previous screen, as the back button of the browser does. It is what the cancel of a form does | A submit |
+
+`onRowClick()` of a table answers `OpenInPage|DoNothing`: <PageLink href="/components/table/row-click/">Row click</PageLink> covers it, with the names of the address of a page. A submit method answers any of the three, and declares the ones it may answer: `DoNothing`, `DoNothing|Back`, or `NextStep` for any.
+
+- **`doNothing()` after a submit** stays on the page, and the form the submit came from reloads: a form with a record shows the record as the API has it now, and a form with no record is emptied.
+- **`openInPage()` after a submit** leaves the page for the one it names, and the notification of the step is shown there.
+- **`back()`** goes back one screen in the history of the browser, and the notification of the step is shown on that screen. In a tab that was opened straight on the page there is no previous screen: the screen stays, and the notification is not shown.
+
+## Say something: `notify()`
+
+`->notify('text')` on any step shows a notification with that text once the step is taken: on the page that stays, or on the page the step leads to. It says that something went well, and leaves by itself after a while. <PageLink href="/components/page/notifications/">Notifications</PageLink> covers how it looks and behaves.
+
+<GalleryExample story="Form" cases={['The notification a step says: it leaves by itself after a while. The gallery keeps it']} />
+
+## Say what reloads
+
+After a submit that stays on the page, three widths:
+
+| Written | What reloads |
+|---|---|
+| Nothing | The form the submit came from |
+| `->reloadBlocks([CustomerBlock::Details])` | The blocks named, and the form the submit came from |
+| `->reloadPage()` | Every block of the page |
+
+A block that reloads asks its source again and draws what it answers. The blocks named reload together, in one request, so a record they share is read once.
+
+What reloads is written by hand. A block the method does not name keeps showing what it had: after a save, a display of the same record that is not named still shows the old values.
+
+## Name a block
+
+A block is named with a case of an enum of your project, with `->name()`. The page of the customer names its display:
+
+<Example file="demo/app/Customers/CustomerBlock.php" />
+
+`->name(CustomerBlock::Details)` names the block, and `->reloadBlocks([CustomerBlock::Details])` reloads it by the same case.
+
+- **A name is a case of an enum, never a text.** A case written wrong is an error of PHP, and the blocks of a page that may reload are the cases of its enum.
+- **A table, a display and a form may have a name.** A block with no name is never reloaded by name.
+- **A name is of one block of a page.** Two blocks of one page with the same name are refused when the page is opened.
+- **One enum for each page is the habit**, as `CustomerBlock` for the page of the customer. Any enum serves, with or without a backing type: a block is found by the case itself.
+
+## React to a failure in the method
+
+When a write fails, the screen stays and tells the person what happened, with no code of yours: <PageLink href="/components/form/form/#when-the-api-refuses">When the API refuses</PageLink>. To do something else, catch the exception in the method, as any PHP does. This method goes back with a message of its own when another person changed the customer meanwhile. No file of the demo holds it:
+
+```php title="app/Customers/CustomerPage.php (fragment)"
+use Trama\Data\Api\ConflictException;
+use Trama\Data\DataContext;
+use Trama\Screen\NextStep\Back;
+use Trama\Screen\NextStep\DoNothing;
+use Trama\Screen\NextStep\NextStepFactory;
+
+private function save(DataContext $context, NextStepFactory $nextStep): DoNothing|Back
+{
+    try {
+        $context->source(CustomerSource::class)->update($context);
+    } catch (ConflictException) {
+        return $nextStep->back()->notify('Someone else changed this customer.');
+    }
+
+    return $nextStep->doNothing()->notify('Customer saved.');
+}
+```
+
+The exceptions of an API are in `Trama\Data\Api`: `ValidationException` for `422`, `ForbiddenException` for `403`, `NotFoundException` for `404`, `ConflictException` for `409`, and `ApiException`, which they all extend, for any other failure.
+
+## Methods
+
+| Method | What it does |
+|---|---|
+| `$nextStep->doNothing()` | Stays where it is |
+| `$nextStep->openInPage(string $page, string ...$values)` | Opens a page of the panel. See <PageLink href="/components/table/row-click/#the-values-of-the-address-by-name">The values of the address, by name</PageLink> |
+| `$nextStep->back()` | Goes to the previous screen |
+| `notify(string $text)` on any step | A notification with this text, once the step is taken |
+| `reloadBlocks(array $names)` on any step | After a submit that stays, the blocks named reload, each named by a case of an enum |
+| `reloadPage()` on any step | After a submit that stays, every block of the page reloads |
+| `name(UnitEnum $name)` on a table, a display or a form | The name of the block on its page |
+
+`NextStepFactory`, `DoNothing`, `OpenInPage` and `Back` are in `Trama\Screen\NextStep`.
+
+`notify()`, `reloadBlocks()` and `reloadPage()` are taken after a submit. A click on a row answers where it leads: what the step says besides is not read.
+
+:::note[Coming from Filament]
+- The place of `getRedirectUrl()` of an edit page is the step the method answers. As in Filament, a save stays on the page unless it says otherwise.
+- The place of `getSavedNotificationTitle()` is `->notify()` on the step. Nothing is notified unless the method says so.
+- Nothing reloads on its own but the form. The other blocks of the page reload when the step names them.
+:::
+
+## When it goes wrong
+
+Each of these stops the request with an error, as a defect of the project. In a message, `[...]` stands for the names of your classes and of your cases.
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The submit [...] of a form of the page [...] reloads the block [...], and the page has no block with that name. Its named blocks: .... A block is named with ->name([...]).` | The step names a case that no block of the page has. The message lists the names the page has, or `none` | Name the block with `->name()`, or take the case out of `reloadBlocks()` |
+| `The page [...] has two blocks named [...]. A name tells one block of a page from the others: give each block a case of its own.` | Two blocks of one page have the same name. It appears when the page is opened | Give each block a case of its own |
+| `reloadBlocks() takes the names of the blocks that reload, each a case of an enum of the project, and was given a [...]. A block is named with ->name(CustomerBlock::Details), and reloaded by that same case: never by a text.` | `reloadBlocks()` received a text, or anything that is not a case of an enum | Name the block with a case of an enum, and reload it by that case |
+| `The submit [...] of a form of the page [...] opens [...] without [...]. The route [...] names: .... Write each value of the address by its name in openInPage().` | `openInPage()` after a submit is missing a value of the address. The other messages of <PageLink href="/components/table/row-click/#when-it-goes-wrong">Row click</PageLink> come the same way, starting with the submit | Write each value of the address by its name |
+
+## In the Reference
+
+<PageLink href="/reference/screen/next-step/next-step-factory/">NextStepFactory</PageLink>, <PageLink href="/reference/screen/next-step/next-step/">NextStep</PageLink>, <PageLink href="/reference/screen/next-step/do-nothing/">DoNothing</PageLink>, <PageLink href="/reference/screen/next-step/open-in-page/">OpenInPage</PageLink> and <PageLink href="/reference/screen/next-step/back/">Back</PageLink>.

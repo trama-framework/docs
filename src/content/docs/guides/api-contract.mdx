@@ -111,12 +111,48 @@ Every source of that API names the same contract. Nothing else in the source, in
 | `readRecord(ApiResponse $response): ApiRecord` | A flat object, with `_meta` | A record is wrapped in something |
 | `readItem(array $body): ApiRecord` | The attributes, `_meta.version` and `_meta.can` | The version or the permissions are somewhere else |
 | `readError(ApiResponse $response): ApiError` | `detail`, then `title`, and `errors` by field | An error is written another way |
+| `writeBody(array $values): array` | The values as they are: a flat object of JSON, a reference as its id | The API expects the values of a write wrapped, or written another way. See [How a write is sent](#how-a-write-is-sent) |
+| `writeHeaders(?string $version): array` | `If-Match` with the version between quotes, when the record has one | The API carries the version of a record in another header |
 
 `readError()` of the contract of GitHub reads `message`. It also turns the answer of a limit of requests that ran out into a sentence that says when it starts again, because the message of the API does not.
 
 `$this->environment->string()` reads a variable of the environment, and stops with an error that names the variable when it is not set.
 
 <PageLink href="/reference/data/api/api-contract/">ApiContract</PageLink> and <PageLink href="/reference/data/api/trama-api-contract/">TramaApiContract</PageLink> in the Reference have every method, with its signature.
+
+## How a write is sent
+
+A write of a source, `create()`, `update()` or `delete()`, goes through two more methods of the contract. Its values arrive already under the names the API uses:
+
+- **`writeBody(array $values)`** answers the body of the write, sent as JSON. The default sends the values as they are.
+- **`writeHeaders(?string $version)`** answers the headers of the write, beside the ones of every call. It receives the version of the record, or `null` when the record has none or the write is of no record, as a create. The default sends `If-Match: "3"` for the version `3`, and nothing when there is no version: then the last write wins.
+
+The contract of GitHub writes neither, because the panel of the demo over GitHub writes nothing. This contract is for an API of Acme that expects the values under `data` and the version in a header of its own. No file of the demo holds it:
+
+```php title="app/Api/AcmeApiContract.php (fragment)"
+<?php
+
+declare(strict_types=1);
+
+namespace App\Api;
+
+use Trama\Data\Api\TramaApiContract;
+
+final class AcmeApiContract extends TramaApiContract
+{
+    public function writeBody(array $values): array
+    {
+        return ['data' => $values];
+    }
+
+    public function writeHeaders(?string $version): array
+    {
+        return $version === null ? [] : ['X-Record-Version' => $version];
+    }
+}
+```
+
+**A conflict is a `409`.** Whatever header carries the version, the API answers a write over a record that changed meanwhile with `409`, and the person sees its message. Another status, such as `412`, is read as any other failure: "Something went wrong." and the code of the request. <PageLink href="/guides/writes/#the-version-of-the-record">The version of the record</PageLink> says where the version comes from.
 
 ## One endpoint, its own choices
 

@@ -1,0 +1,143 @@
+---
+title: Form
+description: A block that is a form. Its fields are bound by name to the properties of a record, it starts empty or from a record, and its buttons point to methods of the page that write through a source.
+---
+
+import Example from '../../../../components/Example.astro';
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A form is a block of a page: one set of values, sent together, with the buttons the page writes for it. `$block->form()` receives a function that builds the fields, `record()` says the record it starts from, and `actions()` writes its buttons. At least one button submits, and a submit runs a method of the page.
+
+This is the page of a customer in the demo application. Its form starts from the customer, and "Save" writes through the source of the customers:
+
+<Example file="demo/app/Customers/CustomerPage.php" />
+
+<PageLink href="/guides/form/">Build a form</PageLink> goes through this page step by step, from the list of customers to what the person sees when the API refuses a value.
+
+## A form that starts empty
+
+A form with no `record()` starts empty. It is the form that creates a record, and it is ready with its page: it has nothing to wait for.
+
+<GalleryExample story="Form" cases={['Empty: a form with no record, which creates']} />
+
+After a submit that stays on the page, a form with no record is emptied, ready for the next one.
+
+## A form with a record
+
+`->record($reference)` takes a reference to one record, written with `$block->record(SourceClass::class, $id)`. Each field starts from the property of the record with its name. The record is read once for every block of the page that uses the same reference, as the display and the form of the customer do: <PageLink href="/components/page/shared-records/">Shared records</PageLink>.
+
+<GalleryExample story="Form" cases={['With a record: each field starts from the property of its name']} />
+
+`GalleryCitySource` is a source of the gallery: your form names a source of your project.
+
+- **A field is bound by its name.** `$field->text('email')` shows the property `email`. A name with a dot reaches a nested object: `billingAddress.zipCode`.
+- **A field shows a text, a number, a yes or no, a reference or a case of an enum.** A reference, a `Ref`, is shown by its id, which a select lists among its options. A case of an enum is shown by its value. A checkbox holds a yes or no.
+- **After a submit that stays, the form shows the record as the API has it now.** What was typed is replaced by what the API answered.
+- **In the method of a submit, the record is `$context->model`.**
+
+## Its skeleton
+
+A form with a record loads apart, as every block: it appears with its page as its skeleton, and asks for its record when it enters the visible area. Its skeleton is the form itself, every field empty and disabled, and its buttons disabled. Nothing moves when the record arrives.
+
+<GalleryExample story="Form" cases={['Its skeleton, while its record loads: the form itself, every field empty and disabled']} />
+
+`->withPage()` makes the form ready in the answer of the page, its record read before the page is drawn: <PageLink href="/components/page/loading-apart/">Loading apart</PageLink>.
+
+## The buttons
+
+A form draws no button of its own. `actions()` receives the `ActionFactory` and answers the buttons, in the order they are drawn:
+
+- **`$action->submit('Save', $this->save(...))`** is a button that submits the form through a method of the page. A form may have more than one, each with its own method, such as "Create" and "Create and add another". The first submit is drawn as the main button, and the others as secondary ones.
+- **`$action->cancel()`** is a button that goes back to the previous screen and sends nothing, as the back button of the browser does. In a tab that was opened straight on the page there is no previous screen, and it does nothing.
+
+**Enter submits.** Enter in a field of one line submits the form through its first submit. In a text area it writes a new line.
+
+## The method of a submit
+
+A submit method is a method of the page, written `(DataContext $context, NextStepFactory $nextStep)`, that answers a next step. `save()` of the page of the customer, above, is one: it updates the customer through its source, and answers a step that stays, reloads the display named `CustomerBlock::Details` and says "Customer saved.".
+
+- **`$context->formData` holds the values of the form**, one for each field, by its name. <PageLink href="/guides/writes/#the-values-of-a-form">The values of a form</PageLink> lists how they are read.
+- **`$context->model` is the record of the form**, when it has one, and `null` in a form that starts empty.
+- **`$context->source(CustomerSource::class)` answers the source**, built for whoever is signed in. The method says by itself where it writes, and may ask for more than one source. A form does not declare a source. <PageLink href="/guides/writes/">Write through a source</PageLink> covers `create()`, `update()` and `delete()`.
+- **The step says what happens next**: stay and reload some blocks, go back, or open another page, and the notification to show. <PageLink href="/components/page/next-steps/">Next steps</PageLink> covers each one. With nothing written, the form the submit came from reloads.
+
+When a submit is pressed, two things happen, in this order:
+
+1. **The fields marked `required()` are checked.** A required field left empty is marked with "Fill in this field.", and the method does not run. A field that is disabled is not checked. This is a help for the person: your API still validates.
+2. **The method runs, once.**
+
+The browser sends the values of the fields, and nothing else is kept: a value is kept only for a field of the form, as the type that field holds.
+
+## When the API refuses
+
+When the method throws, the screen stays where it is and keeps what was typed. What the person sees depends on what was thrown:
+
+| The API answered | What the person sees |
+|---|---|
+| `422`, the data is not valid | The message the API wrote for each field, under that field, and the focus on the first field marked. No notification. A message for a field the form does not have goes in a notification, under the message of the API |
+| `403`, `404` or `409` | A notification with the message of the API, which stays until it is dismissed |
+| Anything else, such as `500`, or an exception of the method | A notification that says "Something went wrong.", with the code of the request to quote to support. The message of the failure is never shown: it goes to the log of the application |
+
+<GalleryExample story="Form" cases={['After the API answered that the data is not valid: its message under each field, and what was typed kept']} />
+
+In the gallery the messages are given to the case. In a panel they are the ones your API wrote, under the name of each field. A source that converts names to snake case gives back the messages of `billing_address.zip_code` under `billingAddress.zipCode`, the name of the field.
+
+To react to a failure in another way, catch it in the method: <PageLink href="/components/page/next-steps/#react-to-a-failure-in-the-method">React to a failure in the method</PageLink>.
+
+A defect of the project, such as one of the refusals below, is not shown to the person as a notification: it stops the request, as any error of the code.
+
+## What it looks like
+
+<ThemedPicture
+  name="form"
+  alt="The gallery screen Form. A form with no record: an empty field Name marked required, a text area Notes, a checkbox Capital, and three buttons, Create in lime, Create and add another and Cancel. A form with a record: the field Name with Lisbon, a disabled field Id with lisbon, and the buttons Save and Cancel. Its skeleton: the same two fields empty and faded, and the buttons faded. A form after a validation: the field Name outlined in red with the message Another city already has this name under it, and the field Id outlined in red with two messages in a list. At the top right corner, three notifications: an error with the text Someone else changed this city, an error Something went wrong with a code to quote to support, and City saved, with a green tick."
+/>
+
+## Methods
+
+`$block->form(Closure $fields)` builds the block. The function receives the `FieldFactory` and answers the fields, in the order they are drawn. Every field of the Form group of these pages can be placed in it.
+
+| Method | What it does | Default |
+|---|---|---|
+| `record(RecordReference $reference)` | The record the form starts from. It is `$context->model` in the method of a submit | Starts empty |
+| `actions(Closure $actions)` | The buttons, in the order they are drawn. The function receives the `ActionFactory` | None, and a form with no submit is refused |
+| `name(UnitEnum $name)` | The name of the block on its page, a case of an enum of your project. See <PageLink href="/components/page/next-steps/#name-a-block">Name a block</PageLink> | No name |
+| `withPage()` | Ready with its page, and not loaded when it is seen | Loads when it is seen, when it has a record |
+
+| Method of `ActionFactory` | What it builds |
+|---|---|
+| `submit(string $label, Closure $method)` | A button that submits the form through the method, written `$this->save(...)` |
+| `cancel()` | A button that goes back to the previous screen, labelled "Cancel" |
+
+A form draws no frame. To put it in a box with a title, place it in a section, as the page of the customer does with `$block->section([...])->title('Edit')`: <PageLink href="/components/page/grid/">Grid</PageLink> covers the section.
+
+:::note[Coming from Filament]
+- A resource has no `form()`. A form is a block of a page, next to its other blocks, and a page may have more than one.
+- There is no `EditRecord` page, no `handleRecordUpdate()` and no hooks such as `beforeSave()`. The method of the submit is the whole save, written in the page: it names its source and says what happens next.
+- A field is bound to a property of the model by its name, as `make('email')` is, but nothing is saved by the form itself. The API validates, and its messages are shown under the fields.
+:::
+
+## When it goes wrong
+
+Each of these stops the page with an error. In a message, `[...]` stands for the names of your classes and fields. The ones about the fields and the buttons appear when the page is opened; the ones about a record when the form loads; the ones about a step when a submit is pressed.
+
+| Message | Cause | What to do |
+|---|---|---|
+| `A form of the page [...] has no actions(). A form draws no button of its own: write ->actions(fn (ActionFactory $action): array => [$action->submit('Save', $this->save(...))]).` | The form has no `actions()` | Write its buttons, with at least one submit |
+| `A form of the page [...] has no submit. A form sends its values through a button that submits: add $action->submit('Save', $this->save(...)) to its actions().` | Its buttons are only a cancel | Add a submit |
+| `A form of the page [...] has among its actions a [...], which is not an action of a form. Its actions are built with the action factory: $action->submit('Save', $this->save(...)) and $action->cancel().` | `actions()` answered something that is not a button of the factory | Build each button with the `ActionFactory` |
+| `A form of the page [...] has no field. A form has at least one: $field->text('name').` | The function of the form answered an empty list | Write its fields |
+| `A form of the page [...] holds a [...], which is not a field. A form holds the fields its function builds with the field factory: $field->text('name').` | The function answered something that is not a field, such as a text | Build each field with the `FieldFactory` |
+| `A form of the page [...] has two fields named [...]. A field is bound to the property of the record with its name, so a name is of one field.` | Two fields have the same name | Give each field the name of its own property |
+| `A form of the page [...] has the fields [...] and [...], and one is inside the other. A name with a dot reaches a nested object: a field is of the object or of what is inside it, not of both.` | A field is of an object, and another of something inside it, as `billingAddress` and `billingAddress.zipCode` | Keep the field of the object, or the ones inside it |
+| `A form of the page [...] has the field [...], and its record, a [...], has no property [...]. A field is bound to the property of the record with its name; a dot reaches a nested object: 'billingAddress.zipCode'.` | A field is named after a property the model does not have | Name the field after a property of the model |
+| `A form of the page [...] has the field [...], and the property [...] of its record holds a [...], which a field does not show. A field shows a text, a number, a yes or no, a reference or a case of an enum.` | The property is a list, a date or another object | Bind the field to a text, a number, a yes or no, a reference or a case of an enum |
+| `The submit [...] of a form of the page [...] has a method that answered something that is not a next step: a [...]. It answers $nextStep->doNothing(), or another step of the factory of next steps.` | The method returned nothing, or something else than a step | Return a step of the `NextStepFactory` |
+
+The refusals of the next steps are on <PageLink href="/components/page/next-steps/#when-it-goes-wrong">Next steps</PageLink>, and the ones of a write on <PageLink href="/guides/writes/#when-it-goes-wrong">Write through a source</PageLink>.
+
+## In the Reference
+
+<PageLink href="/reference/screen/block/form-block/">FormBlock</PageLink>, <PageLink href="/reference/screen/block/block-factory/">BlockFactory</PageLink>, <PageLink href="/reference/screen/action/action-factory/">ActionFactory</PageLink>, <PageLink href="/reference/screen/action/submit-action/">SubmitAction</PageLink>, <PageLink href="/reference/screen/action/cancel-action/">CancelAction</PageLink> and <PageLink href="/reference/data/data-context/">DataContext</PageLink>.

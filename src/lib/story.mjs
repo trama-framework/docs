@@ -14,8 +14,8 @@ import { frameworkPath } from './example.mjs';
 
 const stories = 'packages/trama/src/Screen/Gallery/Stories';
 
-// What a story reaches through $this, and the name a project gives it.
-const factories = ['field', 'column', 'display', 'block', 'emptyState'];
+// What a story reaches through $this, and the name a project gives it: the same list the gallery uses.
+const factories = ['field', 'column', 'display', 'block', 'emptyState', 'nextStep'];
 
 /** The path of a story, from the root of the framework repository: "Avatar" is AvatarStory.php. */
 export function storyFile(story) {

@@ -1,0 +1,146 @@
+---
+title: Build a form
+description: Open a record from its row, show it on a page of its own, and change it with a form whose submit writes through a source, reloads what changed and says so, and shows what the API refused.
+---
+
+import Example from '../../../components/Example.astro';
+import PageLink from '../../../components/PageLink.astro';
+import ThemedPicture from '../../../components/ThemedPicture.astro';
+
+At the end a click on a row of your list opens the page of its record: what the API has of it, and a form that changes it. "Save" sends the form to the API, the page shows the record as it is now, and a notification says it was saved. When the API refuses a value, its message is under the field, and nothing typed is lost.
+
+The example is the page of a customer of the demo application, at `/admin/customers/{id}`. The picture is of the gallery, which draws the same form with a record of its own, its skeleton, a form after the API refused two values, and the notifications:
+
+<ThemedPicture
+  name="form"
+  alt="The gallery screen Form. A form with no record, with a field Name marked required, a text area Notes, a checkbox Capital and the buttons Create, Create and add another and Cancel. A form with a record: the field Name with Lisbon, a disabled field Id, and the buttons Save, in lime, and Cancel. Its skeleton, with the fields empty and faded. A form after a validation, with a message in red under each field. At the top right corner, three notifications: two errors and City saved."
+/>
+
+It takes two classes more than the list, and a method:
+
+| Class | Extends | Says |
+|---|---|---|
+| `CustomerPage` | `Page` | The page of one customer: a display of it, and a form that changes it |
+| `CustomerBlock` | An enum | The names of the blocks of that page that a submit may reload |
+
+## Before you start
+
+- A list page. <PageLink href="/guides/list-page/">Build a list page</PageLink> ends with the list of customers this guide starts from.
+- An API that changes a record: `PUT` on the address of a record, which answers the record as it is now, and a `422` with the message of each field when a value is not valid. The [demo API](https://github.com/trama-framework/demo-api) answers that way. <PageLink href="/guides/writes/">Write through a source</PageLink> says what a write sends.
+
+## The steps
+
+### 1. Give the page of a record an address
+
+The resource of the customers has two routes now: the list, and the page of one customer, whose address has the id of the customer between braces:
+
+<Example file="demo/app/Customers/CustomerResource.php" />
+
+`{id}` is a name of the route. The page reads its value with `$context->route('id')`, and whatever opens the page writes it by the same name.
+
+### 2. Open it from a row
+
+The table of the customers says where a click on a row leads, in `onRowClick()`:
+
+<Example file="demo/app/Customers/CustomerTable.php" />
+
+`$nextStep->openInPage(CustomerPage::class, id: $context->model->id)` makes each row a link to the page of its customer. `$context->model` is the row. <PageLink href="/components/table/row-click/">Row click</PageLink> covers it.
+
+### 3. Write the page
+
+This is the page of a customer, whole. The next steps go through it:
+
+<Example file="demo/app/Customers/CustomerPage.php" />
+
+`title()` is written from the address, and reads no record: the page draws at once, with the skeleton of each block.
+
+`$block->record(CustomerSource::class, $context->route('id'))` is a reference to the customer. The display and the form both read it, so the customer is read once for the two, and they load together. <PageLink href="/components/page/shared-records/">Shared records</PageLink> covers it.
+
+The display shows the name, the email and the group of the customer, in a section of three columns. Its function receives `?Customer`, because its skeleton is drawn by calling it with `null`.
+
+### 4. Name the display
+
+`->name(CustomerBlock::Details)` names the display on its page, with a case of an enum of the project:
+
+<Example file="demo/app/Customers/CustomerBlock.php" />
+
+It is by this name that the submit says the display reloads. A name is a case of an enum, never a text, so a name written wrong is an error of PHP. <PageLink href="/components/page/next-steps/#name-a-block">Name a block</PageLink> covers it.
+
+### 5. Add the form, with its record
+
+`$block->form()` is the form. Its function receives the `FieldFactory` and answers its fields: two text fields, `name` and `email`, both required.
+
+- **A field is bound to the property of the record with its name.** `->record($customer)` gives the form the same reference the display reads, so the field `name` starts with the name of the customer, and `email` with its email.
+- **The form loads with its record.** Until the record arrives, the form is drawn with its fields empty and disabled.
+- **`->required()` is checked before anything is sent.** A required field left empty is marked "Fill in this field.", and nothing is sent. The API still validates.
+
+The form draws no frame. The page places it in a section titled "Edit", which is the box.
+
+### 6. Write its buttons
+
+`->actions()` writes the buttons of the form, in the order they are drawn. The function receives the `ActionFactory`:
+
+- `$action->submit('Save', $this->save(...))` is the button that sends the form, through the method `save()` of the page. It is the first submit, so it is the main button, and the one Enter takes in a field of one line.
+- `$action->cancel()` goes back to the previous screen, the list, and sends nothing.
+
+A form with no submit is refused when the page is opened.
+
+### 7. Write the method of the submit
+
+`save()` is a method of the page, written `(DataContext $context, NextStepFactory $nextStep)`. It does three things:
+
+1. **It writes.** `$context->source(CustomerSource::class)` answers the source of the customers, built for whoever is signed in, and `update($context)` sends the values of the form, in `$context->formData`, for the customer of the form, in `$context->model`. The method names the source itself: the form declares none.
+2. **It says what reloads.** `->reloadBlocks([CustomerBlock::Details])` reloads the display. The form itself reloads in any case: after a submit that stays, a form shows its record as the API has it now.
+3. **It says something.** `->notify('Customer saved.')` shows a notification, which leaves by itself after six seconds.
+
+`$nextStep->doNothing()` is the step that stays on the page. A method answers a step, always. <PageLink href="/components/page/next-steps/">Next steps</PageLink> has the others: go back, or open another page.
+
+Open `/admin/customers`, click a customer, change its name and press "Save".
+
+## What the person sees when the API refuses
+
+The method does not handle any failure: the form does, and the screen stays where it is, with what was typed. In the demo:
+
+- **An email that is not one.** The demo API answers `422`, and "Enter a valid email address." appears under the field Email, which takes the focus. No notification is shown.
+- **A person who may not write.** Signed in as Rui, who only reads, "Save" is answered by the API with a `403`, and a notification shows its message: "You are not allowed to do this. It needs the scope customers.write.". It stays until it is dismissed. <PageLink href="/guides/demo/#who-can-sign-in-and-what-differs">Who can sign in, and what differs</PageLink> has the two people of the demo.
+- **A customer another person changed meanwhile.** The API answers `409`, and a notification shows its message.
+- **Anything else**, such as an API that fails: "Something went wrong.", with the code of the request to quote to support. The technical message goes to the log, never to the person.
+
+<PageLink href="/components/form/form/#when-the-api-refuses">When the API refuses</PageLink> has each case, and <PageLink href="/components/page/next-steps/#react-to-a-failure-in-the-method">React to a failure in the method</PageLink> how to answer one in another way.
+
+## What just happened
+
+- **A form is a block of a page.** It stands next to a display of the same record, reads the same reference, and loads with it. A resource has no form of its own.
+- **The method says where it writes and what follows.** It names its source, and answers the step the screen takes: what reloads, and what is said.
+- **The API decides what is valid.** `required()` spares a call for a field left empty. Every other rule is the API's, and its messages are shown where they belong.
+
+:::note[Coming from Filament]
+- There is no edit page to extend, no `form()` on the resource, and no `handleRecordUpdate()`. The page writes its blocks, and the method of the submit is the save.
+- A save stays on the page, as in Filament, and notifies nothing unless the method says so.
+- What another block shows of the record does not change after a save until the method names that block in `reloadBlocks()`.
+:::
+
+## What a form cannot do yet
+
+- **No button outside a form.** The buttons a page has are the submits and the cancel of its forms.
+- **No field that reacts to another while the person types.** The values are read when the form is sent.
+- **The fields are a text, a text area, a checkbox, a radio, a colour, a slider and a select**, the ones of the Form group of the Components. There is no field for a file.
+
+## When it goes wrong
+
+| Message | Cause | What to do |
+|---|---|---|
+| `The submit [...] of a form of the page [...] reloads the block [...], and the page has no block with that name. Its named blocks: .... A block is named with ->name([...]).` | `reloadBlocks()` names a case no block of the page has | Write `->name()` on the block, as in step 4 |
+| `A form of the page [...] has no submit. A form sends its values through a button that submits: add $action->submit('Save', $this->save(...)) to its actions().` | The buttons of the form are only a cancel | Add a submit, as in step 6 |
+| `A form of the page [...] has the field [...], and its record, a [...], has no property [...]. A field is bound to the property of the record with its name; a dot reaches a nested object: 'billingAddress.zipCode'.` | A field is named after a property the model does not have | Name the field after a property of the model |
+| `The submit [...] of a form of the page [...] has a method that answered something that is not a next step: a [...]. It answers $nextStep->doNothing(), or another step of the factory of next steps.` | The method of the submit returned no step | Return `$nextStep->doNothing()`, or another step |
+| `The page [...] asks $context->source() for [...], which talks to an API, and nobody is signed in there. Add RequireSession to the middleware of the route of the page, of its resource or of its panel.` | The page writes through a source over an API with nobody signed in | Add `RequireSession`, as the panel of the demo does |
+| The display still shows the old value after "Save" | The method does not reload it | Name the display, and add its name to `reloadBlocks()` |
+| "Cancel" does nothing | The page was opened straight in a new tab, so there is no previous screen | Nothing: it goes back once there is a screen to go back to |
+
+<PageLink href="/components/form/form/#when-it-goes-wrong">Form</PageLink> and <PageLink href="/guides/writes/#when-it-goes-wrong">Write through a source</PageLink> have the other messages.
+
+## Next
+
+- <PageLink href="/guides/writes/">Write through a source</PageLink>: create and delete a record, shape what is sent, and the version of a record.
+- <PageLink href="/components/form/form/">Form</PageLink>: a form that starts empty, its buttons, and everything it refuses.

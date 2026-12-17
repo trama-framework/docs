@@ -36,6 +36,7 @@ The blocks are built with `$block`, the `BlockFactory`:
 |---|---|
 | `$block->table(TableClass::class)` | A table: a list of records |
 | `$block->display(fn (...) => [...])` | A display: the pieces that show one record |
+| `$block->form(fn (...) => [...])` | A form: fields that change a record, or create one. See <PageLink href="/guides/form/">Build a form</PageLink> |
 | `$block->grid([...])` | Blocks and pieces of the page in columns, with no box. On a page only |
 | `$block->stack([...])` | Blocks, or pieces, one under the other, as one item of a grid |
 | `$block->section([...])->title('...')` | Blocks, or pieces of a display, in a box with a title, and in columns when it says `columns()` |

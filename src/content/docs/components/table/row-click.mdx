@@ -21,7 +21,7 @@ And the page reads the two values with `$context->route()`, by the same names:
 
 <Example file="demo/app/GitHub/Repositories/RepositoryPage.php" />
 
-<PageLink href="/components/page/shared-records/#the-record-in-focus-of-a-page">The record in focus of a page</PageLink> covers the route and the page that is opened.
+<PageLink href="/components/page/shared-records/#the-record-in-focus-of-a-page">The record in focus of a page</PageLink> covers the route and the page that is opened. The list of customers of the demo opens the page of a customer the same way, with a form that changes it: <PageLink href="/guides/form/">Build a form</PageLink>.
 
 ## What it looks like
 
@@ -51,7 +51,7 @@ A row that opens a page is drawn as any other row. Under the pointer it is highl
 - **`$context->parentModel` is the record the rows are of**, when the page placed the table with `->parent($reference)`, and `$context->route()` reads the address of the page the table is on.
 - **The return type says which steps the table may answer.** A table whose every row opens a page declares `OpenInPage`, as the one above. A table where some rows open nothing declares `OpenInPage|DoNothing`, and answers `$nextStep->doNothing()` for those rows: they are drawn as the rows of a table with no `onRowClick()`.
 
-`openInPage()` and `doNothing()` are the two steps there are.
+`openInPage()` and `doNothing()` are the two steps a row may answer. A row click says only where it leads: a notification or a reload written on its step is not read. The submit of a form answers these two and `back()`, and says what reloads: <PageLink href="/components/page/next-steps/">Next steps</PageLink>.
 
 ## A row that opens a page is a link
 

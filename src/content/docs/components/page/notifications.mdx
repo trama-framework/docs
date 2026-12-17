@@ -1,0 +1,61 @@
+---
+title: Notifications
+description: A short text over the page that says something went well or something went wrong, shown by a next step with notify() and by a submit that failed.
+---
+
+import GalleryExample from '../../../../components/GalleryExample.astro';
+import PageLink from '../../../../components/PageLink.astro';
+import ThemedPicture from '../../../../components/ThemedPicture.astro';
+
+A notification is a short text over the page, at its top end corner, that says something went well or something went wrong. A project shows one by writing `->notify()` on the step a submit answers:
+
+<GalleryExample story="Form" cases={['The notification a step says: it leaves by itself after a while. The gallery keeps it']} />
+
+The page of a customer in the demo says "Customer saved." that way, in `save()` of `demo/app/Customers/CustomerPage.php`: <PageLink href="/components/page/next-steps/#say-something-notify">Say something</PageLink>.
+
+The notifications of something that went wrong are written by Trama, when a submit fails. A project writes none of them.
+
+## What it looks like
+
+<ThemedPicture
+  name="form"
+  alt="The gallery screen Form. At its top right corner, three notifications one under the other, each in a dark box with a button that dismisses it: an error with a red icon and the text Someone else changed this city. Open it again to see what it has now; an error with a red icon, Something went wrong, and under it If you need help, quote the code, followed by a long code; and City saved, with a green tick."
+/>
+
+## What each one says
+
+| What happened | What the notification says | How long it stays |
+|---|---|---|
+| A step said `->notify('Customer saved.')` | The text of the step | Leaves by itself after six seconds |
+| The API refused: `403`, `404` or `409` | The message the API wrote | Until it is dismissed |
+| The API answered that the data is not valid, for a field the form does not have | The message the API wrote, and under it the messages that no field shows | Until it is dismissed |
+| Anything else: a `500`, an API that did not answer, an exception of the method | "Something went wrong.", and "If you need help, quote the code" with the code of the request | Until it is dismissed |
+
+<GalleryExample story="Form" cases={['A refusal of the API, a 403, a 404 or a 409: its message, which stays until it is dismissed']} />
+
+The code is the one every line of the log of that request carries, and every call it made to an API, so whoever helps the person finds what happened from it. The message of the failure itself, which may be technical, is never shown: it goes to the log of the application.
+
+## How it behaves
+
+- **A notification that went well leaves by itself** after six seconds. It waits while the pointer or the focus is on it.
+- **A notification that went wrong stays** until the person dismisses it.
+- **Each has a button that dismisses it.**
+- **A screen reader hears them.** The notifications are two lists that exist on the page before any notification does: one is read when the reader is free, for what went well, and one at once, for what went wrong.
+- **A step that leaves the page carries its notification to the page it leads to**, which shows it when it opens. It is kept in the browser for that tab until it is shown. A browser that keeps nothing for a page, as some private windows, shows no notification on the next page.
+
+## Methods
+
+| Method | What it does |
+|---|---|
+| `notify(string $text)` on any next step | Shows a notification with this text once the step is taken, on the page that stays or on the page the step leads to |
+
+A notification has no title, no icon and no duration of its own to write: it is the text of the step, and it says something went well.
+
+:::note[Coming from Filament]
+- There is no `Notification::make()->send()`. A notification is said by the step a method answers, with `->notify('text')`.
+- As in Filament, a notification leaves after six seconds. The ones that say something went wrong stay, as a `persistent()` one does, and are written by Trama.
+:::
+
+## In the Reference
+
+<PageLink href="/reference/screen/next-step/next-step/">NextStep</PageLink>.

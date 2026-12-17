@@ -90,7 +90,7 @@ The demo application has three panels, each one a class in `demo/app/Panels`, an
 | Address | `/admin` | `/acme` | `/github` |
 | Asks you to sign in | Yes, on every page and on the gallery, with a form | No. It has no login page | Yes, on every page and on the gallery, on GitHub |
 | Data comes from | The demo API | Nowhere: it has no list | The real API of GitHub |
-| Shows | The login page, the welcome page, the list of customers, the list Activity | The welcome page | The login page, the dashboard, the list of repositories, the page of a repository, the list of issues |
+| Shows | The login page, the welcome page, the list of customers, the page of a customer, the list Activity | The welcome page | The login page, the dashboard, the list of repositories, the page of a repository, the list of issues |
 | Menu | Customers, Activity | None, so it has no sidebar | Dashboard, Repositories, Issues |
 | At the foot of every page | The debug panel | The debug panel | The debug panel |
 | At the foot of the sidebar | The support code of the request | Nothing: it has no sidebar | Nothing |
@@ -108,13 +108,15 @@ Each method of the panel is one of the things you saw:
 |---|---|---|
 | `authenticator()` | Who signs people in | The login page at `/admin/login`, and the menu of the person at the top right, with their name, their email and "Sign out" |
 | `middleware()` | What every page of the panel goes through, and the gallery with them. `RequireSession` lets in only who is signed in | Being sent to the login page |
-| `resources()` | The resources of the panel | The list of customers, at `/admin/customers`, and the list Activity, at `/admin/activity` |
+| `resources()` | The resources of the panel | The list of customers, at `/admin/customers`, the page of a customer, at `/admin/customers/{id}`, and the list Activity, at `/admin/activity` |
 | `pages()` | The pages that belong to no resource. `WelcomePage` is at `/` | The welcome page, at `/admin` |
 | `menu()` | The entries of the menu | "Customers" and "Activity", each with its icon |
 | `plugins()` | The plugins of the panel. `DebugPlugin` is the debug panel, and `SupportCodePlugin`, a plugin of the demo, writes the code of the request | The bar at the foot of every page, and the line "Need help? Quote the support code" at the foot of the sidebar, with the code under it |
 | `theme()` | The look | The logo and the dark mode |
 
 The list of customers shows the name, the email and the group of the customers the API has, in pages of 25, with the numbers of the pages at its foot. A click on the header of Name or of Email sorts it.
+
+A click on a row opens the page of its customer: what the API has of it, and a form that changes its name and its email. "Save" sends them to the demo API, which validates them.
 
 Above the table are its two filters, Name and Blocked. The list opens with "Active" selected, on the 57 customers that are not blocked. "Clear" shows the 64 the API has. <PageLink href="/components/table/table-filters/">Table filters</PageLink> covers them.
 
@@ -124,7 +126,7 @@ In both, the page and the sort are in the address: `/admin/customers?page=2&sort
 
 <PageLink href="/guides/menu/">Add a menu to a panel</PageLink> covers `menu()`, and <PageLink href="/guides/middleware/">Guard pages with middleware</PageLink> covers `middleware()`.
 
-The list of customers is five classes in `demo/app/Customers`. <PageLink href="/guides/list-page/">Build a list page</PageLink> writes them one by one.
+The list of customers is five classes in `demo/app/Customers`. <PageLink href="/guides/list-page/">Build a list page</PageLink> writes them one by one, and <PageLink href="/guides/form/">Build a form</PageLink> writes the page of a customer.
 
 The resource says at which address the page opens:
 
@@ -245,13 +247,13 @@ Everything of GitHub is in `demo/app/GitHub`, and nothing of it is in Trama:
 
 Ana and Rui differ in their scopes, which the demo API gives with the session. Ana has `*`, every scope. Rui has only the four that read.
 
-The panel only reads so far, the customers and what happened to them, and both may read them, so both see the same screens. The difference shows in the API itself: a call that writes, made with the session of Rui, is answered with a `403` and the message "You are not allowed to do this. It needs the scope customers.write.".
+Both may read the customers and what happened to them, so both see the same screens. The difference shows when they write: "Save" on the page of a customer, pressed by Rui, is answered by the API with a `403`, and a notification shows its message, "You are not allowed to do this. It needs the scope customers.write.".
 
 It is the API that refuses. The scopes of a session are information for a screen to decide what to show, and never what protects a record.
 
 ## Where the data comes from
 
-Everything the admin panel shows comes from the demo API: plain PHP over SQLite, in a container of its own. It has 64 customers, 150 orders, three groups of customers and 180 events, what happened to the customers, and it filters, sorts, paginates, writes, validates and refuses for real. The demo application reads only the customers and the events so far. The [README of the demo API](https://github.com/trama-framework/demo-api#what-it-has) lists every call.
+Everything the admin panel shows comes from the demo API: plain PHP over SQLite, in a container of its own. It has 64 customers, 150 orders, three groups of customers and 180 events, what happened to the customers, and it filters, sorts, paginates, writes, validates and refuses for real. The demo application reads the customers and the events, and changes the name and the email of a customer. The [README of the demo API](https://github.com/trama-framework/demo-api#what-it-has) lists every call.
 
 The data is the same every time. Nothing in it is random, and the database is created again when the container of the API starts, so whatever was changed is gone after `make down` and `make demo`.
 

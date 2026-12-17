@@ -8,7 +8,7 @@ sidebar:
 import Example from '../../../components/Example.astro';
 import PageLink from '../../../components/PageLink.astro';
 
-At the end your panel has a page that lists records of your API in a table, at an address you chose.
+At the end your panel has a page that lists records of your API in a table, at an address you chose, and a click on a row opens the page of its record.
 
 This is the list of customers of the demo application, at `/admin/customers`:
 
@@ -23,6 +23,8 @@ It takes five classes, each with one job:
 | `CustomerTable` | `Table` | Which source gives the rows, and which columns are shown |
 | `CustomerListPage` | `Page` | The title of the screen and its blocks |
 | `CustomerResource` | `Resource` | At which address the page opens |
+
+The table of the demo also opens the page of a customer when a row is clicked: [step 7](#7-open-a-record-from-its-row).
 
 ## Before you start
 
@@ -67,7 +69,7 @@ The names of the model are converted to snake case on the way out and back on th
 
 ### 3. Write the table
 
-A table is one list of records: a class that extends `Table`. `source()` returns the name of the class of the source, and `columns()` returns the columns, in the order they are drawn. The table of the demo also has `filters()`, which a table does not need: <PageLink href="/components/table/table-filters/">Table filters</PageLink> covers it.
+A table is one list of records: a class that extends `Table`. `source()` returns the name of the class of the source, and `columns()` returns the columns, in the order they are drawn. The table of the demo also has `filters()` and `onRowClick()`, which a table does not need: <PageLink href="/components/table/table-filters/">Table filters</PageLink> covers the first, and [step 7](#7-open-a-record-from-its-row) the second. `onRowClick()` names `CustomerPage`: leave the method out until that page exists.
 
 <Example file="demo/app/Customers/CustomerTable.php" />
 
@@ -97,7 +99,7 @@ A resource says that a set of pages is about one source, and at which address ea
 
 <Example file="demo/app/Customers/CustomerResource.php" />
 
-`$route->page('/customers', CustomerListPage::class)` is one address and the page it opens. The address is written under the one of the panel: in a panel at `/admin`, this page is at `/admin/customers`. Routes are written one by one. None is made from the name of a class, and a page class is in one route of a panel.
+`$route->page('/customers', CustomerListPage::class)` is one address and the page it opens. The second route is the page of one customer, which [step 7](#7-open-a-record-from-its-row) opens. Leave it out, too, until `CustomerPage` exists. The address is written under the one of the panel: in a panel at `/admin`, this page is at `/admin/customers`. Routes are written one by one. None is made from the name of a class, and a page class is in one route of a panel.
 
 ### 6. Name the resource in the panel
 
@@ -110,6 +112,12 @@ A resource that is not in that list does not exist for the panel. Nothing is fou
 `RequireSession` in `middleware()` is what makes the page ask for a session, and `menu()` is what put "Customers" in the menu. <PageLink href="/guides/menu/">Add a menu to a panel</PageLink> covers the second.
 
 Open `/admin/customers`.
+
+### 7. Open a record from its row
+
+A list often leads to the page of each record. `onRowClick()` of the table above says where a click on a row leads: `$nextStep->openInPage(CustomerPage::class, id: $context->model->id)` opens the page of the customer of that row, at `/admin/customers/{id}`, the second route of the resource. Each row becomes a link. <PageLink href="/components/table/row-click/">Row click</PageLink> covers it.
+
+The page of the customer shows it and changes it with a form: <PageLink href="/guides/form/">Build a form</PageLink> writes it.
 
 ## What just happened
 
@@ -144,8 +152,7 @@ The page is a class that extends `Page`, like the one of step 4. Nothing in it s
 ## What a list page cannot do yet
 
 - **No search across every column.** A table has pages, sorting, an empty state and <PageLink href="/components/table/table-filters/">filters</PageLink>, a text and a select. There is no `searchable()`.
-- **A column of each type of value, a badge column and a raw one**, and no other. A page has two kinds of block, a table and a display, and the containers that place them, a grid, a stack and a section: <PageLink href="/guides/dashboard/">Build a dashboard</PageLink>.
-- **No edit page yet.** A row can open a page about its record, which shows it with displays: <PageLink href="/components/table/row-click/">Row click</PageLink>. A page has no form, so nothing in a panel changes a record yet.
+- **A column of each type of value, a badge column and a raw one**, and no other. A page has three kinds of block, a table, a display and a form, and the containers that place them, a grid, a stack and a section: <PageLink href="/guides/dashboard/">Build a dashboard</PageLink>.
 
 ## When it goes wrong
 
@@ -168,6 +175,6 @@ All but the last stop the application with an error. The ones about a route, a r
 ## Next
 
 - <PageLink href="/components/table/pagination-and-sort/">Pagination and sort</PageLink>: the pages of the list, the columns it is sorted by, what it shows when it is empty, and its address.
-- <PageLink href="/components/table/row-click/">Row click</PageLink>: a click on a row opens a page about its record.
+- <PageLink href="/guides/form/">Build a form</PageLink>: the page a row opens, with a form that changes its record.
 - <PageLink href="/guides/menu/">Add a menu to a panel</PageLink>: an entry that leads to the page you wrote.
 - <PageLink href="/reference/data/api-source/">ApiSource</PageLink> and <PageLink href="/reference/data/payload/">Payload</PageLink> in the Reference: every method, with its signature.
